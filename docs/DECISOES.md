@@ -616,3 +616,12 @@
 - **Consequência:** sem migração, sem mudança de RLS e sem tocar no Supabase hospedado. Até 500 registros por tipo, com aviso quando chega ao limite. O CSV leva nomes de exibição: retenção e acesso dependem de orientação jurídica e da Q10. Nada afirma conformidade.
 - **Revisar quando:** o piloto pedir período personalizado, mais de 500 registros por tipo, histórico para o colaborador (D-019) ou retenção definida.
 
+
+## D-080 — Corrigir cadastro de produto: renomear, arquivar e reativar (29/11/2026)
+
+- **Status:** implementada em rascunho, aguardando aceite de luis (branch `claude/corrigir-cadastro-produto`). Fatia D da auditoria de funcionalidades sem tela (PR #79), só para produto e preparação própria; fornecedor segue nos PRs #98/#102. Exige migração (`20261129000000_product_corrections.sql`); aplicar no Supabase hospedado só com autorização específica de luis, antes do merge. Detalhes em [FASE_CORRIGIR_CADASTRO.md](FASE_CORRIGIR_CADASTRO.md).
+- **Decisão:** em Cadastros, o proprietário corrige o nome e arquiva ou reativa produtos e preparações. Arquivar grava só `products.archived_at`: nada é apagado, o que já está na cozinha continua utilizável, e o item deixa de aceitar recebimento e produção novos (regra no banco, por gatilho em `batch_receipts`). Nome, situação e quem mudou ficam em `entity_changes`. Arquivados saem das listas por padrão e aparecem quando pedidos.
+- **Motivo:** nome errado ou item fora de uso não tinha correção possível; a única saída era cadastrar outro, o que duplicava o catálogo e sujava listas e indicadores.
+- **Fora desta decisão:** trocar unidade de medida, tipo ou conservação (mudaria o sentido dos lotes antigos); apagar produto; arquivar fornecedor; anular recebimento (fatia E, pede desenho).
+- **Consequência:** o nome antigo deixa de aparecer nas telas e nas etiquetas baixadas depois da correção (o lote não guarda cópia do nome); o anterior fica no Histórico. O nome do arquivado continua reservado na unidade. A lista de produtos tolera o banco sem a migração (trata tudo como ativo), para a publicação fora de ordem não derrubar Recebimentos.
+- **Revisar quando:** o piloto pedir motivo do arquivamento, arquivar fornecedor, ou guardar o nome do produto no lote para a etiqueta reimpressa manter o nome original.

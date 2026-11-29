@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { markUnitDraftKeyClean } from '../../identity/application/unitDrafts';
 import type { CatalogGateway } from '../../catalog/application/catalogGateway';
 import type { CatalogItem, CatalogScope } from '../../catalog/domain/catalog';
-import { storageLabels } from '../../catalog/domain/catalog';
+import { isActive, storageLabels } from '../../catalog/domain/catalog';
 import type { Member } from '../../handling/domain/family';
 import {
   formatDate,
@@ -162,7 +162,8 @@ function ProductionContents({
       .then(
         ([items, listed, people, loaded]) => {
           if (!current) return;
-          setPreparations(items);
+          // Fatia D (D-080): preparação arquivada não é produzida (o banco também recusa).
+          setPreparations(items.filter(isActive));
           setRows(listed);
           setRules(loaded);
           // Quem não é proprietário registra só a própria produção.

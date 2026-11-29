@@ -224,3 +224,7 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 ## Histórico da unidade com exportação CSV (D-079) — 27/11/2026
 
 - Claude Code, branch `claude/historico-unidade`, base `main` `12fb3f8`. Área Histórico (proprietário, só leitura) com filtros e CSV, sem migração; registro em `ia-tarefas/historico-unidade.md` e `HISTORICO_UNIDADE.md`. PR em rascunho aguardando aceite de luis; merge publica o site.
+
+## Corrigir cadastro de produto (D-080) — 29/11/2026
+
+- Claude Code, branch `claude/corrigir-cadastro-produto`, base `main` `b930ed9`. Fatia D da auditoria: renomear, arquivar e reativar produto e preparação, com migração `20261129000000_product_corrections.sql` (não aplicada no hospedado). PR em rascunho aguardando aceite de luis; migração antes do merge, cada passo com autorização. [Registro](ia-tarefas/corrigir-cadastro-produto.md), [detalhes](FASE_CORRIGIR_CADASTRO.md).
