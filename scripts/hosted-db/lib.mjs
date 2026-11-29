@@ -14,7 +14,12 @@ export const PG_CLIENT_IMAGE =
 export const REQUIRED_CHECKS = ['quality', 'banco-api-e2e'];
 export const GITHUB_ACTIONS_APP_ID = 15368;
 export const MIGRATION_FILE_RE = /^(\d{14})_[a-z0-9_]+\.sql$/;
-export const MIN_PASSPHRASE_LENGTH = 24;
+export const MIN_PASSPHRASE_LENGTH = 32;
+export const BACKUP_MAX_AGE_MS = 60 * 60 * 1000;
+export const RELEASE_TAG_PATTERN = 'migracoes-*';
+export const RELEASE_REF_RE =
+  /^refs\/tags\/migracoes-[A-Za-z0-9][A-Za-z0-9._-]*$/;
+export const TLS_MODES = ['verify-full', 'verify-ca'];
 
 export class Blocked extends Error {
   constructor(reasons) {
@@ -239,10 +244,10 @@ export function checkEnvironmentProtection({ environment, branchPolicies }) {
   if (
     !policy ||
     policy.custom_branch_policies !== true ||
-    !sameList(names, ['branch:main'])
+    !sameList(names, [`tag:${RELEASE_TAG_PATTERN}`])
   )
     errors.push(
-      'Ambiente de escrita precisa aceitar só a branch main ("Selected branches and tags" = main).',
+      `Ambiente de escrita precisa aceitar só tags ${RELEASE_TAG_PATTERN} ("Selected branches and tags" com uma única regra do tipo tag).`,
     );
   const preventSelf = rules.some(
     (rule) => rule.type === 'required_reviewers' && rule.prevent_self_review,
@@ -308,14 +313,14 @@ export function libpqEnv(dbUrl) {
     PGPASSWORD: password,
     PGDATABASE:
       decodeURIComponent(url.pathname.replace(/^\//, '')) || 'postgres',
-    PGSSLMODE: url.searchParams.get('sslmode') || 'require',
+    PGSSLMODE: url.searchParams.get('sslmode') || 'verify-full',
     PGCONNECT_TIMEOUT: '15',
     PGAPPNAME: 'cozzigo-migracoes-controladas',
   };
   const secrets = [dbUrl, password, url.password].filter(
     (v) => v && v.length >= 4,
   );
-  return { env, secrets };
+  return { env, secrets, caFile: url.searchParams.get('sslrootcert') || null };
 }
 
 // Logs de repositório público: tira credenciais, detalhes de linhas (DETAIL/Key (...)=(...)), e-mails e
@@ -393,4 +398,230 @@ export function newAdvisorIssues(before, after) {
     before.map((r) => r.cacheKey ?? `${r.name}:${r.detail}`),
   );
   return after.filter((r) => !known.has(r.cacheKey ?? `${r.name}:${r.detail}`));
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Revisão técnica de 29/11/2026 (parecer em docs/MIGRACOES_CONTROLADAS.md, seção 10)
+// ---------------------------------------------------------------------------------------------------
+
+// Ponto 5: o workflow só roda a partir de uma TAG `migracoes-*` criada por luis sobre um commit já na main.
+// A tag é o ato humano e independente que aprova o código do workflow e dos scripts (a main exige CI, mas
+// não aprovação). `compareStatus` vem de GET /compare/{sha}...main: "ahead"/"identical" = o commit da tag é
+// ancestral da main.
+export function checkRelease({ ref, refType, compareStatus }) {
+  const errors = [];
+  if (refType !== 'tag' || !RELEASE_REF_RE.test(String(ref ?? '')))
+    errors.push(
+      `O workflow só roda a partir de uma tag ${RELEASE_TAG_PATTERN} (recebido: ${sanitize(ref ?? '', [])}). Veja "Como liberar uma nova versão do fluxo" no documento.`,
+    );
+  if (compareStatus !== 'ahead' && compareStatus !== 'identical')
+    errors.push(
+      'O commit da tag de liberação não está na main (o código do fluxo precisa ter passado por PR e CI).',
+    );
+  return errors;
+}
+
+// Regra de tags que impede criar, mover ou apagar tags migracoes-* por quem não é administrador.
+// `rulesets` = objetos completos (GET /rulesets/{id}). Bypass só para o papel de administrador; qualquer
+// outro bypass bloqueia. Devolve também avisos que aparecem no resumo.
+export function checkTagRuleset(rulesets) {
+  const errors = [];
+  const warnings = [];
+  const wanted = `refs/tags/${RELEASE_TAG_PATTERN}`;
+  const candidate = (rulesets ?? []).find(
+    (r) =>
+      r.target === 'tag' &&
+      r.enforcement === 'active' &&
+      (r.conditions?.ref_name?.include ?? []).includes(wanted) &&
+      (r.conditions?.ref_name?.exclude ?? []).length === 0,
+  );
+  if (!candidate) {
+    errors.push(
+      `Não há regra (ruleset) de tags ativa para ${wanted}. Crie-a antes de usar o fluxo (seção 5.5 do documento).`,
+    );
+    return { errors, warnings };
+  }
+  const types = new Set((candidate.rules ?? []).map((r) => r.type));
+  const missing = ['creation', 'update', 'deletion'].filter(
+    (t) => !types.has(t),
+  );
+  if (missing.length)
+    errors.push(
+      `A regra de tags não restringe: ${missing.join(', ')}. Precisa restringir criação, atualização e exclusão.`,
+    );
+  const bypass = candidate.bypass_actors ?? [];
+  const foreign = bypass.filter(
+    (b) => !(b.actor_type === 'RepositoryRole' && b.actor_id === 5),
+  );
+  if (foreign.length)
+    errors.push(
+      'A regra de tags permite exceção para quem não é administrador do repositório.',
+    );
+  else if (bypass.length)
+    warnings.push(
+      'A regra de tags tem exceção para o papel de administrador (luis). Se alguma sessão de IA usar credencial de administrador, ela alcança essa exceção: a aprovação final no ambiente continua sendo a barreira.',
+    );
+  return { errors, warnings };
+}
+
+// Ponto 4: TLS com verificação da identidade do servidor.
+export function tlsFromEnv({ mode, ca }) {
+  const errors = [];
+  const chosen = String(mode ?? '').trim() || 'verify-full';
+  if (!TLS_MODES.includes(chosen))
+    errors.push(
+      `SSL_MODE inválido (${sanitize(chosen, [])}): use ${TLS_MODES.join(' ou ')}. Não há modo sem verificação.`,
+    );
+  const pem = String(ca ?? '').trim();
+  if (
+    !/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----$/.test(pem)
+  )
+    errors.push(
+      'A variável SUPABASE_SSL_CA precisa conter o certificado da autoridade do Supabase (PEM). Sem ele a identidade do servidor não é verificada, e o fluxo não segue.',
+    );
+  return { errors, mode: chosen, pem };
+}
+
+export function withTls(dbUrl, { mode, caFile }) {
+  const url = new URL(dbUrl);
+  for (const key of [...url.searchParams.keys()])
+    if (key.toLowerCase().startsWith('ssl')) url.searchParams.delete(key);
+  url.searchParams.set('sslmode', mode);
+  if (caFile) url.searchParams.set('sslrootcert', caFile);
+  return url.toString();
+}
+
+export function checkTlsUrl(dbUrl) {
+  let url;
+  try {
+    url = new URL(dbUrl);
+  } catch {
+    return ['Conexão inválida.'];
+  }
+  const mode = url.searchParams.get('sslmode');
+  if (!TLS_MODES.includes(mode) || !url.searchParams.get('sslrootcert'))
+    return [
+      `A conexão não verifica a identidade do servidor (sslmode=${mode ?? 'ausente'}). Exigido: ${TLS_MODES.join(' ou ')} com o certificado da autoridade.`,
+    ];
+  return [];
+}
+
+// Ponto 6: o que o banco já aplicou tem de ser o que este commit contém (mesma versão, mesmo nome e mesmo
+// conteúdo). Evita que duas branches com a mesma versão e SQL diferente passem como "já aplicada".
+export function normalizeSql(text, { stripComments = false } = {}) {
+  const body = stripComments
+    ? String(text).replace(/--[^\n]*/g, '')
+    : String(text);
+  return body.replace(/\s+/g, '').replace(/;/g, '');
+}
+
+export function checkAppliedMatchesCommit({ remote, local }) {
+  const errors = [];
+  const warnings = [];
+  const byVersion = new Map(local.map((f) => [versionOf(f.name), f]));
+  for (const row of remote) {
+    const file = byVersion.get(row.version);
+    if (!file) continue;
+    const fileLabel = String(file.name)
+      .replace(/^\d{14}_/, '')
+      .replace(/\.sql$/, '');
+    if (row.name && row.name !== fileLabel) {
+      errors.push(
+        `A versão ${row.version} já está no banco com o nome "${sanitize(row.name, [])}", mas o commit a chama de "${fileLabel}".`,
+      );
+      continue;
+    }
+    const statements = Array.isArray(row.statements) ? row.statements : [];
+    if (!statements.length) {
+      warnings.push(
+        `A versão ${row.version} está no banco sem o texto aplicado; o conteúdo não pôde ser comparado.`,
+      );
+      continue;
+    }
+    const applied = normalizeSql(statements.join(''));
+    const content = String(file.content);
+    if (
+      applied !== normalizeSql(content) &&
+      applied !== normalizeSql(content, { stripComments: true })
+    )
+      errors.push(
+        `A migração ${file.name} aplicada no banco tem conteúdo diferente do arquivo deste commit. O histórico não é o mesmo desta branch: pare e investigue.`,
+      );
+  }
+  return { errors, warnings };
+}
+
+// Ponto 3: o backup só vale se estiver completo, íntegro, fresco e do mesmo commit.
+export function checkManifest({ manifest, actual, commit, now, required }) {
+  const errors = [];
+  if (!manifest || !Array.isArray(manifest.arquivos))
+    return ['O manifesto do backup está ausente ou ilegível.'];
+  if (manifest.commit !== commit) errors.push('O backup é de outro commit.');
+  const created = Date.parse(manifest.criado_em ?? '');
+  if (
+    !Number.isFinite(created) ||
+    now - created > BACKUP_MAX_AGE_MS ||
+    created > now + 60_000
+  )
+    errors.push(
+      'O backup é antigo demais (limite de 1 hora) ou tem data inválida.',
+    );
+  for (const name of required)
+    if (!manifest.arquivos.some((e) => e.arquivo === name))
+      errors.push(`O manifesto não lista o arquivo obrigatório ${name}.`);
+  for (const entry of manifest.arquivos) {
+    const found = actual.get(entry.arquivo);
+    if (!found) errors.push(`Arquivo do backup ausente: ${entry.arquivo}.`);
+    else if (found !== entry.sha256_cifrado)
+      errors.push(
+        `Arquivo do backup alterado ou corrompido: ${entry.arquivo}.`,
+      );
+  }
+  if (actual.size !== manifest.arquivos.length)
+    errors.push('Há arquivos no backup que o manifesto não lista.');
+  return errors;
+}
+
+// Ponto 2: esquemas administrados pelo Supabase (não entram no pg_dump do aplicativo). Todo o resto, exceto
+// os internos do Postgres, é tratado como do aplicativo e entra no backup.
+export const MANAGED_SCHEMAS = [
+  'auth',
+  'storage',
+  'realtime',
+  'extensions',
+  'graphql',
+  'graphql_public',
+  'vault',
+  'pgsodium',
+  'pgsodium_masks',
+  'pgbouncer',
+  'net',
+  'supabase_functions',
+  'cron',
+  '_realtime',
+  '_analytics',
+  '_supabase',
+  'supavisor',
+  'information_schema',
+];
+
+export function splitSchemas(all) {
+  const visible = all.filter(
+    (s) => !s.startsWith('pg_') && s !== 'information_schema',
+  );
+  const app = visible.filter(
+    (s) => !MANAGED_SCHEMAS.includes(s) || s === 'supabase_migrations',
+  );
+  const managed = visible.filter((s) => MANAGED_SCHEMAS.includes(s));
+  return { app: [...new Set(app)], managed };
+}
+
+// pg_restore --list: confere que cada tabela esperada aparece no sumário do dump.
+export function tablesInToc(lines) {
+  const found = new Set();
+  for (const line of lines) {
+    const match = /^\d+; \d+ \d+ TABLE (?!DATA )(\S+) (\S+) /.exec(line);
+    if (match) found.add(`${match[1]}.${match[2]}`);
+  }
+  return found;
 }

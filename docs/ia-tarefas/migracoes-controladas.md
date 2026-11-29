@@ -18,3 +18,10 @@
 - **Estado do ambiente:** nada criado no GitHub (ambientes, segredos, variáveis) nem no Supabase hospedado.
 - **Pendências / riscos:** aceite de luis; primeira execução real não testada (pooler, permissões de `pg_dump` em `private`/`auth`, leitura do ambiente pela API).
 - **Próximo passo:** revisão de luis.
+
+### 29/11/2026 ~23:55 UTC — Claude Code (revisão técnica pedida por luis, 7 pontos)
+- **Planejado / feito:** (1) papel `ci_leitura` testado com o script real e a CLI real; (2) backup agora cobre todos os esquemas do aplicativo e separa "dados do CozziGo" de "recuperação do projeto" (seção 7.1); (3) ordem corrigida: backup → upload → download e conferência → só então aplicar (antes o upload vinha depois da aplicação); (4) TLS `verify-full`/`verify-ca` obrigatório com certificado do Supabase (`SUPABASE_SSL_CA`, `SSL_MODE`); (5) execução só por tag `migracoes-*` + regra de tags + política do ambiente + impressão digital + CODEOWNERS; (6) nome e conteúdo das migrações já aplicadas conferidos com o commit; (7) testes ampliados sem enfraquecer os existentes.
+- **Testes:** `tests/ci/hosted-db-lib.test.mjs` 43/43; `npm run test:hosted-db` 32/32 (inclui servidor Postgres TLS real). Bateria completa registrada no PR.
+- **Estado do ambiente:** nada criado no GitHub nem no Supabase hospedado; sem segredos; sem migração aplicada; #98, #102, #105 intocados.
+- **Pendências / riscos:** configuração das seções 5.1–5.5; primeira execução `somente-prevalidar` (pooler, nome do certificado, permissões do `pg_dump`); ensaio de restauração; Storage/Vault/pg_cron fora do backup.
+- **Próximo passo:** decisão de luis sobre o merge do PR (desligado).

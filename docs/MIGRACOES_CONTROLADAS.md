@@ -1,28 +1,31 @@
 # Migrações controladas do banco hospedado (D-081)
 
-**Estado: implementado em PR rascunho, DESLIGADO.** Nada foi configurado no GitHub nem no Supabase, nenhum segredo existe, nenhuma migração hospedada foi aplicada. O workflow só passa a funcionar depois de três passos de luis: aprovar e mesclar o PR, fazer a configuração única da seção 5 e criar a variável `MIGRACOES_HOSPEDADO_ATIVO = sim`.
+**Estado: implementado em PR rascunho, DESLIGADO.** Nada foi configurado no GitHub nem no Supabase, nenhum segredo existe, nenhuma migração hospedada foi aplicada. O workflow só passa a funcionar depois de quatro passos de luis: aprovar e mesclar o PR, fazer a configuração única da seção 5 (inclui a regra de tags e o certificado do Supabase), criar a tag de liberação (seção 6) e criar a variável `MIGRACOES_HOSPEDADO_ATIVO = sim`. A revisão técnica de 29/11/2026 está na seção 10.
 
 ## 1. Em poucas palavras
 
 - Migração no Supabase hospedado passa a ser feita **pelo navegador**, por um workflow do GitHub Actions **disparado à mão**. Nenhuma sessão de IA recebe senha do banco, e o computador de luis não é necessário.
 - O workflow tem **duas etapas separadas**: a **pré-validação** só lê o banco (com um papel sem permissão de escrita); a **aplicação** só começa depois que **luis aprova** no GitHub, e repete todas as conferências.
 - Só passa **exatamente** a lista de arquivos aprovada, com o **sha256** aprovado, do **commit exato** com CI verde. Qualquer outra pendência, ordem errada ou diferença **bloqueia sem tocar no banco**. Nunca usa `--include-all`.
-- Antes de aplicar faz **backup** (esquema e dados do aplicativo, histórico de migrações e dados das contas), confere que cada tabela do backup tem o mesmo número de linhas do banco, **criptografa** e decifra de volta para provar que abre. Depois de aplicar, **valida** histórico, pendências, contagens, RLS e advisors de segurança.
+- Antes de aplicar faz **backup** (todos os esquemas do aplicativo, histórico de migrações e dados das contas), confere linha a linha por tabela, **criptografa**, decifra de volta, **envia ao GitHub, baixa de volta e confere**. Só então aplica. Depois valida histórico, pendências, contagens, RLS e advisors.
+- O workflow só roda a partir de uma **tag `migracoes-*`** criada por luis sobre um commit que já está na `main`. A tag é a aprovação independente do código do workflow e dos scripts.
+- A conexão com o banco **verifica a identidade do servidor** (TLS `verify-full` com o certificado do Supabase); sem isso, bloqueia.
 - Não faz merge nem publica o site. Custo: **zero** no plano atual.
 
 ## 2. Aprovação obrigatória: o GitHub atual suporta?
 
 Verificado em 29/11/2026:
 
-| Item | Situação | Fonte |
-| --- | --- | --- |
-| Visibilidade do repositório | **pública**, conta pessoal | API do GitHub (`private: false`, `owner.type: User`) |
-| Revisor obrigatório por ambiente | **suportado**: no Free, Pro e Team só em repositório **público** | docs do GitHub, "Deployments and environments" |
-| Segredos por ambiente | **suportado**: no Free, só em repositório público | idem |
-| Segredo só chega ao job depois da aprovação | sim ("a job cannot access environment secrets until one of the required reviewers approves it") | idem |
-| Restringir o ambiente à branch `main` | suportado ("Selected branches and tags") | idem |
-| Impedir que administrador pule a aprovação | suportado (desmarcar "Allow administrators to bypass") | idem |
-| Proteção da `main` | ruleset `main-protegida` ativo: PR obrigatório, `quality` e `banco-api-e2e` obrigatórios, sem force-push, sem exclusão, sem exceção | API do GitHub (rulesets) |
+| Item                                        | Situação                                                                                                                                              | Fonte                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Visibilidade do repositório                 | **pública**, conta pessoal                                                                                                                            | API do GitHub (`private: false`, `owner.type: User`) |
+| Revisor obrigatório por ambiente            | **suportado**: no Free, Pro e Team só em repositório **público**                                                                                      | docs do GitHub, "Deployments and environments"       |
+| Segredos por ambiente                       | **suportado**: no Free, só em repositório público                                                                                                     | idem                                                 |
+| Segredo só chega ao job depois da aprovação | sim ("a job cannot access environment secrets until one of the required reviewers approves it")                                                       | idem                                                 |
+| Restringir o ambiente a tags `migracoes-*`  | suportado ("Selected branches and tags", regra de tag)                                                                                                | idem                                                 |
+| Regra (ruleset) de tags                     | suportada em repositório público: restringe criação, atualização e exclusão                                                                           | API do GitHub (rulesets)                             |
+| Impedir que administrador pule a aprovação  | suportado (desmarcar "Allow administrators to bypass")                                                                                                | idem                                                 |
+| Proteção da `main`                          | ruleset `main-protegida` ativo: PR obrigatório, `quality` e `banco-api-e2e` obrigatórios, **0 aprovações**, sem force-push, sem exclusão, sem exceção | API do GitHub (rulesets)                             |
 
 O plano exato da conta não pôde ser lido desta sessão (a API de usuário é bloqueada), mas para repositório público o plano não muda nada acima.
 
@@ -34,50 +37,51 @@ O plano exato da conta não pôde ser lido desta sessão (a API de usuário é b
 ## 3. Como funciona (arquitetura)
 
 ```
-luis (navegador ou celular)
-  │  Actions > "Migrações do banco hospedado (manual)" > Run workflow (branch main)
+luis cria a tag migracoes-AAAA-MM-DD-n sobre um commit da main (aprova o código do fluxo)
+  │  Actions > "Migrações do banco hospedado (manual)" > Run workflow > escolhe A TAG
   ▼
 ┌─ Job 1: Pré-validar ── ambiente banco-testes-leitura ── papel ci_leitura (só leitura) ─┐
-│ código da main · CLI do package-lock · cliente Postgres fixado por digest              │
+│ código da TAG · CLI do package-lock · cliente Postgres fixado por digest               │
 │ do commit pedido só lê supabase/migrations, como DADO                                   │
-│ confere: entradas · projeto autorizado · CI do commit · origem · proteção do ambiente   │
-│          de escrita · sha256 · marcador "testes" · histórico · dry-run exato           │
+│ confere: tag e regra de tags · TLS verificado · entradas · projeto · CI · origem ·      │
+│   proteção do ambiente de escrita · sha256 · marcador "testes" · histórico (nome e      │
+│   conteúdo do que já foi aplicado) · dry-run exato                                      │
 └────────────────────────────────────────────────────────────────────────────────────────┘
   │  (se "prevalidar-e-aplicar") GitHub pede aprovação: "Review deployments"
   ▼  luis aprova → só então os segredos de escrita existem para o job
-┌─ Job 2: Aplicar ── ambiente banco-testes-escrita (revisor obrigatório, só main) ───────┐
-│ repete TODAS as conferências · advisors antes                                           │
-│ backup: pg_dump (app + histórico; dados de auth) → contagem por tabela = banco          │
-│         → gpg AES-256 → decifra para conferir → apaga o aberto                         │
-│ supabase db push (sem --include-all) → notify pgrst                                     │
-│ valida: histórico = anterior + aprovadas · nada pendente · contagens iguais ·           │
-│         nenhuma tabela nova sem RLS · nenhum advisor de segurança novo · marcador igual │
-│ artefato: só *.gpg + manifesto.json, 14 dias                                            │
+┌─ Job 2: Aplicar ── ambiente banco-testes-escrita (revisor obrigatório, só tags) ───────┐
+│ A. repete TODAS as conferências · backup (pg_dump de todos os esquemas do aplicativo    │
+│    + dados de auth) · contagem por tabela · sumário · gpg AES-256 · decifra de volta   │
+│ B. envia o backup cifrado + manifesto como artefato (falhou? PARA, nada aplicado)       │
+│ C. baixa o artefato pela API e compara os hashes com o manifesto → marca "preservado"   │
+│ D. só com a marca: confere de novo histórico e contagens = estado do backup →           │
+│    supabase db push (sem --include-all) → notify pgrst → validação posterior           │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Arquivos: `.github/workflows/migracoes-hospedado.yml` (workflow), `scripts/hosted-db/` (`lib.mjs` regras puras, `flow.mjs` etapas, `tools.mjs` ferramentas, `github.mjs` consultas de leitura ao GitHub, `run.mjs` entrada, `hash.mjs` cálculo do sha256, `papel-leitura.sql` e `remover-papel-leitura.sql`).
+Arquivos: `.github/workflows/migracoes-hospedado.yml`, `.github/CODEOWNERS` (avisa luis; não é aprovação), `scripts/hosted-db/` (`lib.mjs` regras puras, `flow.mjs` etapas, `tools.mjs` ferramentas, `github.mjs` consultas ao GitHub, `run.mjs` entrada, `fingerprint.mjs` impressão digital do código, `hash.mjs` sha256, `papel-leitura.sql` e `remover-papel-leitura.sql`).
 
 ### Requisito por requisito
 
-| Requisito | Como está garantido |
-| --- | --- |
-| Disparo exclusivamente manual | único gatilho `workflow_dispatch`; teste estático recusa qualquer outro |
-| Pré-validação separada da execução | dois jobs, dois ambientes, duas credenciais; a pré-validação usa papel com `default_transaction_read_only` e sem acesso às tabelas do aplicativo |
-| Autorização humana antes de alterar | job `aplicar` no ambiente com revisor obrigatório; o script confere pela API que o revisor existe, que administradores não pulam e que só a `main` é aceita, senão bloqueia |
-| Projeto autorizado | entrada `projeto` = variável `SUPABASE_PROJECT_REF` do ambiente = projeto embutido na conexão do segredo (usuário `papel.<ref>` do pooler ou host `db.<ref>.supabase.co`); e o banco precisa se declarar `testes` no marcador `private.environment_marker` |
-| Commit exato e CI | SHA de 40 caracteres; `quality` e `banco-api-e2e` verdes **nesse SHA**, criados pelo GitHub Actions (app 15368); o commit precisa estar na `main` ou ser a ponta de um PR aberto para a `main` vindo deste repositório (fork bloqueia) |
-| Dry-run obrigatório e comparação exata | `db push --dry-run` nas duas etapas; a lista devolvida precisa ser idêntica à aprovada, sem seeds e sem papéis |
-| Migrações inesperadas ou fora de ordem | pendentes = aprovadas, nada além; pendente com versão anterior à última aplicada bloqueia; versão no banco que não existe no commit bloqueia; lista digitada fora de ordem ou com repetição bloqueia |
-| Sem `--include-all` | nunca aparece no código; a função que chama a CLI recusa o argumento |
-| Backup verificável | dois `pg_dump` formato custom; contagem de linhas de cada tabela dentro do backup = contagem no banco, tirada antes e depois do dump (se mudar no meio, bloqueia); gpg AES-256 decifrado de volta com o mesmo sha256; manifesto com os hashes |
-| Proteger credenciais, backups e logs | segredos só por ambiente; senha vai ao cliente Postgres por variável de ambiente, nunca na linha de comando; valores extras mascarados (`::add-mask::`); mensagens passam por limpeza (credenciais, `DETAIL`, valores de chave, e-mails, tokens); resumo só com nomes de arquivo, versões e quantidades; backup só sai do executor criptografado |
-| Execuções simultâneas | `concurrency: banco-hospedado` sem cancelamento: uma por vez, inclusive enquanto espera aprovação |
-| Permissões mínimas e versões fixadas | `permissions: {}` no topo e só leitura por job; ações fixadas por SHA de commit; CLI do Supabase 3.0.0 pelo `package-lock` (integridade sha512) com `--ignore-scripts`; cliente Postgres 17.9 por digest; sem cache |
-| Código não revisado longe dos segredos | workflow e scripts sempre da `main` (ruleset exige PR e CI); ambientes aceitam só `main`; nada do commit pedido é executado no executor; sem gatilhos de PR ou fork; `persist-credentials: false` |
-| Validar depois | histórico = anterior + aprovadas; dry-run sem pendências; marcador igual; contagens iguais (fora o próprio histórico); nenhuma tabela nova em `public` sem RLS; nenhum advisor de segurança novo |
-| Sem merge ou deploy | o workflow não tem permissão de escrita no repositório e não chama Cloudflare |
-| Recuperação documentada | seção 7 |
+| Requisito                                                        | Como está garantido                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Disparo exclusivamente manual                                    | único gatilho `workflow_dispatch`; teste estático recusa qualquer outro                                                                                                                                                                               |
+| Pré-validação separada da execução                               | dois jobs, dois ambientes, duas credenciais; a pré-validação usa papel `ci_leitura` (somente leitura, sem acesso às tabelas do aplicativo; testado com o script real)                                                                                 |
+| Autorização humana antes de alterar                              | job `aplicar` no ambiente com revisor obrigatório; o script confere pela API revisor, "sem bypass de administrador" e política `tag:migracoes-*`                                                                                                      |
+| Código do fluxo aprovado por alguém além do CI                   | execução só por tag `migracoes-*` cujo commit está na `main`; regra de tags (criação, atualização e exclusão restritas) conferida pela API; o job mostra a impressão digital do código (workflow, CODEOWNERS, package-lock, `scripts/hosted-db/`)     |
+| Projeto autorizado                                               | entrada `projeto` = variável `SUPABASE_PROJECT_REF` = projeto embutido na conexão; banco precisa se declarar `testes` no marcador `private.environment_marker`                                                                                        |
+| Commit exato e CI                                                | SHA de 40 caracteres; `quality` e `banco-api-e2e` verdes **nesse SHA** (app 15368); commit na `main` ou ponta de PR aberto deste repositório                                                                                                          |
+| Dry-run e comparação exata                                       | `db push --dry-run` nas duas etapas; lista idêntica à aprovada                                                                                                                                                                                        |
+| Migrações inesperadas, fora de ordem ou diferentes das aplicadas | pendentes = aprovadas; versão anterior à última aplicada bloqueia; versão no banco que não existe no commit bloqueia; **nome ou conteúdo (normalizado) de migração já aplicada diferente do commit bloqueia**                                         |
+| Sem `--include-all`                                              | nunca aparece no código; a função que chama a CLI recusa o argumento                                                                                                                                                                                  |
+| Backup recuperável antes de aplicar                              | etapas A→B→C→D; a etapa D exige a marca de "preservado" (só criada na C, depois de baixar o artefato e conferir os hashes); sem marca, manifesto com mais de 1 h, outro commit, hash diferente, histórico ou contagens diferentes do backup: bloqueia |
+| TLS com identidade do servidor                                   | `sslmode=verify-full` (ou `verify-ca`) com o certificado do Supabase em `SUPABASE_SSL_CA`; sem certificado ou com `require`/`prefer`/`disable`: bloqueia                                                                                              |
+| Proteger credenciais, backups e logs                             | segredos só por ambiente; senha por variável de ambiente; valores mascarados; mensagens limpas; backup só sai cifrado (frase de pelo menos 32 caracteres); o `.dump` aberto é apagado mesmo em falha                                                  |
+| Execuções simultâneas                                            | `concurrency: banco-hospedado` sem cancelamento                                                                                                                                                                                                       |
+| Permissões mínimas e versões fixadas                             | `permissions: {}` e só leitura por job; ações por SHA; CLI 3.0.0 pelo `package-lock`; cliente Postgres 17.9 por digest                                                                                                                                |
+| Validar depois                                                   | histórico, pendências, marcador, contagens, tabela nova sem RLS, advisors novos                                                                                                                                                                       |
+| Sem merge ou deploy                                              | sem permissão de escrita no repositório; não chama Cloudflare                                                                                                                                                                                         |
+| Recuperação documentada                                          | seção 7                                                                                                                                                                                                                                               |
 
 ## 4. Custos
 
@@ -88,90 +92,128 @@ Arquivos: `.github/workflows/migracoes-hospedado.yml` (workflow), `scripts/hoste
 
 ## 5. Configuração única pelo navegador (só depois do merge deste PR)
 
-Tempo estimado: 20 a 30 minutos. Nenhum terminal. Não cole senhas no chat.
-
-**Antes de tudo, tenha um gerenciador de senhas aberto** (Bitwarden, 1Password ou o do navegador). Toda senha abaixo vai **só** para ele e para o campo do GitHub.
+Tempo estimado: 30 a 40 minutos. Nenhum terminal. Não cole senhas no chat. Tenha um gerenciador de senhas aberto.
 
 ### 5.1 Supabase
 
-1. Abra o projeto `cozinha-saas-testes` > **SQL Editor** > **New query**.
-2. Cole todo o conteúdo de `scripts/hosted-db/papel-leitura.sql` (abra o arquivo no GitHub e use o botão de copiar) e clique **Run**.
-3. O resultado mostra `ci_leitura` e uma senha. Copie a senha para o gerenciador. Ela não aparece de novo (rodar outra vez gera outra).
-4. Clique em **Connect** (topo da página) > aba **Session pooler** (não use "Transaction pooler" nem "Direct connection", que é só IPv6). Copie o endereço. Ele tem o formato
-   `postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-…pooler.supabase.com:5432/postgres`.
-5. Monte no gerenciador de senhas os dois endereços:
-   - **escrita:** o endereço copiado, trocando `[YOUR-PASSWORD]` pela senha do banco;
-   - **leitura:** o mesmo endereço, trocando `postgres.<ref>` por `ci_leitura.<ref>` e a senha pela do passo 3.
-   Se a senha tiver símbolos como `@`, `:` ou `/`, troque-a por uma só com letras e números (passo 6) para não quebrar o endereço.
-6. Recomendado: **Project Settings > Database > Reset database password** e gere uma senha nova só com letras e números (a de 18/11 já circulou). Use-a no endereço de escrita.
+1. Projeto `cozinha-saas-testes` > **SQL Editor** > **New query**. Cole `scripts/hosted-db/papel-leitura.sql` e **Run**.
+2. O resultado mostra `ci_leitura` e uma senha. Guarde no gerenciador (não aparece de novo).
+3. **Connect** > aba **Session pooler**. Copie o endereço `postgresql://postgres.<ref>:[YOUR-PASSWORD]@aws-…pooler.supabase.com:5432/postgres`.
+4. Monte os dois endereços: **escrita** (senha do banco) e **leitura** (`ci_leitura.<ref>` e a senha do passo 2). Senha só com letras e números.
+5. Recomendado: **Project Settings > Database > Reset database password**.
+6. **Certificado do servidor (novo):** em **Project Settings > Database > SSL configuration**, baixe o certificado (arquivo `.crt`, texto que começa com `-----BEGIN CERTIFICATE-----`). Ele é público. Você vai colá-lo inteiro no passo 5.5.
 
 ### 5.2 GitHub: ambiente de leitura
 
-1. No repositório: **Settings > Environments > New environment**, nome `banco-testes-leitura`, **Configure environment**.
-2. **Deployment branches and tags:** escolha **Selected branches and tags** > **Add deployment branch or tag rule** > `main`.
-3. **Environment secrets > Add environment secret:** nome `SUPABASE_DB_URL_LEITURA`, valor = endereço de **leitura**.
-4. **Environment variables > Add environment variable:** `SUPABASE_PROJECT_REF` = o identificador do projeto (os 20 caracteres de *Project Settings > General > Project ID*); e `AMBIENTE_ESPERADO` = `testes`.
+1. **Settings > Environments > New environment** `banco-testes-leitura`.
+2. **Deployment branches and tags > Selected branches and tags > Add deployment branch or tag rule > Tag** com o padrão `migracoes-*`.
+3. Segredo `SUPABASE_DB_URL_LEITURA` = endereço de leitura.
+4. Variáveis: `SUPABASE_PROJECT_REF` (20 caracteres), `AMBIENTE_ESPERADO` = `testes`.
 
 ### 5.3 GitHub: ambiente de escrita
 
 1. **New environment** `banco-testes-escrita`.
-2. Marque **Required reviewers** e adicione `luisdienstmanntd`. Deixe **Prevent self-review desmarcado**.
+2. **Required reviewers**: `luisdienstmanntd`. **Prevent self-review desmarcado**.
 3. **Desmarque "Allow administrators to bypass configured protection rules"**.
-4. **Deployment branches and tags:** **Selected branches and tags** > `main`.
-5. **Save protection rules.**
-6. Segredos: `SUPABASE_DB_URL_ESCRITA` = endereço de **escrita**; `BACKUP_PASSPHRASE` = uma frase com **pelo menos 24 caracteres** gerada pelo gerenciador. **Sem essa frase o backup não abre: guarde-a com cuidado.**
-7. Variáveis: as mesmas `SUPABASE_PROJECT_REF` e `AMBIENTE_ESPERADO = testes`.
+4. **Selected branches and tags > Tag** `migracoes-*` (apenas esta regra).
+5. Segredos: `SUPABASE_DB_URL_ESCRITA`; `BACKUP_PASSPHRASE` = frase de **pelo menos 32 caracteres** do gerenciador. **Sem a frase o backup não abre.**
+6. Variáveis: `SUPABASE_PROJECT_REF` e `AMBIENTE_ESPERADO = testes`.
 
-### 5.4 Ligar
+### 5.4 Regra de tags (novo)
 
-**Settings > Secrets and variables > Actions > aba Variables > New repository variable:** `MIGRACOES_HOSPEDADO_ATIVO` = `sim`. Para desligar a qualquer momento, apague a variável ou troque o valor (os jobs passam a ser pulados).
+**Settings > Rules > Rulesets > New ruleset > New tag ruleset.** Nome `tags-migracoes`; _Enforcement_ **Active**; _Target tags_ **Include by pattern** `migracoes-*`; marque **Restrict creations**, **Restrict updates** e **Restrict deletions**; em _Bypass list_ deixe **apenas** o papel _Repository admin_ (você). Salve. Sem esta regra o workflow bloqueia. Se a API não deixar o workflow ler a regra, crie a variável `TAGS_PROTEGIDAS_CONFIRMADO = sim` nos dois ambientes (aparece como aviso no resumo).
+
+### 5.5 Certificado e modo TLS (novo)
+
+Em cada ambiente, **Environment variables**: `SUPABASE_SSL_CA` = o conteúdo completo do `.crt` (várias linhas); `SSL_MODE` = `verify-full` (padrão se ausente; `verify-ca` só se `verify-full` falhar no primeiro teste por causa do nome do servidor). Não existe modo sem verificação.
+
+### 5.6 Ligar
+
+**Settings > Secrets and variables > Actions > Variables:** `MIGRACOES_HOSPEDADO_ATIVO` = `sim`. Apagar a variável desliga tudo.
 
 ## 6. Uso no dia a dia (navegador ou celular)
 
-1. **Quem preparou a migração** (Claude ou Codex) escreve no PR três valores: o **commit** (SHA completo), a lista **migracoes** e o **sha256** (gerado por `node scripts/hosted-db/hash.mjs supabase/migrations/<arquivo>.sql`). Abra o arquivo da migração no PR e leia: aprovar o sha256 é aprovar exatamente esse conteúdo.
-2. **Actions** > à esquerda, **Migrações do banco hospedado (manual)** > botão **Run workflow** > *Use workflow from*: **main** > preencha `projeto`, `commit`, `migracoes`, `sha256` > `operacao` = **somente-prevalidar** > **Run workflow**.
-3. Abra a execução e o job **Pré-validar**. O resumo mostra cada conferência com ✅. Se aparecer ⛔ **BLOQUEADO**, nada foi alterado; leia o motivo.
-4. Para aplicar: rode de novo com os mesmos valores e `operacao` = **prevalidar-e-aplicar**. Depois da pré-validação aparece um aviso amarelo **"Review deployments"**: clique, marque `banco-testes-escrita`, escreva um comentário curto e **Approve and deploy**.
-5. Ao terminar, o resumo do job **Aplicar** diz **Concluído** e a execução lista o artefato `backup-criptografado-…`.
-6. O merge do PR e a publicação do site continuam sendo um passo **seu e separado**, como hoje.
+**Liberar uma versão do fluxo (uma vez, e de novo a cada mudança em `.github/workflows/migracoes-hospedado.yml`, `.github/CODEOWNERS`, `scripts/hosted-db/` ou `package-lock.json`).** Leia o que mudou na `main` desde a última tag (o PR avisa você pelo CODEOWNERS). Depois: **Releases > Draft a new release > Choose a tag > digite `migracoes-AAAA-MM-DD-1` > Create new tag on publish**, alvo = commit da `main` que você leu > **Publish** (pode ser pré-lançamento). Só você consegue criar a tag.
 
-Exemplo, quando o fluxo estiver ligado: a D-080 (PR #105, ponta `360cab849a422b912d2e5cca490f75559323a0c3`, CI verde) daria `migracoes = 20261129000000_product_corrections.sql` e `sha256 = 49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`. Se o PR receber commit novo, o SHA muda e os valores precisam ser refeitos. Fornecedores (#102, `20261127012833`) tem versão anterior à D-080: se a D-080 entrar primeiro, o workflow vai **recusar** Fornecedores até a migração ganhar uma versão nova.
+**Aplicar uma migração:**
+
+1. Quem preparou a migração escreve no PR o **commit** (SHA completo), a lista **migracoes** e o **sha256** (`node scripts/hosted-db/hash.mjs supabase/migrations/<arquivo>.sql`). Leia o SQL: aprovar o sha256 é aprovar esse conteúdo.
+2. **Actions** > **Migrações do banco hospedado (manual)** > **Run workflow** > _Use workflow from_ = **a tag** (não a `main`; a `main` bloqueia) > preencha `projeto`, `commit`, `migracoes`, `sha256` > `operacao` = **somente-prevalidar**.
+3. Leia o resumo do job **Pré-validar**. A primeira execução real também confirma o TLS e o papel de leitura no pooler.
+4. Para aplicar: mesmos valores, `operacao` = **prevalidar-e-aplicar**; no aviso **Review deployments**, marque `banco-testes-escrita` e **Approve and deploy**.
+5. O job **Aplicar** mostra as etapas A a D; ao final, **Concluído** e o artefato `backup-criptografado-…` (14 dias).
+6. Merge e publicação do site continuam sendo um passo seu e separado.
+
+Exemplo: a D-080 (PR #105, ponta `360cab849a422b912d2e5cca490f75559323a0c3`) daria `migracoes = 20261129000000_product_corrections.sql` e `sha256 = 49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d` (válido só para esse commit).
 
 ## 7. Se algo falhar (recuperação)
 
-O resumo de cada execução termina com uma destas situações.
+**A. ⛔ BLOQUEADO (código 2).** Nada foi alterado. Se o bloqueio foi no backup, no envio ou na conferência do artefato, **nenhuma migração foi aplicada**. Corrija e dispare de novo.
 
-**A. ⛔ BLOQUEADO (código 2).** Nada foi alterado no banco e nenhum backup foi feito. Corrija a causa (valor digitado, CI, PR, configuração do ambiente) e dispare de novo.
+**B. ❌ FALHOU durante a aplicação, "nenhuma migração entrou no histórico".** O Postgres desfez a transação; o banco está como antes. Corrija em um novo commit (novo sha256).
 
-**B. ❌ FALHOU durante a aplicação, "nenhuma migração entrou no histórico".** O Postgres desfez a transação da migração que falhou: o banco está como antes. O backup ficou guardado, mas não é necessário. Corrija a migração em um PR (novo commit, nova CI, novo sha256) e repita do passo 1.
+**C. ❌ FALHOU com "entraram no histórico antes da falha" ou histórico ilegível.** Não dispare às cegas; rode **somente-prevalidar** com a lista restante. Preferir migração corretiva para frente.
 
-**C. ❌ FALHOU e "entraram no histórico antes da falha: …", ou o histórico não pôde ser lido.** Com várias migrações aprovadas, as anteriores à que falhou ficaram aplicadas. **Não dispare de novo às cegas.** Rode **somente-prevalidar** com a lista restante para ver o estado. O caminho preferido é uma **migração corretiva para frente**, em PR, pelo mesmo fluxo. Se o dado ficou inconsistente, use o backup (abaixo).
+**D. ❌ "Aplicada, mas a validação posterior falhou".** Avalie: corretiva para frente ou restauração. Obs.: a comparação de contagens supõe banco ocioso; escrita concorrente de um teste manual pode causar falso alarme.
 
-**D. ❌ "Aplicada, mas a validação posterior falhou".** A migração está no banco, mas algo saiu do esperado (contagem mudou, tabela sem RLS, advisor novo, pendência). Como o merge ainda não foi feito, o site publicado continua o mesmo. Avalie com quem preparou a migração: corretiva para frente (preferível) ou restauração.
+### 7.1 Backup dos dados do CozziGo × recuperação completa do projeto Supabase
 
-**Restaurar o backup.** O plano Free não tem backup automático nem restauração pontual: o artefato é a cópia que existe, guardada por 14 dias. Hoje a restauração precisa de `gpg` e do cliente Postgres 17 num computador ou num executor descartável, com a frase do backup e a conexão de escrita, o que **não** pode ser entregue a uma sessão de IA. Comandos de referência:
+O backup deste fluxo é um **backup dos dados do CozziGo**, não uma imagem do projeto. O plano Free não tem backup automático nem restauração pontual.
+
+| Componente                                                                                                                          | Coberto?                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Estrutura e dados de **todos** os esquemas do aplicativo (`public`, `private` e qualquer outro não gerenciado, descobertos na hora) | **Sim**, com permissões (ACL), políticas RLS, funções e gatilhos, conferido por contagem de linhas e sumário |
+| `auth` (contas): dados                                                                                                              | **Sim**, só dados (a estrutura é do Supabase)                                                                |
+| Histórico de migrações (`supabase_migrations`)                                                                                      | **Sim**                                                                                                      |
+| Esquemas gerenciados pelo Supabase (`storage`, `realtime`, `extensions`, `graphql`, `vault`, `cron`…)                               | **Não** (estrutura)                                                                                          |
+| Arquivos do **Storage**                                                                                                             | **Não**; o resumo avisa quantos objetos existem                                                              |
+| Segredos do **Vault** e jobs do **pg_cron**                                                                                         | **Não**; o resumo avisa as contagens                                                                         |
+| Papéis, senhas, chaves de API, JWT secret, SMTP, provedores de login, URLs, configuração do projeto                                 | **Não**                                                                                                      |
+| Edge functions, extensões habilitadas, rede, domínio                                                                                | **Não**                                                                                                      |
+
+**Recuperação completa do projeto** = recriar o projeto Supabase e reconfigurar manualmente tudo o que está marcado como **Não**, e só depois restaurar os dados. Ordem: (1) projeto novo e configurações; (2) aplicar as migrações do repositório até a versão do backup (cria a estrutura); (3) restaurar primeiro `auth-dados.dump` (contas), depois `app.dump` (`pg_restore --data-only` por tabela, ou o dump completo num banco vazio). Esta restauração **não foi ensaiada** num projeto real; o ensaio de restauração é a próxima fatia recomendada. O produto ainda é só piloto de testes, com dados fictícios.
+
+Comandos de referência (computador de confiança; nunca numa sessão de IA):
 
 ```
 gpg --decrypt app.dump.gpg > app.dump                 # pede a BACKUP_PASSPHRASE
 pg_restore --list app.dump                            # confere o conteúdo
-pg_restore --data-only --table=<tabela> --dbname="<conexão de escrita>" app.dump   # repor uma tabela
+pg_restore --data-only --table=<tabela> --dbname="<conexão de escrita>" app.dump
 ```
-
-Restaurar o banco inteiro por cima do projeto apaga o que foi feito depois do backup; prefira restaurar num **projeto novo** e comparar. Um workflow de restauração com a mesma aprovação é a próxima fatia natural (não incluída aqui).
 
 ## 8. Riscos e limitações
 
-- **O conteúdo da migração roda com privilégio de `postgres`.** A trava é humana: o sha256 amarra o arquivo aprovado, mas quem aprova precisa ler o SQL no PR. Uma migração maliciosa poderia, por exemplo, usar extensões de rede do Supabase.
-- **Alterar o próprio workflow:** o ruleset da `main` exige PR e CI, mas zero aprovações. Uma mudança no workflow mesclada sem revisão rodaria na próxima execução. Os segredos continuam presos ao ambiente com revisor, então nada roda sem a sua aprovação; ainda assim, antes de aprovar, confira se `.github/workflows/migracoes-hospedado.yml` ou `scripts/hosted-db/` mudaram desde a última vez.
-- **Validação posterior é conservadora:** uma migração que de propósito insere ou apaga linhas (carga de dados) é marcada como falha (caso D). Para esse tipo, o fluxo precisará de uma opção explícita numa fatia futura.
-- **Não testado contra o projeto hospedado** (por decisão: sem segredos e sem aplicar). Pontos que só a primeira execução real confirma: endereço do pooler, permissões de `pg_dump` nos esquemas `private` e `auth` como `postgres` (se faltar, o backup falha e **nada é aplicado**), leitura do ambiente pela API com o token do workflow (se falhar, **bloqueia**), e advisors com o papel de leitura (só informativo).
-- **TLS:** o cliente Postgres usa `sslmode=require` (conexão criptografada, sem conferir o certificado do servidor). A conferência completa exige o certificado do Supabase como arquivo; fica como melhoria.
-- **Fila de concorrência:** o GitHub mantém uma execução rodando e **uma** esperando; uma terceira disparada substitui a que espera. Nunca há duas ao mesmo tempo, mas uma execução na fila pode ser cancelada pelo próprio GitHub.
-- **Uso do terminal local em paralelo:** se alguém aplicar migração pela CLI na máquina de luis enquanto o fluxo roda, as conferências de histórico detectam a divergência, mas não impedem. Depois de ligado, use só este caminho.
-- **Projeto Free pausa** após inatividade: a execução falha ao conectar; despause no painel e repita.
-- **Backups por 14 dias**, criptografados, visíveis a quem tem acesso aos artefatos do repositório. A segurança depende da frase.
+- **O SQL da migração roda como `postgres`.** A trava é humana (sha256 + leitura do SQL).
+- **Alteração não autorizada do workflow ou dos scripts:** mitigada pela execução só por tag criada por luis (seção 6), regra de tags, política de implantação por tag e CODEOWNERS (aviso). Risco restante: um token ou sessão que aja com a identidade de administrador de luis pode criar tag; mantenha a conta com autenticação em dois fatores e não entregue tokens de administrador a automações.
+- **Aprovação de uma pessoa só**: luis dispara, cria a tag e aprova. Não é revisão por duas pessoas. Quando houver segunda pessoa, cadastre-a e marque "Prevent self-review".
+- **Artefatos de repositório público podem ser baixados por qualquer usuário logado no GitHub.** O backup só sai cifrado; a segurança depende da frase (≥32 caracteres, gerada). Alternativa mais forte: cifrar com chave pública (gpg assimétrico), guardando a privada fora do GitHub; fica como melhoria.
+- **Não testado contra o projeto hospedado.** Só a primeira execução real confirma: endereço e nome do certificado no pooler (se `verify-full` falhar por nome, usar `SSL_MODE = verify-ca`), permissões do `pg_dump` como `postgres`, leitura do ambiente e das regras pela API (se falhar, bloqueia) e os advisors com o papel de leitura.
+- **Contagens depois da aplicação** supõem banco ocioso (ver caso D).
+- **Comparação de conteúdo já aplicado** usa o texto das instruções que a CLI guarda; comentários e espaços são ignorados. Conteúdo estranho pode gerar bloqueio indevido (falha fechada, nunca aplica a mais).
+- **Fila de concorrência:** uma rodando e uma esperando; a terceira substitui a que espera.
+- **Terminal local em paralelo:** as conferências detectam divergência, mas não impedem. Depois de ligado, use só este caminho.
+- **Projeto Free pausa** por inatividade; despause e repita.
+- **Backups por 14 dias.**
 
 ## 9. Testes
 
-- `tests/ci/hosted-db-lib.test.mjs` (roda no job `quality`): 30 testes das regras (entradas, sha256, ordem, pendências, dry-run, CI, origem, proteção do ambiente, identidade do projeto, limpeza de logs, contador do backup) e conferências estáticas do YAML (só disparo manual, permissões, ações fixadas, digest igual ao do código, nenhuma entrada interpolada no shell, artefato só cifrado).
-- `tests/hosted-db/flow.test.mjs` (roda no job `banco-api-e2e`, `npm run test:hosted-db`): cada cenário cria um **banco descartável** no Postgres do Supabase local, com marcador, contas e migrações **fictícias**, e usa a CLI, o `pg_dump`/`pg_restore` em contêiner e o `gpg` reais. Sucesso (pré-validação com papel de leitura, aplicação, backup decifrável que restaura as mesmas linhas), falha (erro no meio da migração desfeito, tabela nova sem RLS, migração que apaga dados), bloqueios (pendente não aprovada, fora de ordem, sha256, projeto, CI, origem, ambiente sem revisor, repositório privado, GitHub fora do ar, marcador de produção, histórico divergente, frase fraca, papel de leitura tentando aplicar, arquivo ausente, reaplicação) e o ponto de entrada (código 2 e senha fora do log).
+- `tests/ci/hosted-db-lib.test.mjs` (job `quality`, 43 testes): regras puras, TLS, tag e regra de tags, conteúdo aplicado, a matriz dos PRs #98, #102 e #105, manifesto, cobertura de esquemas, impressão digital, CODEOWNERS e conferências estáticas do YAML (gatilho, tag, permissões, ações fixadas, ordem backup < upload < conferência < aplicação, artefato só cifrado).
+- `tests/hosted-db/flow.test.mjs` (job `banco-api-e2e`, `npm run test:hosted-db`, 32 testes): bancos descartáveis com CLI, `pg_dump`/`pg_restore` em contêiner e `gpg` reais. Inclui: papel `ci_leitura` real (pré-validação e dry-run passam; não lê dados, não escreve); esquemas extras e avisos de Storage; falha de upload, download, artefato corrompido ou incompleto, backup adulterado, etapa C pulada; mudança de dados ou histórico entre backup e aplicação; falha de `pg_dump`, criptografia, decifragem, sumário e contagem (sem `.dump` aberto); tag/commit/regra de tags; mesma versão com conteúdo ou nome diferente; e um servidor Postgres com TLS e autoridade gerada na hora (`verify-full` ok, autoridade errada falha, nome errado falha, `verify-ca` ok, `require` bloqueia).
+
+## 10. Revisão técnica de 29/11/2026 (parecer)
+
+Revisão direcionada a pedido de luis após a auditoria do PR #106. Tudo na mesma branch; nada configurado, nada aplicado, nada no Supabase hospedado.
+
+| #   | Ponto                       | Resultado                                                                                                                                                                                                                                                                                              |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `ci_leitura` com a CLI real | **Resolvido (medido).** Com o script real do papel, a CLI faz dry-run e a pré-validação passa; o papel não lê tabelas do aplicativo nem `auth.users`, e não escreve. Pendente: confirmar no pooler hospedado (primeira execução, `somente-prevalidar`).                                                |
+| 2   | Estratégia de backup        | **Esclarecido e ampliado.** Todos os esquemas do aplicativo agora entram (antes eram fixos); a tabela da seção 7.1 separa dados do CozziGo de recuperação completa; lacunas aparecem como aviso no resumo e no manifesto.                                                                              |
+| 3   | Falhas                      | **Corrigido.** Antes, o upload vinha **depois** da aplicação (migração podia entrar sem backup preservado). Agora: backup → upload → download e conferência → só então aplicar, com marca de "preservado", frescor de 1 h e comparação de hashes, histórico e contagens. Cada falha acima foi testada. |
+| 4   | TLS                         | **Resolvido (testado).** `verify-full`/`verify-ca` com o certificado do Supabase; `require` e afins bloqueiam; testado com servidor TLS real, nas duas ferramentas (libpq e CLI). Pendente: nome do certificado no pooler.                                                                             |
+| 5   | Alteração não autorizada    | **Reduzido.** Execução só por tag `migracoes-*` + regra de tags + política do ambiente + impressão digital + CODEOWNERS. Resta: identidade de administrador de luis comprometida.                                                                                                                      |
+| 6   | Seleção com #98/#102/#105   | **Resolvido (testado).** Mesma versão com outro nome ou conteúdo bloqueia; versão anterior à última aplicada bloqueia; nunca `--include-all`. Se #102 entrar antes de #98/#105 (ou o contrário), o fluxo recusa a segunda até a migração ganhar versão nova.                                           |
+| 7   | Testes                      | **Feito.** De 30 para 43 e de 19 para 32 testes, nenhum enfraquecido.                                                                                                                                                                                                                                  |
+
+**Riscos que permanecem:** nada exercitado contra o Supabase hospedado; restauração real não ensaiada; Storage, Vault, pg_cron e configurações do projeto fora do backup; artefato cifrado em repositório público (depende da frase); aprovação de uma só pessoa; SQL da migração roda como `postgres`.
+
+**Aptidão:** apto para **integração (merge) como infraestrutura desligada**, depois da sua autorização. **Não** apto para aplicar migração hospedada antes de: configuração das seções 5.1–5.5, primeira execução `somente-prevalidar` com sucesso e, de preferência, o ensaio de restauração.

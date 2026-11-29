@@ -1,10 +1,13 @@
 // D-081: consultas de LEITURA à API do GitHub com o token do próprio workflow (permissões mínimas).
 // Falha fechada: qualquer resposta inesperada vira bloqueio.
+import { Buffer } from 'node:buffer';
 import {
   GITHUB_ACTIONS_APP_ID,
   checkCiRuns,
   checkEnvironmentProtection,
   checkProvenance,
+  checkRelease,
+  checkTagRuleset,
 } from './lib.mjs';
 
 export function githubClient({
@@ -31,7 +34,66 @@ export function githubClient({
     return response.json();
   }
 
+  async function download(path) {
+    const response = await fetchImpl(`${apiUrl}/repos/${repository}${path}`, {
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28',
+      },
+      redirect: 'follow',
+    });
+    if (!response.ok) {
+      const error = new Error(
+        `GitHub respondeu HTTP ${response.status} para ${path.split('?')[0]}`,
+      );
+      error.status = response.status;
+      throw error;
+    }
+    return Buffer.from(await response.arrayBuffer());
+  }
+
   return {
+    async checkRelease({ ref, refType, sha }) {
+      let compareStatus = null;
+      try {
+        compareStatus = (await get(`/compare/${sha}...main`)).status;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+      return checkRelease({ ref, refType, compareStatus });
+    },
+    // Regra de tags: leitura da lista e de cada regra de tag. Se o GitHub negar a leitura, só segue quando
+    // a variável TAGS_PROTEGIDAS_CONFIRMADO = sim (luis confirmou à mão); aparece como aviso no resumo.
+    async checkTagRuleset({ confirmedManually = false } = {}) {
+      let details;
+      try {
+        const list = await get('/rulesets?per_page=100');
+        details = [];
+        for (const item of list.filter((r) => r.target === 'tag'))
+          details.push(await get(`/rulesets/${item.id}`));
+      } catch (error) {
+        if (confirmedManually)
+          return {
+            errors: [],
+            warnings: [
+              `Não foi possível ler as regras de tags (${error.message}); seguindo porque TAGS_PROTEGIDAS_CONFIRMADO = sim.`,
+            ],
+          };
+        return {
+          errors: [
+            `Não foi possível conferir a regra de tags (${error.message}). Se a regra existe, defina a variável TAGS_PROTEGIDAS_CONFIRMADO = sim no ambiente.`,
+          ],
+          warnings: [],
+        };
+      }
+      return checkTagRuleset(details);
+    },
+    downloadArtifact(id) {
+      if (!/^\d+$/.test(String(id)))
+        throw new Error('Identificador de artefato inválido.');
+      return download(`/actions/artifacts/${id}/zip`);
+    },
     async repositoryIsPublic() {
       const repo = await get('');
       return repo.private === false && repo.visibility === 'public'

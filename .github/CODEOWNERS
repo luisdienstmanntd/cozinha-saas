@@ -1,0 +1,8 @@
+# D-081: quem precisa olhar mudanças no que decide, executa ou registra migrações do banco hospedado.
+# (Sem exigir aprovação: o ruleset da main não pede revisão de código. Serve de aviso no PR; a barreira
+# real é a tag de liberação migracoes-* criada por luis, ver docs/MIGRACOES_CONTROLADAS.md.)
+/.github/workflows/migracoes-hospedado.yml @luisdienstmanntd
+/.github/CODEOWNERS @luisdienstmanntd
+/scripts/hosted-db/ @luisdienstmanntd
+/supabase/migrations/ @luisdienstmanntd
+/package-lock.json @luisdienstmanntd

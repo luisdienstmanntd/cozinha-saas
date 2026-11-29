@@ -3,7 +3,7 @@
 // pela linha de comando (a CLI do Supabase é exceção: recebe a URL, e o valor é mascarado no log).
 import { spawn } from 'node:child_process';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -57,10 +57,20 @@ export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
   const image = process.env.HOSTED_DB_PG_IMAGE || PG_CLIENT_IMAGE;
   const env = {};
   const passEnv = [];
+  const caMount = [];
   if (dbUrl) {
-    const parts = libpqEnv(dbUrl).env;
+    const { env: parts, caFile } = libpqEnv(dbUrl);
     Object.assign(env, parts);
     for (const key of Object.keys(parts)) passEnv.push('-e', key);
+    if (caFile) {
+      // Certificado público da autoridade, montado só para leitura; libpq verifica a identidade com ele.
+      caMount.push(
+        '-v',
+        `${caFile}:/tls/ca.crt:ro`,
+        '-e',
+        'PGSSLROOTCERT=/tls/ca.crt',
+      );
+    }
   }
   const mount = workDir ? ['-v', `${workDir}:/work`, '-w', '/work'] : [];
   return run(
@@ -73,6 +83,7 @@ export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
       'host',
       ...uidGid(),
       ...passEnv,
+      ...caMount,
       ...mount,
       image,
       tool,
@@ -233,4 +244,47 @@ export async function countRowsInDump(workDir, fileName) {
           ),
     );
   });
+}
+
+// Sumário (TOC) do dump: linhas de `pg_restore --list`. Falha se o arquivo não for um dump legível.
+export async function listDump(workDir, fileName) {
+  const image = process.env.HOSTED_DB_PG_IMAGE || PG_CLIENT_IMAGE;
+  const result = await run('docker', [
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    ...uidGid(),
+    '-v',
+    `${workDir}:/work:ro`,
+    image,
+    'pg_restore',
+    '--list',
+    `/work/${fileName}`,
+  ]);
+  if (result.code !== 0)
+    throw new Error(`pg_restore --list falhou: ${result.stderr.slice(0, 200)}`);
+  return result.stdout.split('\n');
+}
+
+// Extrai um .zip (artefato baixado) e devolve nome -> sha256 de cada arquivo; recusa caminhos suspeitos.
+export async function zipHashes(zipBuffer) {
+  const dir = await mkdtemp(join(tmpdir(), 'artefato-'));
+  try {
+    const zipPath = join(dir, 'a.zip');
+    const out = join(dir, 'x');
+    await writeFile(zipPath, zipBuffer);
+    const result = await run('unzip', ['-q', '-d', out, zipPath]);
+    if (result.code !== 0)
+      throw new Error('O artefato baixado não é um .zip válido.');
+    const hashes = new Map();
+    for (const name of await readdir(out)) {
+      if (name.includes('/') || name.startsWith('.'))
+        throw new Error('Caminho inesperado no artefato.');
+      hashes.set(name, await fileSha256(join(out, name)));
+    }
+    return hashes;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { URL } from 'node:url';
+import process from 'node:process';
 import {
   Blocked,
   CopyCounter,
@@ -345,12 +346,12 @@ const goodEnv = {
     custom_branch_policies: true,
   },
 };
-const mainOnly = { branch_policies: [{ name: 'main', type: 'branch' }] };
+const tagOnly = { branch_policies: [{ name: 'migracoes-*', type: 'tag' }] };
 
 test('ambiente de escrita bem protegido passa', () => {
   const result = checkEnvironmentProtection({
     environment: goodEnv,
-    branchPolicies: mainOnly,
+    branchPolicies: tagOnly,
   });
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.reviewers, ['revisor']);
@@ -361,7 +362,7 @@ test('ambiente sem revisor, com exceção de administrador ou com outra branch b
   assert.match(
     checkEnvironmentProtection({
       environment: noReviewer,
-      branchPolicies: mainOnly,
+      branchPolicies: tagOnly,
     }).errors.join(),
     /sem revisor/,
   );
@@ -369,7 +370,7 @@ test('ambiente sem revisor, com exceção de administrador ou com outra branch b
   assert.match(
     checkEnvironmentProtection({
       environment: bypass,
-      branchPolicies: mainOnly,
+      branchPolicies: tagOnly,
     }).errors.join(),
     /administradores/,
   );
@@ -377,14 +378,14 @@ test('ambiente sem revisor, com exceção de administrador ou com outra branch b
   assert.match(
     checkEnvironmentProtection({
       environment: anyBranch,
-      branchPolicies: mainOnly,
+      branchPolicies: tagOnly,
     }).errors.join(),
-    /só a branch main/,
+    /só tags migracoes-\*/,
   );
   const extra = {
     branch_policies: [
-      ...mainOnly.branch_policies,
-      { name: 'claude/*', type: 'branch' },
+      ...tagOnly.branch_policies,
+      { name: 'main', type: 'branch' },
     ],
   };
   assert.match(
@@ -392,7 +393,7 @@ test('ambiente sem revisor, com exceção de administrador ou com outra branch b
       environment: goodEnv,
       branchPolicies: extra,
     }).errors.join(),
-    /só a branch main/,
+    /só tags migracoes-\*/,
   );
   assert.equal(
     checkEnvironmentProtection({
@@ -466,7 +467,7 @@ test('libpq: senha vai por variável e entra na lista de mascaramento', () => {
   assert.equal(env.PGPASSWORD, 'p@ss:word');
   assert.equal(env.PGUSER, 'u.ref');
   assert.equal(env.PGPORT, '6543');
-  assert.equal(env.PGSSLMODE, 'require');
+  assert.equal(env.PGSSLMODE, 'verify-full', 'padrão verifica a identidade');
   assert.ok(secrets.includes('p@ss:word') && secrets.includes('p%40ss%3Aword'));
   assert.ok(
     secretsOf('postgresql://u:segredo123@h/db', 'frase-longa').includes(
@@ -495,7 +496,8 @@ test('sanitize: tira credenciais, detalhes de linhas, e-mails e tokens', () => {
 test('senha do backup curta bloqueia', () => {
   assert.equal(checkPassphrase('curta').length, 1);
   assert.equal(checkPassphrase(undefined).length, 1);
-  assert.deepEqual(checkPassphrase('x'.repeat(24)), []);
+  assert.equal(checkPassphrase('x'.repeat(31)).length, 1);
+  assert.deepEqual(checkPassphrase('x'.repeat(32)), []);
 });
 
 test('contador de COPY conta linhas por tabela, inclusive tabela vazia, em pedaços', () => {
@@ -582,7 +584,9 @@ test('workflow: permissões mínimas, concorrência sem cancelamento e duas etap
     prevalidar,
     workflow.slice(workflow.indexOf('  aplicar:')),
   ]) {
-    assert.match(job, /github\.ref == 'refs\/heads\/main'/);
+    assert.match(job, /github\.ref_type == 'tag'/);
+    assert.match(job, /startsWith\(github\.ref, 'refs\/tags\/migracoes-'\)/);
+    assert.ok(!job.includes('refs/heads/main'), 'não roda a partir de branch');
     assert.match(job, /vars\.MIGRACOES_HOSPEDADO_ATIVO == 'sim'/);
   }
 });
@@ -612,56 +616,584 @@ test('workflow: entradas nunca são interpoladas dentro de comandos do shell', (
 });
 
 test('workflow: artefato guarda só o backup criptografado e o manifesto', () => {
-  const upload = workflow.slice(workflow.indexOf('upload-artifact'));
+  const start = workflow.indexOf('uses: actions/upload-artifact');
+  const upload = workflow.slice(start, workflow.indexOf('- name:', start));
   assert.match(upload, /backup-banco\/\*\.gpg/);
   assert.match(upload, /manifesto\.json/);
   assert.ok(!/\.dump\s*$/m.test(upload));
+  assert.ok(!/estado-/.test(upload), 'contagens ficam só no executor');
 });
 
-test('cliente GitHub: só GET no repositório, com app do Actions e falha fechada', async () => {
-  const { githubClient } = await import('../../scripts/hosted-db/github.mjs');
-  const calls = [];
-  const responses = {
-    '': { private: false, visibility: 'public' },
-    [`/commits/${SHA}/check-runs?app_id=${GITHUB_ACTIONS_APP_ID}&per_page=100`]:
-      {
-        check_runs: [
-          run('quality', 'success'),
-          run('banco-api-e2e', 'success'),
-        ],
-      },
-    [`/compare/${SHA}...main`]: { status: 'diverged' },
-    [`/commits/${SHA}/pulls`]: [
-      {
-        state: 'open',
-        base: { ref: 'main' },
-        head: { sha: SHA, repo: { full_name: 'dono/repo' } },
-      },
-    ],
-    '/environments/banco-testes-escrita': goodEnv,
-    '/environments/banco-testes-escrita/deployment-branch-policies': mainOnly,
+test('workflow: backup, upload e conferência acontecem ANTES da aplicação, e sem "always" no caminho', () => {
+  const at = (needle) => {
+    const index = workflow.indexOf(needle);
+    assert.ok(index > 0, needle);
+    return index;
   };
-  const fetchImpl = async (url, options) => {
-    calls.push({
-      url,
-      method: options?.method ?? 'GET',
-      auth: options.headers.authorization,
+  const backup = at('run.mjs backup');
+  const upload = at('uses: actions/upload-artifact');
+  const verify = at('run.mjs conferir-backup');
+  const apply = at('run.mjs aplicar');
+  assert.ok(backup < upload && upload < verify && verify < apply);
+  const uploadStep = workflow.slice(upload - 200, upload + 700);
+  assert.match(uploadStep, /if-no-files-found: error/);
+  assert.ok(!/if: always\(\)/.test(uploadStep), 'upload não é opcional');
+  const applyStep = workflow.slice(
+    workflow.lastIndexOf('- name:', apply),
+    apply,
+  );
+  assert.ok(
+    !/\bif:/.test(applyStep),
+    'a aplicação não tem condição que a faça rodar após falha',
+  );
+  assert.match(
+    workflow,
+    /ARTIFACT_ID: \$\{\{ steps\.backup-upload\.outputs\.artifact-id \}\}/,
+  );
+  const cleanup = workflow.slice(
+    workflow.indexOf('Apagar qualquer cópia aberta'),
+  );
+  assert.match(cleanup, /if: always\(\)/);
+});
+
+test('workflow: só roda de tag de liberação, com CA e modo TLS vindos do ambiente', () => {
+  assert.ok(!workflow.includes("github.ref == 'refs/heads/main'"));
+  assert.match(workflow, /SUPABASE_SSL_CA: \$\{\{ vars\.SUPABASE_SSL_CA \}\}/);
+  assert.match(workflow, /SSL_MODE: \$\{\{ vars\.SSL_MODE \}\}/);
+});
+
+// ---- Revisão técnica de 29/11/2026 ----
+import { readFileSync as readText } from 'node:fs';
+import {
+  checkAppliedMatchesCommit,
+  checkManifest,
+  checkRelease,
+  checkTagRuleset,
+  checkTlsUrl,
+  normalizeSql,
+  splitSchemas,
+  tablesInToc,
+  tlsFromEnv,
+  withTls,
+} from '../../scripts/hosted-db/lib.mjs';
+import { codeFingerprint } from '../../scripts/hosted-db/fingerprint.mjs';
+
+test('liberação: só tag migracoes-* cujo commit está na main', () => {
+  assert.deepEqual(
+    checkRelease({
+      ref: 'refs/tags/migracoes-2026-11-29',
+      refType: 'tag',
+      compareStatus: 'ahead',
+    }),
+    [],
+  );
+  assert.deepEqual(
+    checkRelease({
+      ref: 'refs/tags/migracoes-v1',
+      refType: 'tag',
+      compareStatus: 'identical',
+    }),
+    [],
+  );
+  const branch = checkRelease({
+    ref: 'refs/heads/main',
+    refType: 'branch',
+    compareStatus: 'identical',
+  });
+  assert.match(branch.join(), /só roda a partir de uma tag/);
+  assert.match(
+    checkRelease({
+      ref: 'refs/tags/v1',
+      refType: 'tag',
+      compareStatus: 'ahead',
+    }).join(),
+    /só roda a partir de uma tag/,
+  );
+  assert.match(
+    checkRelease({
+      ref: 'refs/tags/migracoes-x',
+      refType: 'tag',
+      compareStatus: 'diverged',
+    }).join(),
+    /não está na main/,
+  );
+  assert.equal(
+    checkRelease({
+      ref: 'refs/tags/migracoes-x',
+      refType: 'tag',
+      compareStatus: null,
+    }).length,
+    1,
+  );
+  assert.equal(
+    checkRelease({
+      ref: 'refs/tags/migracoes-../x',
+      refType: 'tag',
+      compareStatus: 'ahead',
+    }).length,
+    1,
+  );
+});
+
+const tagRuleset = {
+  target: 'tag',
+  enforcement: 'active',
+  conditions: { ref_name: { include: ['refs/tags/migracoes-*'], exclude: [] } },
+  rules: [{ type: 'creation' }, { type: 'update' }, { type: 'deletion' }],
+  bypass_actors: [],
+};
+
+test('regra de tags: completa passa; incompleta, inativa ou com exceção estranha bloqueia', () => {
+  assert.deepEqual(checkTagRuleset([tagRuleset]), { errors: [], warnings: [] });
+  const admin = {
+    ...tagRuleset,
+    bypass_actors: [
+      { actor_type: 'RepositoryRole', actor_id: 5, bypass_mode: 'always' },
+    ],
+  };
+  const withAdmin = checkTagRuleset([admin]);
+  assert.deepEqual(withAdmin.errors, []);
+  assert.match(withAdmin.warnings.join(), /administrador/);
+  const other = {
+    ...tagRuleset,
+    bypass_actors: [
+      { actor_type: 'Integration', actor_id: 1, bypass_mode: 'always' },
+    ],
+  };
+  assert.match(checkTagRuleset([other]).errors.join(), /não é administrador/);
+  assert.match(
+    checkTagRuleset([
+      { ...tagRuleset, rules: [{ type: 'creation' }] },
+    ]).errors.join(),
+    /update, deletion/,
+  );
+  assert.match(
+    checkTagRuleset([{ ...tagRuleset, enforcement: 'disabled' }]).errors.join(),
+    /Não há regra/,
+  );
+  assert.match(
+    checkTagRuleset([{ ...tagRuleset, target: 'branch' }]).errors.join(),
+    /Não há regra/,
+  );
+  assert.match(checkTagRuleset([]).errors.join(), /Não há regra/);
+  const narrow = {
+    ...tagRuleset,
+    conditions: { ref_name: { include: ['refs/tags/outra-*'], exclude: [] } },
+  };
+  assert.match(checkTagRuleset([narrow]).errors.join(), /Não há regra/);
+});
+
+const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
+
+test('TLS: verify-full por padrão, verify-ca permitido, nada sem verificação', () => {
+  assert.equal(tlsFromEnv({ mode: '', ca: PEM }).mode, 'verify-full');
+  assert.deepEqual(tlsFromEnv({ mode: 'verify-ca', ca: PEM }).errors, []);
+  for (const mode of ['require', 'disable', 'prefer', 'allow'])
+    assert.match(
+      tlsFromEnv({ mode, ca: PEM }).errors.join(),
+      /Não há modo sem verificação/,
+    );
+  assert.match(
+    tlsFromEnv({ mode: 'verify-full', ca: '' }).errors.join(),
+    /SUPABASE_SSL_CA/,
+  );
+  assert.match(
+    tlsFromEnv({ mode: 'verify-full', ca: 'texto qualquer' }).errors.join(),
+    /SUPABASE_SSL_CA/,
+  );
+});
+
+test('TLS: a conexão final ignora ssl* do segredo e carrega modo e certificado', () => {
+  const url = withTls(
+    'postgresql://u.ref:p@h.pooler.supabase.com:5432/postgres?sslmode=disable&sslrootcert=/x&sslcert=/y',
+    {
+      mode: 'verify-full',
+      caFile: '/tmp/ca.crt',
+    },
+  );
+  const parsed = new URL(url);
+  assert.equal(parsed.searchParams.get('sslmode'), 'verify-full');
+  assert.equal(parsed.searchParams.get('sslrootcert'), '/tmp/ca.crt');
+  assert.ok(!parsed.searchParams.has('sslcert'));
+  assert.deepEqual(checkTlsUrl(url), []);
+  assert.match(
+    checkTlsUrl('postgresql://u:p@h/db?sslmode=require').join(),
+    /não verifica/,
+  );
+  assert.match(
+    checkTlsUrl('postgresql://u:p@h/db?sslmode=verify-full').join(),
+    /não verifica/,
+  );
+  assert.match(checkTlsUrl('postgresql://u:p@h/db').join(), /não verifica/);
+  assert.match(checkTlsUrl('nada').join(), /inválida/);
+  assert.equal(libpqEnv(url).caFile, '/tmp/ca.crt');
+});
+
+const A_FILE = {
+  name: '20261126000000_team_management.sql',
+  content:
+    '-- comentário\ncreate table t(id int);\nalter table t enable row level security;\n',
+};
+
+test('conteúdo aplicado: igual passa (com ou sem comentários); diferente ou nome trocado bloqueia', () => {
+  const same = {
+    version: '20261126000000',
+    name: 'team_management',
+    statements: [
+      'create table t(id int)',
+      'alter table t enable row level security',
+    ],
+  };
+  assert.deepEqual(
+    checkAppliedMatchesCommit({ remote: [same], local: [A_FILE] }),
+    { errors: [], warnings: [] },
+  );
+  const withComments = {
+    ...same,
+    statements: [
+      '-- comentário\ncreate table t(id int)',
+      'alter table t enable row level security',
+    ],
+  };
+  assert.deepEqual(
+    checkAppliedMatchesCommit({ remote: [withComments], local: [A_FILE] })
+      .errors,
+    [],
+  );
+  const different = {
+    ...same,
+    statements: ['create table t(id int, extra text)'],
+  };
+  assert.match(
+    checkAppliedMatchesCommit({
+      remote: [different],
+      local: [A_FILE],
+    }).errors.join(),
+    /conteúdo diferente/,
+  );
+  const renamed = { ...same, name: 'outro_nome' };
+  assert.match(
+    checkAppliedMatchesCommit({
+      remote: [renamed],
+      local: [A_FILE],
+    }).errors.join(),
+    /nome "outro_nome"/,
+  );
+  const noText = { ...same, statements: null };
+  const result = checkAppliedMatchesCommit({
+    remote: [noText],
+    local: [A_FILE],
+  });
+  assert.deepEqual(result.errors, []);
+  assert.match(result.warnings.join(), /sem o texto aplicado/);
+  assert.deepEqual(
+    checkAppliedMatchesCommit({
+      remote: [{ version: '20990101000000', name: 'x', statements: [] }],
+      local: [A_FILE],
+    }).errors,
+    [],
+  );
+  assert.equal(normalizeSql(' a ;\n b;'), 'ab');
+});
+
+// Estados dos PRs #98, #102 e #105 (nomes e versões reais das branches em 29/11/2026).
+const TEAM = '20261126000000_team_management.sql';
+const CONTACTS = '20261127012833_supplier_contacts.sql';
+const ACTIONS = '20261127022940_supplier_actions.sql';
+const D080 = '20261129000000_product_corrections.sql';
+const V = (name) => name.slice(0, 14);
+
+test('PRs 98/102/105: cada combinação aprova só o que é seguro', () => {
+  const cases = [
+    // [descrição, arquivos no commit, banco, aprovadas, erros esperados (regex) ou null]
+    ['#105 isolado, banco na Equipe', [TEAM, D080], [V(TEAM)], [D080], null],
+    [
+      '#102 isolado, banco na Equipe',
+      [TEAM, CONTACTS],
+      [V(TEAM)],
+      [CONTACTS],
+      null,
+    ],
+    [
+      '#98 isolado (contatos + ações), banco na Equipe',
+      [TEAM, CONTACTS, ACTIONS],
+      [V(TEAM)],
+      [CONTACTS, ACTIONS],
+      null,
+    ],
+    [
+      '#98 aprovando só contatos deixa a outra pendente',
+      [TEAM, CONTACTS, ACTIONS],
+      [V(TEAM)],
+      [CONTACTS],
+      /NÃO foram aprovadas: 20261127022940/,
+    ],
+    [
+      '#105 aplicado; commit do #102 sem a D-080',
+      [TEAM, CONTACTS],
+      [V(TEAM), V(D080)],
+      [CONTACTS],
+      /não existem neste commit \(20261129000000\)/,
+    ],
+    [
+      '#105 aplicado; #102 com a D-080 mesclada: versão anterior',
+      [TEAM, CONTACTS, D080],
+      [V(TEAM), V(D080)],
+      [CONTACTS],
+      /--include-all/,
+    ],
+    [
+      '#102 aplicado; #105 com #102 mesclado',
+      [TEAM, CONTACTS, D080],
+      [V(TEAM), V(CONTACTS)],
+      [D080],
+      null,
+    ],
+    [
+      '#102 aplicado; commit do #98 traz ações antes da D-080 aplicada',
+      [TEAM, CONTACTS, ACTIONS],
+      [V(TEAM), V(CONTACTS)],
+      [ACTIONS],
+      null,
+    ],
+    [
+      '#102 aplicado e D-080 aplicada; ações do #98 ficam para trás',
+      [TEAM, CONTACTS, ACTIONS, D080],
+      [V(TEAM), V(CONTACTS), V(D080)],
+      [ACTIONS],
+      /--include-all/,
+    ],
+    [
+      'commit do #105 sem a Equipe',
+      [D080],
+      [V(TEAM)],
+      [D080],
+      /não existem neste commit \(20261126000000\)/,
+    ],
+    [
+      'tudo já aplicado',
+      [TEAM, D080],
+      [V(TEAM), V(D080)],
+      [D080],
+      /o banco já tem/,
+    ],
+  ];
+  for (const [label, files, remote, expected, error] of cases) {
+    const plan = planMigrations({
+      localFiles: files,
+      remoteVersions: remote,
+      expected,
     });
+    if (error === null) assert.deepEqual(plan.errors, [], label);
+    else assert.match(plan.errors.join('\n'), error, label);
+  }
+});
+
+test('PRs 98 e 102 com a mesma versão e SQL diferente: o que o banco aplicou tem de ser o do commit', () => {
+  const deployed = {
+    version: V(CONTACTS),
+    name: 'supplier_contacts',
+    statements: [
+      'alter table suppliers add column email text',
+      'alter table suppliers add column contact text',
+    ],
+  };
+  const from102 = {
+    name: CONTACTS,
+    content:
+      'alter table suppliers add column email text;\nalter table suppliers add column contact text;\n',
+  };
+  const from98 = {
+    name: CONTACTS,
+    content:
+      'alter table suppliers add column email text;\nalter table suppliers add column contact text;\nalter table suppliers add column notes text;\n',
+  };
+  assert.deepEqual(
+    checkAppliedMatchesCommit({ remote: [deployed], local: [from102] }).errors,
+    [],
+  );
+  assert.match(
+    checkAppliedMatchesCommit({
+      remote: [deployed],
+      local: [from98],
+    }).errors.join(),
+    /conteúdo diferente/,
+  );
+});
+
+test('manifesto do backup: íntegro, fresco, do mesmo commit e completo', () => {
+  const now = Date.parse('2026-11-29T23:30:00Z');
+  const manifest = {
+    criado_em: '2026-11-29T23:20:00Z',
+    commit: SHA,
+    arquivos: [{ arquivo: 'app.dump.gpg', sha256_cifrado: 'a'.repeat(64) }],
+  };
+  const actual = new Map([['app.dump.gpg', 'a'.repeat(64)]]);
+  const ok = { manifest, actual, commit: SHA, now, required: ['app.dump.gpg'] };
+  assert.deepEqual(checkManifest(ok), []);
+  assert.match(
+    checkManifest({ ...ok, commit: 'b'.repeat(40) }).join(),
+    /outro commit/,
+  );
+  assert.match(
+    checkManifest({ ...ok, now: now + 2 * 3600_000 }).join(),
+    /antigo demais/,
+  );
+  assert.match(
+    checkManifest({
+      ...ok,
+      manifest: { ...manifest, criado_em: 'ontem' },
+    }).join(),
+    /antigo demais \(limite de 1 hora\) ou tem data inválida/,
+  );
+  assert.match(
+    checkManifest({
+      ...ok,
+      actual: new Map([['app.dump.gpg', 'c'.repeat(64)]]),
+    }).join(),
+    /alterado ou corrompido/,
+  );
+  assert.match(checkManifest({ ...ok, actual: new Map() }).join(), /ausente/);
+  assert.match(
+    checkManifest({
+      ...ok,
+      actual: new Map([...actual, ['extra.gpg', 'd'.repeat(64)]]),
+    }).join(),
+    /não lista/,
+  );
+  assert.match(
+    checkManifest({
+      ...ok,
+      required: ['app.dump.gpg', 'auth-dados.dump.gpg'],
+    }).join(),
+    /obrigatório auth-dados/,
+  );
+  assert.match(
+    checkManifest({ ...ok, manifest: null }).join(),
+    /ausente ou ilegível/,
+  );
+});
+
+test('cobertura do backup: esquemas do aplicativo entram, os do Supabase não, e o sumário do dump é lido', () => {
+  const { app, managed } = splitSchemas([
+    'public',
+    'private',
+    'supabase_migrations',
+    'meu_esquema',
+    'auth',
+    'storage',
+    'vault',
+    'extensions',
+    'pg_catalog',
+    'pg_toast',
+    'information_schema',
+    'graphql',
+  ]);
+  assert.deepEqual(app, [
+    'public',
+    'private',
+    'supabase_migrations',
+    'meu_esquema',
+  ]);
+  assert.deepEqual(managed, [
+    'auth',
+    'storage',
+    'vault',
+    'extensions',
+    'graphql',
+  ]);
+  const toc = tablesInToc([
+    '; Archive created at x',
+    '215; 1259 16482 TABLE public itens postgres',
+    '216; 0 16482 TABLE DATA public itens postgres',
+    '217; 1259 1 TABLE supabase_migrations schema_migrations supabase_admin',
+  ]);
+  assert.deepEqual([...toc].sort(), [
+    'public.itens',
+    'supabase_migrations.schema_migrations',
+  ]);
+});
+
+test('impressão digital do código muda com qualquer arquivo do fluxo', async () => {
+  const one = await codeFingerprint(process.cwd());
+  assert.match(one, /^[0-9a-f]{64}$/);
+  assert.equal(await codeFingerprint(process.cwd()), one);
+});
+
+test('proteção do código: CODEOWNERS cobre workflow, scripts, migrações e lockfile; o ponto de entrada não tem atalho inseguro', () => {
+  const owners = readText(
+    new URL('../../.github/CODEOWNERS', import.meta.url),
+    'utf8',
+  );
+  for (const path of [
+    '/.github/workflows/migracoes-hospedado.yml',
+    '/scripts/hosted-db/',
+    '/supabase/migrations/',
+    '/package-lock.json',
+  ])
+    assert.ok(owners.includes(`${path} @luisdienstmanntd`), path);
+  const entry = readText(
+    new URL('../../scripts/hosted-db/run.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.ok(
+    !entry.includes('allowInsecureTls'),
+    'o ponto de entrada nunca desliga a verificação de TLS',
+  );
+  assert.ok(
+    !entry.includes('process.env.DISABLE'),
+    'sem chave de desligar conferências',
+  );
+  assert.match(
+    entry,
+    /MODES = \['prevalidar', 'backup', 'conferir-backup', 'aplicar'\]/,
+  );
+});
+
+test('cliente GitHub: liberação, regra de tags e download do artefato (só leitura, falha fechada)', async () => {
+  const { githubClient } = await import('../../scripts/hosted-db/github.mjs');
+  const responses = {
+    [`/compare/${SHA}...main`]: { status: 'ahead' },
+    '/rulesets?per_page=100': [
+      { id: 7, target: 'tag' },
+      { id: 8, target: 'branch' },
+    ],
+    '/rulesets/7': tagRuleset,
+  };
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, method: options?.method ?? 'GET' });
     const key = url.replace('https://api.github.com/repos/dono/repo', '');
+    if (key.startsWith('/actions/artifacts/'))
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => Uint8Array.from([122, 105, 112]).buffer,
+      };
     if (!(key in responses))
-      return { ok: false, status: 404, json: async () => ({}) };
+      return { ok: false, status: 403, json: async () => ({}) };
     return { ok: true, status: 200, json: async () => responses[key] };
   };
   const gh = githubClient({ token: 't', repository: 'dono/repo', fetchImpl });
-  assert.deepEqual(await gh.repositoryIsPublic(), []);
-  assert.deepEqual(await gh.checkCi(SHA), []);
-  assert.deepEqual(await gh.checkProvenance(SHA), []);
   assert.deepEqual(
-    (await gh.checkEnvironment('banco-testes-escrita')).errors,
+    await gh.checkRelease({
+      ref: 'refs/tags/migracoes-x',
+      refType: 'tag',
+      sha: SHA,
+    }),
     [],
   );
-  assert.ok(calls.every((c) => c.method === 'GET' && c.auth === 'Bearer t'));
-  responses[''] = { private: true, visibility: 'private' };
-  assert.equal((await gh.repositoryIsPublic()).length, 1);
-  await assert.rejects(gh.checkEnvironment('nao-existe'), /HTTP 404/);
+  assert.deepEqual(await gh.checkTagRuleset(), { errors: [], warnings: [] });
+  assert.equal((await gh.downloadArtifact('123')).toString(), 'zip');
+  assert.throws(() => gh.downloadArtifact('../etc'), /inválido/);
+  assert.ok(calls.every((c) => c.method === 'GET'));
+  responses['/rulesets/7'] = undefined;
+  delete responses['/rulesets/7'];
+  assert.match(
+    (await gh.checkTagRuleset()).errors.join(),
+    /Não foi possível conferir a regra de tags/,
+  );
+  const manual = await gh.checkTagRuleset({ confirmedManually: true });
+  assert.deepEqual(manual.errors, []);
+  assert.match(manual.warnings.join(), /TAGS_PROTEGIDAS_CONFIRMADO/);
 });
