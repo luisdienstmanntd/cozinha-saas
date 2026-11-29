@@ -22,6 +22,7 @@
     "test:db": "supabase test db",
     "test:integration": "node --test tests/integration/*.test.mjs",
     "test:ci-scripts": "node --test tests/ci/*.test.mjs",
+    "test:hosted-db": "node --test --test-concurrency=1 tests/hosted-db/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

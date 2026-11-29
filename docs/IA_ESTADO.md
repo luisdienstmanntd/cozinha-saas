@@ -224,3 +224,7 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 ## Histórico da unidade com exportação CSV (D-079) — 27/11/2026
 
 - Claude Code, branch `claude/historico-unidade`, base `main` `12fb3f8`. Área Histórico (proprietário, só leitura) com filtros e CSV, sem migração; registro em `ia-tarefas/historico-unidade.md` e `HISTORICO_UNIDADE.md`. PR em rascunho aguardando aceite de luis; merge publica o site.
+
+## Migrações controladas do banco hospedado (D-081) — 29/11/2026
+
+- Claude Code, branch `claude/migracoes-controladas`, base `main` `b930ed9`. Workflow manual do GitHub Actions com pré-validação somente leitura, aprovação obrigatória por ambiente, backup verificado e validação posterior; **desligado** (variável `MIGRACOES_HOSPEDADO_ATIVO` inexistente) e sem nenhum segredo ou ambiente criado. Revisão técnica de 29/11 feita (tag de liberação, TLS verificado, backup preservado antes de aplicar; parecer na seção 10). PR em rascunho aguardando decisão de luis; PRs #98, #102 e #105 intocados. [Registro](ia-tarefas/migracoes-controladas.md), [documento](MIGRACOES_CONTROLADAS.md). Próximo D livre: D-082.
