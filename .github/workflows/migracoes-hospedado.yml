@@ -1,0 +1,167 @@
+name: Migrações do banco hospedado (manual)
+# D-081 — docs/MIGRACOES_CONTROLADAS.md. Aplica migrações no Supabase HOSPEDADO só quando:
+#   1. alguém com escrita no repositório dispara à mão (Actions > este workflow > Run workflow), na main;
+#   2. a variável do repositório MIGRACOES_HOSPEDADO_ATIVO vale "sim" (desligado até luis ativar);
+#   3. a pré-validação (somente leitura) passa;
+#   4. um revisor obrigatório aprova o job "aplicar" no ambiente banco-testes-escrita.
+# A definição do workflow e os scripts vêm SEMPRE da main (código revisado). Do commit pedido só se lê
+# supabase/migrations, como dado: nada desse commit é executado no executor e ele nunca vê os segredos.
+# Nunca usa --include-all, nunca faz merge nem publica o site.
+run-name: 'Migrações (${{ inputs.operacao }}) · ${{ inputs.migracoes }}'
+on:
+  workflow_dispatch:
+    inputs:
+      operacao:
+        description: 'O que fazer. Comece sempre por "somente-prevalidar".'
+        type: choice
+        options: [somente-prevalidar, prevalidar-e-aplicar]
+        default: somente-prevalidar
+      projeto:
+        description: 'Identificador do projeto Supabase (20 caracteres; precisa ser o autorizado)'
+        type: string
+        required: true
+      commit:
+        description: 'SHA completo do commit que contém as migrações (40 caracteres)'
+        type: string
+        required: true
+      migracoes:
+        description: 'Arquivos que devem ser aplicados, em ordem, separados por vírgula — e nada além'
+        type: string
+        required: true
+      sha256:
+        description: 'sha256 informado no PR (node scripts/hosted-db/hash.mjs)'
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  # Uma execução por vez no banco hospedado; uma nova espera a anterior (inclusive a aprovação) terminar.
+  group: banco-hospedado
+  cancel-in-progress: false
+env:
+  PG_CLIENT_IMAGE: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+  WRITE_ENVIRONMENT: banco-testes-escrita
+jobs:
+  prevalidar:
+    name: Pré-validar (somente leitura)
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'luisdienstmanntd/cozinha-saas' && vars.MIGRACOES_HOSPEDADO_ATIVO == 'sim'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: banco-testes-leitura
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Conferir origem do disparo
+        run: test "$GITHUB_REF" = refs/heads/main && test "$GITHUB_EVENT_NAME" = workflow_dispatch
+      - name: Baixar a main (código revisado)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: confiavel
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Instalar a CLI do Supabase fixada no package-lock (sem scripts de instalação)
+        working-directory: confiavel
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Baixar o cliente do Postgres fixado por digest
+        run: docker pull --quiet "$PG_CLIENT_IMAGE"
+      - name: Obter só as migrações do commit pedido (como dado)
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Commit inválido: informe o SHA completo."; exit 2; }
+          git -C confiavel fetch --quiet --no-tags --depth=1 origin "$COMMIT"
+          mkdir -p "$RUNNER_TEMP/commit"
+          git -C confiavel archive "$COMMIT" supabase/migrations | tar -x -C "$RUNNER_TEMP/commit"
+      - name: Pré-validar
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL_LEITURA }}
+          INPUT_PROJETO: ${{ inputs.projeto }}
+          INPUT_COMMIT: ${{ inputs.commit }}
+          INPUT_MIGRACOES: ${{ inputs.migracoes }}
+          INPUT_SHA256: ${{ inputs.sha256 }}
+          CONFIG_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          CONFIG_AMBIENTE: ${{ vars.AMBIENTE_ESPERADO }}
+          TRUSTED_ROOT: ${{ github.workspace }}/confiavel
+          COMMIT_MIGRATIONS_DIR: ${{ runner.temp }}/commit/supabase/migrations
+          HOSTED_DB_SUPABASE_BIN: ${{ github.workspace }}/confiavel/node_modules/.bin/supabase
+          HOSTED_DB_PG_IMAGE: ${{ env.PG_CLIENT_IMAGE }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node confiavel/scripts/hosted-db/run.mjs prevalidar
+
+  aplicar:
+    name: Aplicar (exige aprovação)
+    needs: prevalidar
+    if: >-
+      inputs.operacao == 'prevalidar-e-aplicar' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && github.repository == 'luisdienstmanntd/cozinha-saas' &&
+      vars.MIGRACOES_HOSPEDADO_ATIVO == 'sim'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Revisor obrigatório, só a branch main, sem exceção para administradores. Os segredos deste ambiente
+    # só chegam ao job DEPOIS da aprovação. Por isso tudo é conferido de novo aqui.
+    environment: banco-testes-escrita
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Conferir origem do disparo
+        run: test "$GITHUB_REF" = refs/heads/main && test "$GITHUB_EVENT_NAME" = workflow_dispatch
+      - name: Baixar a main (código revisado)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: confiavel
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Instalar a CLI do Supabase fixada no package-lock (sem scripts de instalação)
+        working-directory: confiavel
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Baixar o cliente do Postgres fixado por digest
+        run: docker pull --quiet "$PG_CLIENT_IMAGE"
+      - name: Obter só as migrações do commit pedido (como dado)
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Commit inválido: informe o SHA completo."; exit 2; }
+          git -C confiavel fetch --quiet --no-tags --depth=1 origin "$COMMIT"
+          mkdir -p "$RUNNER_TEMP/commit"
+          git -C confiavel archive "$COMMIT" supabase/migrations | tar -x -C "$RUNNER_TEMP/commit"
+      - name: Conferir de novo, fazer backup, aplicar e validar
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL_ESCRITA }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          INPUT_PROJETO: ${{ inputs.projeto }}
+          INPUT_COMMIT: ${{ inputs.commit }}
+          INPUT_MIGRACOES: ${{ inputs.migracoes }}
+          INPUT_SHA256: ${{ inputs.sha256 }}
+          CONFIG_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          CONFIG_AMBIENTE: ${{ vars.AMBIENTE_ESPERADO }}
+          TRUSTED_ROOT: ${{ github.workspace }}/confiavel
+          COMMIT_MIGRATIONS_DIR: ${{ runner.temp }}/commit/supabase/migrations
+          BACKUP_DIR: ${{ runner.temp }}/backup-banco
+          HOSTED_DB_SUPABASE_BIN: ${{ github.workspace }}/confiavel/node_modules/.bin/supabase
+          HOSTED_DB_PG_IMAGE: ${{ env.PG_CLIENT_IMAGE }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node confiavel/scripts/hosted-db/run.mjs aplicar
+      - name: Apagar qualquer cópia aberta do backup
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/backup-banco/*.dump
+      - name: Guardar o backup CRIPTOGRAFADO (14 dias)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: backup-criptografado-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/backup-banco/*.gpg
+            ${{ runner.temp }}/backup-banco/manifesto.json
+          retention-days: 14
+          if-no-files-found: ignore
