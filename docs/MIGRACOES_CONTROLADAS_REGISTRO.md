@@ -2,6 +2,14 @@
 
 Registro vivo da ativação do fluxo de [migrações controladas](MIGRACOES_CONTROLADAS.md). Sem segredos, senhas, certificados ou dados do hotel piloto. Última atualização: 30/11/2026.
 
+## 0. Estado atual em três camadas
+
+| Camada                                       | Situação em 30/11/2026                                                                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Infraestrutura ativada**                   | Sim: ambientes, revisor, regra de tags, certificado e TLS verificado, segredos de leitura, escrita e backup, variável de ativação e tag `migracoes-2026-11-30-1`.                                       |
+| **Leitura validada**                         | Sim: pré-validação real com sucesso (execução 46336022391), sem alterar o banco.                                                                                                                        |
+| **Escrita, backup, restauração e aplicação** | **NÃO homologados.** Conexão de escrita, `pg_dump`, envio e conferência do artefato, restauração, `db push` e validação posterior nunca rodaram no hospedado. Nenhuma migração foi aplicada pelo fluxo. |
+
 ## 1. Linha do tempo
 
 | Quando (UTC) | Fato                                                                                                                                                                                                                                                                                        |
