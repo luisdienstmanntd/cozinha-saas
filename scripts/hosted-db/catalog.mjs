@@ -115,18 +115,39 @@ export async function readCatalog(queryFn, schemas) {
   return catalog;
 }
 
-// Diferenças como mensagens curtas (categoria + nome). Vazio = o restaurado é equivalente.
-export function compareCatalogs(source, restored) {
-  const problems = [];
+// Textos das restrições CHECK da origem (JSON: esquema, tabela, nome, definição). Ficam SÓ no estado local do
+// executor (nunca vão ao artefato nem ao log): servem para provar, no banco descartável, que uma diferença de
+// impressão é só reescrita do PostgreSQL (ver `normalizeChecks` em ensaio.mjs).
+export function checkTextQuery(schemas) {
+  const s = list(schemas);
+  return `select c.conrelid::regclass::text || '.' || c.conname,
+                 json_build_object('s', n.nspname, 't', rel.relname, 'n', c.conname, 'd', pg_get_constraintdef(c.oid))::text
+            from pg_constraint c join pg_namespace n on n.oid = c.connamespace join pg_class rel on rel.oid = c.conrelid
+           where c.contype = 'c' and c.conrelid <> 0 and n.nspname in (${s}) order by 1`;
+}
+
+// Diferenças estruturadas por categoria: ausentes, a mais e alteradas (chaves = nomes de objetos).
+export function diffCatalogs(source, restored) {
+  const out = [];
   for (const category of Object.keys(source)) {
     const a = source[category] ?? {};
     const b = restored[category] ?? {};
     const missing = Object.keys(a).filter((k) => !(k in b));
     const extra = Object.keys(b).filter((k) => !(k in a));
     const changed = Object.keys(a).filter((k) => k in b && a[k] !== b[k]);
-    const show = (items) =>
-      items.slice(0, 5).join('; ') +
-      (items.length > 5 ? ` (+${items.length - 5})` : '');
+    if (missing.length || extra.length || changed.length)
+      out.push({ category, missing, extra, changed });
+  }
+  return out;
+}
+
+// Mensagens curtas (categoria + nomes de objetos, nunca definições).
+export function describeDiffs(diffs) {
+  const show = (items) =>
+    items.slice(0, 5).join('; ') +
+    (items.length > 5 ? ` (+${items.length - 5})` : '');
+  const problems = [];
+  for (const { category, missing, extra, changed } of diffs) {
     if (missing.length)
       problems.push(
         `${category}: ${missing.length} objeto(s) do banco de origem ausente(s) na restauração: ${show(missing)}`,
@@ -141,6 +162,11 @@ export function compareCatalogs(source, restored) {
       );
   }
   return problems;
+}
+
+// Diferenças como mensagens curtas (categoria + nome). Vazio = o restaurado é equivalente.
+export function compareCatalogs(source, restored) {
+  return describeDiffs(diffCatalogs(source, restored));
 }
 
 // Papéis citados em permissões e donos do dump (pg_restore -f -): o banco descartável os cria vazios (sem

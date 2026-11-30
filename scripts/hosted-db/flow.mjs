@@ -42,7 +42,7 @@ import {
   tablesInToc,
   versionOf,
 } from './lib.mjs';
-import { EXTENSIONS_SQL, readCatalog } from './catalog.mjs';
+import { EXTENSIONS_SQL, checkTextQuery, readCatalog } from './catalog.mjs';
 import * as realTools from './tools.mjs';
 
 const MANIFEST = 'manifesto.json';
@@ -392,6 +392,9 @@ export async function backupPhase(ctx) {
     // O catálogo cobre os esquemas do aplicativo e, quando existe, o auth (estrutura de contas).
     const catalogSchemas = hasAuth ? [...app, 'auth'] : app;
     const catalog = await readCatalog(snap.query, catalogSchemas);
+    const checkTexts = Object.fromEntries(
+      await snap.query(checkTextQuery(catalogSchemas)),
+    );
     const extensions = await snap.query(EXTENSIONS_SQL);
     const [[serverVersion]] = await snap.query(
       "select current_setting('server_version_num')",
@@ -522,6 +525,7 @@ export async function backupPhase(ctx) {
       JSON.stringify({
         esquemas: catalogSchemas,
         catalogo: catalog,
+        textos_check: checkTexts,
         extensoes: extensions.map(([name, schema]) => ({ name, schema })),
         servidor: serverVersion,
       }),

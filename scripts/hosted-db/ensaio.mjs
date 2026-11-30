@@ -16,7 +16,8 @@ import {
 } from './lib.mjs';
 import {
   EXTENSIONS_SQL,
-  compareCatalogs,
+  describeDiffs,
+  diffCatalogs,
   readCatalog,
   rolesInDumpSql,
 } from './catalog.mjs';
@@ -199,7 +200,7 @@ async function restaurar(ctx) {
         );
       } catch {
         report.line(
-          `- ⚠️ A extensão ${name} não existe no PostgreSQL de teste; se o backup depender dela, a restauração acusará.`,
+          `- ℹ️ A extensão ${name} (instalada na origem) não existe na imagem do PostgreSQL de teste. Objetos pertencentes a extensões ficam fora do backup e do catálogo; se o backup dependesse dela, a restauração acusaria erro (o que não ocorre se esta etapa terminar sem erro).`,
         );
       }
     }
@@ -255,7 +256,18 @@ async function restaurar(ctx) {
       (sql) => scratch.query(sql),
       catalog.esquemas,
     );
-    const diffs = compareCatalogs(catalog.catalogo, restoredCatalog);
+    const structural = diffCatalogs(catalog.catalogo, restoredCatalog);
+    const rewritten = await resolveRewrittenChecks(
+      scratch,
+      structural,
+      catalog,
+      restoredCatalog,
+    );
+    if (rewritten.length)
+      report.line(
+        `- ℹ️ ${rewritten.length} restrição(ões) CHECK foram reescritas pelo PostgreSQL ao restaurar (mesma lógica, agrupamento de AND/OR diferente no texto impresso). Equivalência provada reanalisando o texto de origem no PostgreSQL de teste: ${rewritten.slice(0, 5).join('; ')}${rewritten.length > 5 ? ` (+${rewritten.length - 5})` : ''}.`,
+      );
+    const diffs = describeDiffs(structural);
     if (diffs.length)
       throw new Blocked(
         `O banco restaurado difere da origem: ${diffs.join(' | ')}`,
@@ -281,6 +293,54 @@ async function restaurar(ctx) {
     await rm(plainDir, { recursive: true, force: true });
     if (scratch) await scratch.stop();
   }
+}
+
+// Uma restrição CHECK pode ser impressa de outro jeito depois do dump/restore sem mudar de lógica: o parser do
+// PostgreSQL junta `(a AND b) AND c` em `a AND b AND c`, enquanto a origem guarda a árvore aninhada que o
+// `BETWEEN ... AND ...` produz. Para NÃO enfraquecer a comparação, a equivalência é PROVADA: o texto de origem
+// (guardado só no estado local do executor) é reanalisado no PostgreSQL de teste, numa restrição temporária
+// da própria tabela restaurada, e a impressão resultante precisa ser IDÊNTICA à da restrição restaurada.
+// Mudança real (número, texto, operador, coluna, validação) continua bloqueando. Só CHECK de tabela; nunca imprime texto.
+async function resolveRewrittenChecks(scratch, structural, catalog, restored) {
+  const group = structural.find((d) => d.category === 'restricoes');
+  if (!group) return [];
+  const texts = catalog.textos_check ?? {};
+  const equivalent = [];
+  for (const key of [...group.changed]) {
+    let entry;
+    try {
+      entry = JSON.parse(texts[key]);
+    } catch {
+      continue;
+    }
+    const source = String(catalog.catalogo.restricoes[key]).split(',');
+    const actual = String(restored.restricoes[key]).split(',');
+    if (
+      source[0] !== 'c' ||
+      actual[0] !== 'c' ||
+      source[1] !== actual[1] ||
+      !/^CHECK \(/.test(String(entry.d))
+    )
+      continue;
+    const table = `${quote(entry.s)}.${quote(entry.t)}`;
+    const tmp = '__ensaio_normaliza';
+    await scratch.query(
+      `alter table ${table} add constraint ${tmp} ${entry.d}`,
+    );
+    let normalized;
+    try {
+      [[normalized]] = await scratch.query(
+        `select md5(pg_get_constraintdef(oid)) from pg_constraint where conname = ${literal(tmp)} and conrelid = ${literal(`${quote(entry.s)}.${quote(entry.t)}`)}::regclass`,
+      );
+    } finally {
+      await scratch.query(`alter table ${table} drop constraint ${tmp}`);
+    }
+    if (normalized === actual[2]) {
+      group.changed.splice(group.changed.indexOf(key), 1);
+      equivalent.push(key);
+    }
+  }
+  return equivalent;
 }
 
 function quote(name) {

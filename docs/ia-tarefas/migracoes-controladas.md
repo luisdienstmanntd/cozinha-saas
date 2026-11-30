@@ -50,3 +50,10 @@
 - **Testes ajustados:** em `flow.test.mjs`, a expectativa do erro de `pg_dump` deixou de esperar o texto bruto do stderr (agora espera o diagnóstico controlado) e a falha simulada de criptografia passou a lançar `Safe` (como o código real). Nenhuma expectativa foi enfraquecida.
 - **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102 e #105 intocados.
 - **Próximo passo:** nova revisão independente.
+
+### 30/11/2026 ~23:00 UTC — Claude Code (primeiro ensaio real: 14 restrições CHECK)
+
+- **Planejado / feito:** primeiro ensaio real (tag `-3`, execução 46523591797) passou até o catálogo e bloqueou em 14 CHECKs. Causa: AND aninhado do BETWEEN reescrito pelo parser no restore (mesma lógica). Reproduzido localmente com o esquema real. Correção em `claude/equivalencia-restricoes-d081`: equivalência provada reanalisando o texto de origem no banco descartável; mudança real continua bloqueando. Aviso do Vault virou informativo. Evidência parcial registrada no PR #110 (sem merge).
+- **Testes:** `tests/hosted-db/restricoes-equivalencia.test.mjs` (3 testes: equivalência, 6 divergências reais, esquema real das migrações); `tests/ci/hosted-db-lib.test.mjs` 56.
+- **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102, #105 e #111 intocados.
+- **Próximo passo:** revisão independente; depois do merge, nova tag (`-4`) para repetir o ensaio.

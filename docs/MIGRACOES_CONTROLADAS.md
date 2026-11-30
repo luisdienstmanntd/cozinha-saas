@@ -294,3 +294,14 @@ Repositório público: só `*.gpg` e `manifesto.json` saem do executor; o manife
 - **P3, `auth`:** o catálogo cobre `auth`; testes com a estrutura real do `auth` do Supabase local e usuários fictícios; limites na seção 12.7.
 - **P4, aplicação:** `applyPhase` só aceita manifesto e conferência de **aplicação**; um backup de ensaio, um manifesto sem operação ou um marcador adulterado bloqueiam. O ensaio só restaura backup de ensaio. O backup de aplicação continua igual no restante (agora também com `auth` completo).
 - **P5, retenção:** ensaio 3 dias, aplicação 14; o resumo informa a retenção da operação.
+
+### 12.9 Primeiro ensaio real (30/11/2026): 14 restrições CHECK e o aviso do Vault
+
+O primeiro ensaio real (tag `migracoes-2026-11-30-3`) passou por tudo até a comparação do catálogo e foi bloqueado em 14 restrições CHECK "diferentes" (`restricoes`). Contagem de linhas igual nas 51 tabelas e nenhuma migração aplicada.
+
+- **Causa raiz:** CHECKs escritos como `length(x) BETWEEN a AND b AND x = btrim(x, U&'…')` ficam guardados na origem como AND aninhado (o BETWEEN vira um AND filho). O `pg_dump` imprime o texto e o `pg_restore` o reanalisa; o analisador do PostgreSQL junta a cadeia de ANDs. A lógica é a mesma (AND é associativo, mesma ordem de avaliação), mas `pg_get_constraintdef` imprime um par de parênteses a menos. Reproduzido byte a byte com o esquema real das migrações num banco local (as mesmas 14 restrições).
+- **Correção (a menor segura):** para cada restrição CHECK que difere, o ensaio **prova** a equivalência no banco descartável: reanalisa o texto de origem como restrição temporária na tabela restaurada e compara o resumo da forma impressa com o da restrição restaurada. Iguais = o PostgreSQL reanalisa os dois textos para a mesma expressão. Qualquer mudança real (número, literal, coluna, validação, tipo de restrição) continua bloqueando; sem o texto de origem, bloqueia (falha fechada). Não há remoção de espaços nem exceção por nome.
+- **Sigilo:** o texto das restrições fica só em `estado-catalogo.json` no disco do executor (nunca enviado como artefato nem impresso). O relatório lista apenas nomes das restrições reescritas, numa linha ℹ️.
+- **Limite:** as demais categorias (políticas, índices, views, padrões) continuam comparadas de forma exata. A mesma reescrita poderia, em teoria, aparecer fora das CHECKs; não foi observada (o primeiro ensaio listou só `restricoes`). Se aparecer, será tratada com prova equivalente, não ignorada.
+- **Aviso `supabase_vault`:** a extensão existe na origem (gerenciada pelo Supabase) e não na imagem de teste. Nenhuma migração a usa; objetos de extensão ficam fora do catálogo e o Vault está fora do escopo do backup (seção 12.7). A restauração e a comparação não dependeram dela. Agora é informativo (ℹ️), não aviso.
+- Uma **tag nova** é necessária depois do merge da correção (`migracoes-2026-11-30-3` fica como está).
