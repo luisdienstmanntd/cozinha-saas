@@ -22,6 +22,13 @@ for (const width of [1280, 390]) {
         .getByRole('button', { name: 'Abrir Cozinha principal' })
         .click();
       await openArea(page, 'Fornecedores');
+      expect(
+        await page.evaluate(
+          () =>
+            globalThis.document.documentElement.scrollWidth <=
+            globalThis.innerWidth,
+        ),
+      ).toBe(true);
       const edit = page.getByRole('button', {
         name: 'Editar fornecedor Horta inicial',
         exact: true,
