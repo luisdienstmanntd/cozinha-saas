@@ -9,7 +9,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. Este índice é uma fotogra
 
 ## Planejamento da anulação de recebimentos — 30/11/2026
 
-- Codex: decisões E01–E12 aprovadas por luis em 30/11/2026 e consolidadas no planejamento E.0 da branch `codex/plano-anulacao-recebimento`; arquitetura técnica aguarda revisão independente, sem autorização de implementação. PR #111 congelado e D-080/D-081 continuam independentes. [Registro](ia-tarefas/planejamento-anulacao-recebimento.md).
+- Codex: E.0 encerrada no PR documental #112 em rascunho, após parecer conceitual independente e consolidação das recomendações; decisões E01–E12 preservadas, implementação E.1+E.2 aguardando autorização específica e dependências. PR #111 congelado e D-080/D-081 continuam independentes. [Registro](ia-tarefas/planejamento-anulacao-recebimento.md).
 
 ## Situação verificada em 13/11/2026
 
