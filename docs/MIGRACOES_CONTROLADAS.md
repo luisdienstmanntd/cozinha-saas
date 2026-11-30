@@ -1,6 +1,6 @@
 # Migrações controladas do banco hospedado (D-081)
 
-**Estado: implementado em PR rascunho, DESLIGADO.** Nada foi configurado no GitHub nem no Supabase, nenhum segredo existe, nenhuma migração hospedada foi aplicada. O workflow só passa a funcionar depois de quatro passos de luis: aprovar e mesclar o PR, fazer a configuração única da seção 5 (inclui a regra de tags e o certificado do Supabase), criar a tag de liberação (seção 6) e criar a variável `MIGRACOES_HOSPEDADO_ATIVO = sim`. A revisão técnica de 29/11/2026 está na seção 10.
+**Estado (30/11/2026):** mesclado na `main` (#106) e **ativado por luis**; **leitura validada** no hospedado (primeira pré-validação real com sucesso, só leitura). **Escrita, backup, envio do artefato, restauração e aplicação ainda não foram homologados no hospedado, e nenhuma migração foi aplicada pelo fluxo.** Evidências e próximos passos: [MIGRACOES_CONTROLADAS_REGISTRO.md](MIGRACOES_CONTROLADAS_REGISTRO.md). As seções 5 e 6 descrevem a configuração e o uso; as seções 8 a 10 são o texto da revisão de 29/11/2026, escrita **antes** da ativação (os trechos "desligado" e "nada configurado" dela são históricos).
 
 ## 1. Em poucas palavras
 
@@ -200,7 +200,7 @@ pg_restore --data-only --table=<tabela> --dbname="<conexão de escrita>" app.dum
 - `tests/ci/hosted-db-lib.test.mjs` (job `quality`, 43 testes): regras puras, TLS, tag e regra de tags, conteúdo aplicado, a matriz dos PRs #98, #102 e #105, manifesto, cobertura de esquemas, impressão digital, CODEOWNERS e conferências estáticas do YAML (gatilho, tag, permissões, ações fixadas, ordem backup < upload < conferência < aplicação, artefato só cifrado).
 - `tests/hosted-db/flow.test.mjs` (job `banco-api-e2e`, `npm run test:hosted-db`, 32 testes): bancos descartáveis com CLI, `pg_dump`/`pg_restore` em contêiner e `gpg` reais. Inclui: papel `ci_leitura` real (pré-validação e dry-run passam; não lê dados, não escreve); esquemas extras e avisos de Storage; falha de upload, download, artefato corrompido ou incompleto, backup adulterado, etapa C pulada; mudança de dados ou histórico entre backup e aplicação; falha de `pg_dump`, criptografia, decifragem, sumário e contagem (sem `.dump` aberto); tag/commit/regra de tags; mesma versão com conteúdo ou nome diferente; e um servidor Postgres com TLS e autoridade gerada na hora (`verify-full` ok, autoridade errada falha, nome errado falha, `verify-ca` ok, `require` bloqueia).
 
-## 10. Revisão técnica de 29/11/2026 (parecer)
+## 10. Revisão técnica de 29/11/2026 (parecer, registro histórico)
 
 Revisão direcionada a pedido de luis após a auditoria do PR #106. Tudo na mesma branch; nada configurado, nada aplicado, nada no Supabase hospedado.
 
