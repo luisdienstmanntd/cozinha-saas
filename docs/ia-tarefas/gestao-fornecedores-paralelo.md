@@ -1,6 +1,6 @@
 # Tarefa: gestão completa de fornecedores em paralelo
 
-- **Responsável / estado:** Codex; em_andamento, sessão 30/11/2026.
+- **Responsável / estado:** Codex; aguardando revisão humana (CI do PR em andamento), sessão 30/11/2026.
 - **Branch / worktree / base:** `codex/gestao-fornecedores-20261130`, `D:/codex-fornecedores-20261130`, main `0c9e364`.
 - **Objetivo e aceite:** recuperar #98 e #102 sem duplicar código; contatos opcionais, edição e exclusão conforme regras já aprovadas, com auditoria, preservação do histórico e isolamento; testes completos e PR próprio em rascunho.
 - **Limites:** não modificar main, PRs ou branches de terceiros, D-081, workflows, hospedado ou Cloudflare; não definir versão definitiva de migrações antes da D-080. Testes somente com dados fictícios e infraestrutura local isolada; não resetar bancos existentes.
@@ -52,3 +52,4 @@
 - O primeiro E2E completo teve 58/61 por seleção incorreta de contêiner no harness; FKs recusaram as inserções na instância local preexistente, sem uso de dados reais ou hospedado. Harness corrigido por seleção exata, três testes passaram e suíte completa foi repetida. Warnings de chaves React duplicadas e de build já existiam, fora da tarefa.
 - Pendências antes de integração futura: aguardar versão definitiva da D-080 e ensaio da D-081; revisar conflitos de catálogo/isolamento e a constraint de auditoria em ambos os sentidos; renumerar as duas migrações `209912..._provisorio.sql` após definição de ordem, revisar imutabilidade de versões e aplicar somente pelo fluxo D-081 autorizado. As versões provisórias jamais devem ser aplicadas no hospedado. Analisar retenção dos contatos gravados na auditoria e confirmar política de privacidade. Reexecutar gates no resultado final integrado.
 - Nenhum acesso ao Supabase hospedado, alteração de Cloudflare, merge, main, tags, workflow de migrações ou branch de terceiros. Dados exclusivamente fictícios. Próximo: PR próprio em rascunho; parar para revisão humana.
+- PR próprio [#111](https://github.com/luisdienstmanntd/cozinha-saas/pull/111) aberto em rascunho. Branch sincronizada; CI do GitHub em andamento. Aguardando revisão humana, CI e, antes de qualquer integração futura, decisão de versões e conciliação com D-080/D-081. Não mesclar nem aplicar migrações provisórias.
