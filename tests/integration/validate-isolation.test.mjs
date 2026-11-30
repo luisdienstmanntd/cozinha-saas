@@ -222,12 +222,12 @@ test('validate-isolation: acusa alteração de conteúdo mesmo com a mesma conta
       publishableKey: s.publishableKey,
       accounts: s.accounts,
       testOrigin: ORIGIN,
-      // estranho de propósito: troca um nome e uma linha por outra, sem mudar nenhuma contagem
+      // Alterar campos não auditados mantém as contagens e testa a detecção de conteúdo.
       betweenSnapshots: async () => {
         // service_role não tem UPDATE nessas tabelas: a alteração é feita direto no banco local
         psql(`
-          update public.products set name = 'ZZ Produto alterado' where id = '${s.products.A}';
-          update public.suppliers set name = 'ZZ Fornecedor alterado' where id = '${s.suppliers.B}';
+          update public.products set unit = 'g' where id = '${s.products.A}';
+          update public.suppliers set created_at = created_at + interval '1 second' where id = '${s.suppliers.B}';
         `);
       },
     });
