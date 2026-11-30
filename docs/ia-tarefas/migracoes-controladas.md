@@ -2,7 +2,7 @@
 
 - **ID:** migracoes-controladas
 - **Responsável / sessão:** Claude Code (sessão de projeto na nuvem)
-- **Estado:** aguardando_aceite
+- **Estado:** mesclada (#106); ativada e pré-validada em 30/11; ver MIGRACOES_CONTROLADAS_REGISTRO.md
 - **Objetivo e aceite:** workflow do GitHub Actions para aplicar migrações no Supabase hospedado pelo navegador, com disparo só manual, pré-validação separada, aprovação humana obrigatória, conferência de projeto, commit, CI, arquivos e sha256, dry-run exato, bloqueio de migração inesperada ou fora de ordem, sem `--include-all`, backup verificável e criptografado, logs sem dados, uma execução por vez, permissões mínimas, versões fixadas, código não revisado longe dos segredos, validação posterior e recuperação documentada. Testes de sucesso, falha e bloqueio em bancos descartáveis com dados fictícios. Nada ativado, configurado ou aplicado.
 - **Branch / worktree / base:** `claude/migracoes-controladas`, base `main` `b930ed9`.
 - **Arquivos e recursos em uso:** `.github/workflows/migracoes-hospedado.yml` (novo), `.github/workflows/quality.yml` (um passo novo no job `banco-api-e2e`), `scripts/hosted-db/*` (novo), `tests/ci/hosted-db-lib.test.mjs`, `tests/hosted-db/flow.test.mjs`, `package.json` (script `test:hosted-db`), `docs/MIGRACOES_CONTROLADAS.md`, `docs/DECISOES.md` (D-081), `docs/IA_ESTADO.md`. Sem migração, sem mudança de tela.
@@ -25,3 +25,10 @@
 - **Estado do ambiente:** nada criado no GitHub nem no Supabase hospedado; sem segredos; sem migração aplicada; #98, #102, #105 intocados.
 - **Pendências / riscos:** configuração das seções 5.1–5.5; primeira execução `somente-prevalidar` (pooler, nome do certificado, permissões do `pg_dump`); ensaio de restauração; Storage/Vault/pg_cron fora do backup.
 - **Próximo passo:** decisão de luis sobre o merge do PR (desligado).
+
+### 30/11/2026 ~02:30 UTC — Claude Code
+- **Planejado / feito:** #106 mesclado em 29/11 ~23:50 UTC (`10fcbee`). luis configurou ambientes, regra de tags, certificado, TLS e segredos; primeira pré-validação real com sucesso (execução 46336022391, tag `migracoes-2026-11-30-1`, única pendente `20261129000000_product_corrections.sql`). Registrado em `MIGRACOES_CONTROLADAS_REGISTRO.md`. PR separado atualiza as ações para Node 24 (#107); proposta de ensaio de backup/restauração e sequência até a D-080 no registro.
+- **Testes:** só documentação neste PR; o PR das ações roda `test:ci-scripts` 72/72.
+- **Estado do ambiente:** nenhuma migração aplicada; nenhuma tag nova; #105, #98 e #102 intocados.
+- **Pendências / riscos:** backup, envio do artefato e restauração ainda sem prova no hospedado; #105 desatualizado (conflitos só em docs).
+- **Próximo passo:** decisão de luis sobre a sequência da seção 5 do registro.
