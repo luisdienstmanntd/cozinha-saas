@@ -1,6 +1,6 @@
 # D-081: registro de ativação e próximos passos
 
-Registro vivo da ativação do fluxo de [migrações controladas](MIGRACOES_CONTROLADAS.md). Sem segredos, senhas, certificados ou dados do hotel piloto. Última atualização: 30/11/2026 (tarde).
+Registro vivo da ativação do fluxo de [migrações controladas](MIGRACOES_CONTROLADAS.md). Sem segredos, senhas, certificados ou dados do hotel piloto. Última atualização: 30/11/2026 (fim da tarde).
 
 ## 0. Estado atual em três camadas
 
@@ -85,10 +85,24 @@ Pendências de longo prazo da D-081: ensaio de restauração em projeto novo, MF
 ## 6. Ensaio de backup e restauração: implementação (30/11/2026, PR em rascunho)
 
 - Nova operação `ensaio-backup` do mesmo workflow. Arquitetura, como rodar, limites e comparação com a recuperação completa do Supabase: seção 12 de [MIGRACOES_CONTROLADAS.md](MIGRACOES_CONTROLADAS.md).
-- **Situação:** só código e testes locais (bancos descartáveis, dados fictícios). **Nunca rodou no hospedado.** O ensaio só entra em vigor depois de revisão, merge autorizado por luis e **nova tag** (a tag atual aponta para o workflow antigo, que não tem a operação).
+- **Situação (atualizada):** PR #109 aprovado pela revisão independente (commit `94e0a38`, run de CI 46452247878) e **mesclado na `main` em 30/11** (merge `43503b4184b08646aa653392ff08fd218b0aaff6`, com autorização de luis). **Nunca rodou no hospedado.** Para rodar é preciso uma **tag nova** (`migracoes-2026-11-30-3`, criada por luis sobre esse commit): as tags anteriores apontam para o workflow sem a operação.
 - **Complemento da D-081**, sem decisão nova (ver D-081 em `DECISOES.md`).
 - Incógnitas que só a primeira execução real responde: se o pooler aceita snapshot exportado (`pg_export_snapshot` + `pg_dump --snapshot`); se o dump completo de `auth` restaura num PostgreSQL comum; diferenças de versão do PostgreSQL ao comparar políticas. Falha do ensaio por esses motivos é **resultado esperado do ensaio**, não regressão: nada é aplicado.
 
 ### 6.1 Revisão independente de 30/11/2026 (P1 a P5), mesma branch e mesmo PR
 
 Revisão feita sobre o commit `fcde7ef`. Correções e testes na seção 12.8 do documento principal. Resumo: logs públicos só com diagnósticos controlados (P1); catálogo ampliado e sem normalização de espaços (P2); `auth` coberto e testado com estrutura real do Supabase local (P3); aplicação recusa manifesto de ensaio (P4); retenção correta no resumo (P5). Nota registrada: **manter o ambiente sem uso durante futuras aplicações**, porque contagens iguais não provam conteúdo igual. Continua sem rodar no hospedado.
+
+### 6.2 Como homologar o ensaio (ação manual de luis)
+
+1. Criar a tag **`migracoes-2026-11-30-3`** sobre o commit `43503b4184b08646aa653392ff08fd218b0aaff6` da `main` (Releases > Draft a new release > Choose a tag > criar > alvo = esse commit > Publish, pode ser pré-lançamento). Não alterar tags anteriores.
+2. Actions > **Migrações do banco hospedado (manual)** > Run workflow > _Use workflow from_ = a tag `-3`; preencher:
+   - `projeto`: o projeto autorizado (`wtscafnacsmyfmqcaffy`);
+   - `commit`: `360cab849a422b912d2e5cca490f75559323a0c3`;
+   - `migracoes`: `20261129000000_product_corrections.sql`;
+   - `sha256`: `49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`;
+   - `operacao`: **`ensaio-backup`**.
+3. Depois da pré-validação, o job **Ensaio** pede aprovação: Review deployments > marque `banco-testes-escrita` > Approve and deploy. **Nenhuma migração é aplicada**, nem a aprovada.
+4. Resultado esperado no resumo do job Ensaio: sessão somente leitura com snapshot exportado; backup conferido; artefato `ensaio-backup-criptografado-<run>` (3 dias); artefato baixado de volta e conferido; PostgreSQL descartável sem rede; restauração concluída; contagem de linhas igual à origem; catálogo equivalente; "NÃO prova a recuperação de um projeto Supabase inteiro"; job de aplicação ignorado.
+5. Falhas possíveis e o que significam (nada é alterado em nenhuma): snapshot recusado pelo pooler; dump completo do `auth` com permissão negada ou restauração diferente; diferença de catálogo por versão do PostgreSQL. As mensagens são classificações controladas (sem dados). Cole o resumo na conversa para análise.
+6. **Não autoriza** a aplicação da D-080 nem a homologação de `prevalidar-e-aplicar`.

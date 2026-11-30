@@ -50,3 +50,9 @@
 - **Testes ajustados:** em `flow.test.mjs`, a expectativa do erro de `pg_dump` deixou de esperar o texto bruto do stderr (agora espera o diagnóstico controlado) e a falha simulada de criptografia passou a lançar `Safe` (como o código real). Nenhuma expectativa foi enfraquecida.
 - **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102 e #105 intocados.
 - **Próximo passo:** nova revisão independente.
+
+### 30/11/2026 ~16:30 UTC — Claude Code (integração do PR #109)
+
+- **Planejado / feito:** revisão independente aprovou o commit `94e0a38` (CI run 46452247878). Com autorização de luis: HEAD e checks conferidos, descrição do PR atualizada, PR #109 integrado na `main` (`43503b4184b08646aa653392ff08fd218b0aaff6`). Registro com as instruções de homologação na seção 6.2 do registro.
+- **Estado do ambiente:** nenhuma tag criada por mim, workflow não executado, nada aplicado, hospedado intocado; #98, #102 e #105 intocados.
+- **Próximo passo:** luis cria a tag `migracoes-2026-11-30-3` e roda `ensaio-backup` (aprovação do ambiente).
