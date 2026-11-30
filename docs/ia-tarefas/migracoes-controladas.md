@@ -12,6 +12,7 @@
 ## Checkpoints
 
 ### 29/11/2026 ~23:30 UTC — Claude Code (histórico: antes da ativação)
+
 - **Planejado / feito:** proposta anterior (`solucao-nuvem-migracoes/`) usada como base, com correções: o rascunho executava `npm ci` e a CLI a partir do commit pedido (código não revisado com segredos) — agora tudo vem da `main` e do commit só se lê `supabase/migrations`; a CLI 3.0 usa `--remote=<url>` (não `--db-url`) e `--skip-vault`/`--yes`; o rascunho não conferia projeto, origem do commit, proteção do ambiente nem marcador; backup agora é conferido por contagem de linhas e decifrado de volta. Comportamento da CLI 3.0.0 medido num Postgres descartável: dry-run em JSON, funciona com papel só de leitura, recusa versão anterior à última sem `--include-all`, desfaz a transação da migração que falha.
 - **Alterações e commits:** ver PR.
 - **Testes:** `node --test tests/ci/hosted-db-lib.test.mjs` 30/30; `npm run test:hosted-db` 19/19 (Supabase local, bancos descartáveis); bateria completa registrada no PR.
@@ -20,6 +21,7 @@
 - **Próximo passo:** revisão de luis.
 
 ### 29/11/2026 ~23:55 UTC — Claude Code (revisão técnica pedida por luis, 7 pontos)
+
 - **Planejado / feito:** (1) papel `ci_leitura` testado com o script real e a CLI real; (2) backup agora cobre todos os esquemas do aplicativo e separa "dados do CozziGo" de "recuperação do projeto" (seção 7.1); (3) ordem corrigida: backup → upload → download e conferência → só então aplicar (antes o upload vinha depois da aplicação); (4) TLS `verify-full`/`verify-ca` obrigatório com certificado do Supabase (`SUPABASE_SSL_CA`, `SSL_MODE`); (5) execução só por tag `migracoes-*` + regra de tags + política do ambiente + impressão digital + CODEOWNERS; (6) nome e conteúdo das migrações já aplicadas conferidos com o commit; (7) testes ampliados sem enfraquecer os existentes.
 - **Testes:** `tests/ci/hosted-db-lib.test.mjs` 43/43; `npm run test:hosted-db` 32/32 (inclui servidor Postgres TLS real). Bateria completa registrada no PR.
 - **Estado do ambiente:** nada criado no GitHub nem no Supabase hospedado; sem segredos; sem migração aplicada; #98, #102, #105 intocados.
@@ -27,8 +29,17 @@
 - **Próximo passo:** decisão de luis sobre o merge do PR (desligado).
 
 ### 30/11/2026 ~02:30 UTC — Claude Code
+
 - **Planejado / feito:** #106 mesclado em 29/11 ~23:50 UTC (`10fcbee`). luis configurou ambientes, regra de tags, certificado, TLS e segredos; primeira pré-validação real com sucesso (execução 46336022391, tag `migracoes-2026-11-30-1`, única pendente `20261129000000_product_corrections.sql`). Registrado em `MIGRACOES_CONTROLADAS_REGISTRO.md`. PR separado atualiza as ações para Node 24 (#107); proposta de ensaio de backup/restauração e sequência até a D-080 no registro.
 - **Testes:** só documentação neste PR; o PR das ações roda `test:ci-scripts` 72/72.
 - **Estado do ambiente:** nenhuma migração aplicada; nenhuma tag nova; #105, #98 e #102 intocados.
 - **Pendências / riscos:** backup, envio do artefato e restauração ainda sem prova no hospedado; #105 desatualizado (conflitos só em docs).
 - **Próximo passo:** decisão de luis sobre a sequência da seção 5 do registro.
+
+### 30/11/2026 ~17:00 UTC — Claude Code (ensaio de backup e restauração)
+
+- **Planejado / feito:** autorização de luis às 13:48 UTC. #107 e #108 mesclados (`main` `ee87264`); tag `migracoes-2026-11-30-2` criada por luis; segunda pré-validação real com sucesso (46431569818; proteção de tags lida pela API). Implementada a operação `ensaio-backup` em branch própria `claude/ensaio-backup-d081`: backup por snapshot único (`pg_dump --snapshot`), catálogo comparável (`scripts/hosted-db/catalog.mjs`), modo ensaio (`scripts/hosted-db/ensaio.mjs`), job `ensaio` no workflow, restauração num PostgreSQL descartável sem rede. A restauração real acusou dois problemas no primeiro teste (esquema `public` já existente e privilégios do `public`); resolvidos listando o dump sem a criação de `public`.
+- **Testes:** `tests/hosted-db` 43/43 (11 novos do ensaio, 32 anteriores sem alteração); `tests/ci/hosted-db-lib.test.mjs` 52/52. Bateria completa registrada no PR.
+- **Estado do ambiente:** nenhuma tag, segredo ou configuração alterados; nada rodou no hospedado; nenhuma migração aplicada; #98, #102 e #105 intocados.
+- **Pendências / riscos:** incógnitas só resolvidas no hospedado (snapshot no pooler, dump completo de `auth`, versão do PostgreSQL); precisa revisão independente, merge autorizado e **tag nova** antes da primeira execução.
+- **Próximo passo:** revisão independente e decisão de luis.

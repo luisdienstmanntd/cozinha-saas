@@ -582,6 +582,68 @@ export function checkManifest({ manifest, actual, commit, now, required }) {
   return errors;
 }
 
+// O repositório é PÚBLICO e o manifesto vai no artefato: só chaves conhecidas, nomes simples de arquivo e de
+// esquema, hashes, tamanhos, data e commit. Nada de endereço, usuário, e-mail, token, caminho ou dado de linha.
+export function checkManifestPublic(manifest) {
+  const errors = [];
+  const keys = [
+    'criado_em',
+    'commit',
+    'operacao',
+    'esquemas_do_aplicativo',
+    'esquemas_fora_do_backup',
+    'arquivos',
+  ];
+  const fileKeys = [
+    'arquivo',
+    'conteudo',
+    'sha256_decifrado',
+    'sha256_cifrado',
+    'bytes',
+  ];
+  if (!manifest || typeof manifest !== 'object')
+    return ['Manifesto do backup inválido.'];
+  for (const key of Object.keys(manifest))
+    if (!keys.includes(key))
+      errors.push(`O manifesto tem um campo não previsto: ${key}.`);
+  if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(manifest.criado_em)))
+    errors.push('Data do manifesto fora do formato esperado.');
+  if (!/^[0-9a-f]{40}$/.test(String(manifest.commit)))
+    errors.push('Commit do manifesto fora do formato esperado.');
+  if (!['ensaio', 'aplicacao'].includes(manifest.operacao))
+    errors.push('Operação do manifesto desconhecida.');
+  for (const key of ['esquemas_do_aplicativo', 'esquemas_fora_do_backup'])
+    for (const name of manifest[key] ?? [])
+      if (!/^[a-z_][a-z0-9_]{0,62}$/.test(String(name)))
+        errors.push(`Nome de esquema fora do padrão simples em ${key}.`);
+  for (const file of manifest.arquivos ?? []) {
+    for (const key of Object.keys(file))
+      if (!fileKeys.includes(key))
+        errors.push(
+          `Um arquivo do manifesto tem um campo não previsto: ${key}.`,
+        );
+    if (!/^[a-z0-9-]+\.dump\.gpg$/.test(String(file.arquivo)))
+      errors.push('Nome de arquivo do manifesto fora do padrão.');
+    for (const key of ['sha256_decifrado', 'sha256_cifrado'])
+      if (!/^[0-9a-f]{64}$/.test(String(file[key])))
+        errors.push(`${key} do manifesto não é um sha256.`);
+    if (!Number.isInteger(file.bytes) || file.bytes <= 0)
+      errors.push('Tamanho do arquivo no manifesto inválido.');
+    if (!/^[\p{L}\p{N} ():,.-]{1,80}$/u.test(String(file.conteudo)))
+      errors.push('Descrição do arquivo no manifesto fora do padrão.');
+  }
+  const text = JSON.stringify(manifest);
+  if (
+    /postgres(ql)?:\/\/|@[\w.-]+\.[a-z]{2,}|supabase\.(co|com)|https?:|password|senha|token|secret|BEGIN [A-Z ]+/i.test(
+      text,
+    )
+  )
+    errors.push(
+      'O manifesto contém algo que parece endereço, e-mail, credencial ou chave: não pode ir para um artefato público.',
+    );
+  return errors;
+}
+
 // Ponto 2: esquemas administrados pelo Supabase (não entram no pg_dump do aplicativo). Todo o resto, exceto
 // os internos do Postgres, é tratado como do aplicativo e entra no backup.
 export const MANAGED_SCHEMAS = [

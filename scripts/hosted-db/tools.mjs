@@ -7,8 +7,9 @@ import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
+import { setTimeout } from 'node:timers';
 import { pipeline } from 'node:stream/promises';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   CopyCounter,
   PG_CLIENT_IMAGE,
@@ -51,10 +52,9 @@ function uidGid() {
     : [];
 }
 
-// Ferramenta do cliente Postgres (psql, pg_dump, pg_restore) dentro da imagem fixada. `workDir`, quando
-// informado, é montado em /work para arquivos de backup.
-export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
-  const image = process.env.HOSTED_DB_PG_IMAGE || PG_CLIENT_IMAGE;
+// Variáveis e montagens do contêiner do cliente Postgres para uma conexão (senha por variável, nunca na
+// linha de comando; certificado público da autoridade só para leitura).
+function clientEnv(dbUrl) {
   const env = {};
   const passEnv = [];
   const caMount = [];
@@ -63,7 +63,6 @@ export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
     Object.assign(env, parts);
     for (const key of Object.keys(parts)) passEnv.push('-e', key);
     if (caFile) {
-      // Certificado público da autoridade, montado só para leitura; libpq verifica a identidade com ele.
       caMount.push(
         '-v',
         `${caFile}:/tls/ca.crt:ro`,
@@ -72,6 +71,14 @@ export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
       );
     }
   }
+  return { env, passEnv, caMount };
+}
+
+// Ferramenta do cliente Postgres (psql, pg_dump, pg_restore) dentro da imagem fixada. `workDir`, quando
+// informado, é montado em /work para arquivos de backup.
+export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
+  const image = process.env.HOSTED_DB_PG_IMAGE || PG_CLIENT_IMAGE;
+  const { env, passEnv, caMount } = clientEnv(dbUrl);
   const mount = workDir ? ['-v', `${workDir}:/work`, '-w', '/work'] : [];
   return run(
     'docker',
@@ -93,14 +100,25 @@ export async function pg(tool, args, { dbUrl, workDir, stdoutFile } = {}) {
   );
 }
 
-// Consulta de leitura com saída tabulada; cada linha vira um array de colunas.
-export async function query(dbUrl, sql) {
+// Consulta de leitura com saída tabulada; cada linha vira um array de colunas. Com `readOnly`, a sessão
+// é aberta com default_transaction_read_only = on (o servidor recusa qualquer escrita).
+export async function query(dbUrl, sql, { readOnly = false } = {}) {
   const result = await pg(
     'psql',
-    ['-X', '-A', '-t', '-q', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql],
-    {
-      dbUrl,
-    },
+    [
+      '-X',
+      '-A',
+      '-t',
+      '-q',
+      '-F',
+      '\t',
+      '-v',
+      'ON_ERROR_STOP=1',
+      ...(readOnly ? ['-c', 'set default_transaction_read_only = on'] : []),
+      '-c',
+      sql,
+    ],
+    { dbUrl },
   );
   if (result.code !== 0) {
     const error = new Error(result.stderr || `psql saiu com ${result.code}`);
@@ -111,6 +129,106 @@ export async function query(dbUrl, sql) {
     .split('\n')
     .filter((line) => line.length)
     .map((line) => line.split('\t'));
+}
+
+// Sessão única, somente leitura, com snapshot exportado: tudo que for lido por ela e tudo que o pg_dump ler
+// com `--snapshot=<id>` vem do MESMO instante, então contagens e dump não divergem por concorrência.
+export async function openSnapshot(dbUrl) {
+  const image = process.env.HOSTED_DB_PG_IMAGE || PG_CLIENT_IMAGE;
+  const { env, passEnv, caMount } = clientEnv(dbUrl);
+  const child = spawn(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '-i',
+      '--network',
+      'host',
+      ...uidGid(),
+      ...passEnv,
+      ...caMount,
+      image,
+      'psql',
+      '-X',
+      '-A',
+      '-t',
+      '-q',
+      '-F',
+      '\t',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  let buffer = '';
+  let stderr = '';
+  let exited = null;
+  let waiter = null;
+  const wake = () => waiter?.();
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (d) => {
+    buffer += d;
+    wake();
+  });
+  child.stderr.on('data', (d) => (stderr += d));
+  child.on('error', (e) => {
+    exited = { error: e };
+    wake();
+  });
+  child.on('close', (code) => {
+    exited = { code };
+    wake();
+  });
+  let counter = 0;
+  async function exec(sql) {
+    const marker = `@@fim${++counter}@@`;
+    child.stdin.write(`${sql};\n\\echo ${marker}\n`);
+    for (;;) {
+      const at = buffer.indexOf(`${marker}\n`);
+      if (at >= 0) {
+        const text = buffer.slice(0, at);
+        buffer = buffer.slice(at + marker.length + 1);
+        return text
+          .split('\n')
+          .filter((line) => line.length)
+          .map((line) => line.split('\t'));
+      }
+      if (exited) {
+        const error = new Error(
+          stderr || `psql saiu com ${exited.code ?? exited.error?.message}`,
+        );
+        error.stderr = stderr;
+        throw error;
+      }
+      await new Promise((resolve) => {
+        waiter = resolve;
+      });
+      waiter = null;
+    }
+  }
+  try {
+    await exec('begin isolation level repeatable read read only');
+    const [[id]] = await exec('select pg_export_snapshot()');
+    if (!/^[0-9A-F]+(-[0-9A-F]+)*$/i.test(id))
+      throw new Error('O servidor não exportou um snapshot utilizável.');
+    return {
+      id,
+      query: exec,
+      async close() {
+        if (!exited) {
+          child.stdin.write('rollback;\n\\q\n');
+          child.stdin.end();
+        }
+        await new Promise((resolve) => {
+          if (exited) resolve();
+          else child.on('close', resolve);
+        });
+      },
+    };
+  } catch (error) {
+    child.kill();
+    throw error;
+  }
 }
 
 // CLI do Supabase do checkout CONFIÁVEL (main), instalada pelo package-lock com integridade conferida.
@@ -286,5 +404,118 @@ export async function zipHashes(zipBuffer) {
     return hashes;
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+}
+
+// Decifra um .gpg para um arquivo (só na restauração do ensaio, dentro de uma pasta descartável).
+export async function decryptToFile(source, target, passphrase) {
+  const home = await mkdtemp(join(tmpdir(), 'gnupg-'));
+  try {
+    const result = await run(
+      'gpg',
+      [
+        '--homedir',
+        home,
+        '--batch',
+        '--quiet',
+        '--pinentry-mode',
+        'loopback',
+        '--passphrase-fd',
+        '0',
+        '--output',
+        target,
+        '--decrypt',
+        source,
+      ],
+      { input: passphrase },
+    );
+    if (result.code !== 0)
+      throw new Error('Falha ao decifrar o backup para a restauração.');
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+}
+
+// PostgreSQL DESCARTÁVEL no executor, para o ensaio de restauração: imagem fixada por digest, SEM rede
+// (`--network none`: não alcança o banco hospedado nem nada), pasta de trabalho só para leitura e removido
+// no fim. Os comandos rodam dentro dele por `docker exec`.
+export async function startScratch({ workDir }) {
+  const image = process.env.HOSTED_DB_PG_IMAGE || PG_CLIENT_IMAGE;
+  const name = `ensaio-restauracao-${randomBytes(6).toString('hex')}`;
+  const started = await run('docker', [
+    'run',
+    '-d',
+    '--rm',
+    '--name',
+    name,
+    '--network',
+    'none',
+    '-e',
+    'POSTGRES_HOST_AUTH_METHOD=trust',
+    '-v',
+    `${workDir}:/work:ro`,
+    image,
+  ]);
+  if (started.code !== 0)
+    throw new Error(
+      `Não foi possível iniciar o PostgreSQL descartável: ${started.stderr.slice(0, 200)}`,
+    );
+  const scratch = {
+    name,
+    exec: (tool, args, { input } = {}) =>
+      run('docker', ['exec', '-i', name, tool, ...args], { input }),
+    async query(sql) {
+      const result = await run('docker', [
+        'exec',
+        '-i',
+        name,
+        'psql',
+        '-U',
+        'postgres',
+        '-d',
+        'postgres',
+        '-X',
+        '-A',
+        '-t',
+        '-q',
+        '-F',
+        '\t',
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-c',
+        sql,
+      ]);
+      if (result.code !== 0)
+        throw new Error(result.stderr || `psql saiu com ${result.code}`);
+      return result.stdout
+        .split('\n')
+        .filter((l) => l.length)
+        .map((l) => l.split('\t'));
+    },
+    async stop() {
+      await run('docker', ['rm', '-f', name]).catch(() => {});
+    },
+  };
+  try {
+    for (let i = 0; i < 90; i++) {
+      const logs = await run('docker', ['logs', name]);
+      const text = logs.stdout + logs.stderr;
+      // O servidor temporário da inicialização e o definitivo anunciam "ready to accept connections".
+      if ((text.match(/ready to accept connections/g) ?? []).length >= 2) {
+        const probe = await run('docker', [
+          'exec',
+          name,
+          'pg_isready',
+          '-U',
+          'postgres',
+        ]);
+        if (probe.code === 0) return scratch;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error('O PostgreSQL descartável não ficou pronto a tempo.');
+  } catch (error) {
+    await scratch.stop();
+    throw error;
   }
 }

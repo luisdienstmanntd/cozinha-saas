@@ -19,6 +19,7 @@ import {
   secretsOf,
   verifyPreserved,
 } from './flow.mjs';
+import { ENSAIO_MODES, ENSAIO_SEM_BANCO } from './ensaio.mjs';
 import { codeFingerprint } from './fingerprint.mjs';
 import { githubClient } from './github.mjs';
 
@@ -36,13 +37,20 @@ export async function prepareWorkdir({ trustedRoot, commitMigrationsDir }) {
   return workdir;
 }
 
-const MODES = ['prevalidar', 'backup', 'conferir-backup', 'aplicar'];
+const MODES = [
+  'prevalidar',
+  'backup',
+  'conferir-backup',
+  'aplicar',
+  ...Object.keys(ENSAIO_MODES),
+];
 
 export async function main(
   mode,
   env = process.env,
   out = (t) => process.stdout.write(`${t}\n`),
 ) {
+  const semBanco = ENSAIO_SEM_BANCO.includes(mode);
   const secrets = secretsOf(env.DB_URL, env.BACKUP_PASSPHRASE);
   for (const value of secrets) out(`::add-mask::${value}`);
   const summary = (text) => {
@@ -54,13 +62,16 @@ export async function main(
   let workdir;
   try {
     if (!MODES.includes(mode)) throw new Blocked('Etapa desconhecida.');
-    if (!env.DB_URL)
+    if (!env.DB_URL && !semBanco)
       throw new Blocked(
         'O ambiente não tem o segredo da conexão do banco configurado.',
       );
     if (mode !== 'prevalidar' && !env.BACKUP_DIR)
       throw new Blocked('Pasta do backup não informada.');
-    const tls = tlsFromEnv({ mode: env.SSL_MODE, ca: env.SUPABASE_SSL_CA });
+    // As etapas do ensaio sem banco não recebem a conexão nem o certificado: não há como alcançar o hospedado.
+    const tls = semBanco
+      ? { mode: null, pem: '', errors: [] }
+      : tlsFromEnv({ mode: env.SSL_MODE, ca: env.SUPABASE_SSL_CA });
     if (tls.errors.length) throw new Blocked(tls.errors);
     workdir = await prepareWorkdir({
       trustedRoot: env.TRUSTED_ROOT,
@@ -68,7 +79,7 @@ export async function main(
     });
     // Certificado público da autoridade do Supabase (variável do ambiente), gravado só para esta execução.
     const caFile = join(workdir, 'supabase-ca.crt');
-    await writeFile(caFile, `${tls.pem}\n`);
+    if (!semBanco) await writeFile(caFile, `${tls.pem}\n`);
     const ctx = {
       inputs: {
         projectRef: env.INPUT_PROJETO,
@@ -79,12 +90,13 @@ export async function main(
       configuredRef: env.CONFIG_PROJECT_REF,
       expectedKind: env.CONFIG_AMBIENTE || 'testes',
       writeEnvironment: env.WRITE_ENVIRONMENT,
-      dbUrl: withTls(env.DB_URL, { mode: tls.mode, caFile }),
+      dbUrl: semBanco ? null : withTls(env.DB_URL, { mode: tls.mode, caFile }),
       passphrase: env.BACKUP_PASSPHRASE,
       migrationsDir: join(workdir, 'supabase', 'migrations'),
       workdir,
       backupDir: env.BACKUP_DIR,
       artifactId: env.ARTIFACT_ID,
+      tempRoot: env.RUNNER_TEMP,
       release: {
         ref: env.GITHUB_REF,
         refType: env.GITHUB_REF_TYPE,
@@ -104,7 +116,8 @@ export async function main(
     };
     if (!ctx.writeEnvironment)
       throw new Blocked('Nome do ambiente de escrita não informado.');
-    if (mode === 'prevalidar') await prevalidate(ctx);
+    if (ENSAIO_MODES[mode]) await ENSAIO_MODES[mode](ctx);
+    else if (mode === 'prevalidar') await prevalidate(ctx);
     else if (mode === 'backup') await backupPhase(ctx);
     else if (mode === 'conferir-backup') await verifyPreserved(ctx);
     else await applyPhase(ctx);

@@ -604,8 +604,8 @@ test('workflow: ações fixadas por SHA, cliente Postgres pelo mesmo digest, sem
   assert.ok(!code.includes('--include-all'));
   // nenhuma chave `cache:` (a chave `package-manager-cache: false` é o que desliga o cache automático)
   assert.ok(!/^\s*cache:/m.test(code));
-  assert.equal(code.match(/package-manager-cache: false/g)?.length, 2);
-  assert.equal(code.match(/actions\/setup-node@/g)?.length, 2);
+  assert.equal(code.match(/package-manager-cache: false/g)?.length, 3);
+  assert.equal(code.match(/actions\/setup-node@/g)?.length, 3);
   // os três pacotes de ações rodam em Node 24 (aviso de depreciação do Node 20)
   assert.ok(
     !/@(11d5960a|49933ea5|ea165f8d)/.test(code),
@@ -1152,9 +1152,10 @@ test('proteção do código: CODEOWNERS cobre workflow, scripts, migrações e l
     !entry.includes('process.env.DISABLE'),
     'sem chave de desligar conferências',
   );
+  // As quatro etapas originais continuam exatamente as mesmas; o ensaio só acrescenta as suas (ensaio.mjs).
   assert.match(
     entry,
-    /MODES = \['prevalidar', 'backup', 'conferir-backup', 'aplicar'\]/,
+    /MODES = \[\s*'prevalidar',\s*'backup',\s*'conferir-backup',\s*'aplicar',\s*\.\.\.Object\.keys\(ENSAIO_MODES\),?\s*\]/,
   );
 });
 
@@ -1204,4 +1205,196 @@ test('cliente GitHub: liberação, regra de tags e download do artefato (só lei
   const manual = await gh.checkTagRuleset({ confirmedManually: true });
   assert.deepEqual(manual.errors, []);
   assert.match(manual.warnings.join(), /TAGS_PROTEGIDAS_CONFIRMADO/);
+});
+
+// ---- Ensaio de backup e restauração (extensão da D-081) ----
+import {
+  catalogQueries,
+  compareCatalogs,
+  rolesInDumpSql,
+} from '../../scripts/hosted-db/catalog.mjs';
+import { checkManifestPublic } from '../../scripts/hosted-db/lib.mjs';
+
+const ensaioJob = (() => {
+  const start = workflow.indexOf('\n  ensaio:');
+  assert.ok(start > 0, 'job ensaio existe');
+  return workflow.slice(start);
+})();
+const applyJob = workflow.slice(
+  workflow.indexOf('\n  aplicar:'),
+  workflow.indexOf('\n  ensaio:'),
+);
+
+function manifestOk() {
+  return {
+    criado_em: '2026-11-30T12:00:00.000Z',
+    commit: 'a'.repeat(40),
+    operacao: 'ensaio',
+    esquemas_do_aplicativo: ['public', 'private'],
+    esquemas_fora_do_backup: ['storage'],
+    arquivos: [
+      {
+        arquivo: 'app.dump.gpg',
+        conteudo: 'aplicativo (public, private)',
+        sha256_decifrado: 'c'.repeat(64),
+        sha256_cifrado: 'd'.repeat(64),
+        bytes: 1234,
+      },
+    ],
+  };
+}
+
+test('manifesto público: só campos previstos, sem dado sensível', () => {
+  assert.deepEqual(checkManifestPublic(manifestOk()), []);
+  const bad = (change) => {
+    const m = manifestOk();
+    change(m);
+    return checkManifestPublic(m);
+  };
+  assert.ok(bad((m) => (m.dono = 'x')).length);
+  assert.ok(bad((m) => (m.commit = 'abc')).length);
+  assert.ok(bad((m) => (m.operacao = 'outra')).length);
+  assert.ok(bad((m) => (m.esquemas_do_aplicativo = ['Public; drop'])).length);
+  assert.ok(bad((m) => (m.arquivos[0].arquivo = '../x.dump.gpg')).length);
+  assert.ok(bad((m) => (m.arquivos[0].extra = 'linha')).length);
+  assert.ok(
+    bad((m) => (m.arquivos[0].conteudo = 'postgresql://u:p@h/db')).length,
+  );
+  assert.ok(bad((m) => (m.arquivos[0].conteudo = 'ana@exemplo.com')).length);
+  assert.ok(bad(() => null).length || checkManifestPublic(null).length);
+});
+
+test('catálogo: nomes de esquema são validados e todas as categorias existem', () => {
+  assert.throws(() => catalogQueries(["public'; drop table x; --"]), Blocked);
+  assert.throws(() => catalogQueries([]), Blocked);
+  assert.deepEqual(Object.keys(catalogQueries(['public'])).sort(), [
+    'funcoes',
+    'gatilhos',
+    'indices',
+    'politicas',
+    'privilegios_esquemas',
+    'privilegios_funcoes',
+    'privilegios_tabelas',
+    'restricoes',
+    'rls',
+    'visoes',
+  ]);
+  for (const sql of Object.values(catalogQueries(['public'])))
+    assert.match(sql.trim(), /^select/i);
+});
+
+test('catálogo: compara por categoria e nome, sem mostrar definições', () => {
+  const a = { rls: { 'public.t': 'true' }, politicas: { 'public.t.p': 'h1' } };
+  assert.deepEqual(compareCatalogs(a, JSON.parse(JSON.stringify(a))), []);
+  const diff = compareCatalogs(a, {
+    rls: {},
+    politicas: { 'public.t.p': 'h2', 'public.t.q': 'h3' },
+  });
+  assert.equal(diff.length, 3);
+  assert.ok(diff.some((d) => /rls: 1 .*ausente.*public\.t/.test(d)));
+  assert.ok(diff.some((d) => /politicas: 1 .*a mais.*public\.t\.q/.test(d)));
+  assert.ok(diff.some((d) => /politicas: 1 .*diferente.*public\.t\.p/.test(d)));
+  assert.ok(!diff.join('\n').includes('h2'), 'hash não é exibido');
+});
+
+test('papéis no dump: lê GRANT, REVOKE, OWNER e DEFAULT PRIVILEGES', () => {
+  const sql = [
+    'GRANT SELECT ON TABLE public.t TO authenticated;',
+    'GRANT ALL ON TABLE public.t TO anon, service_role;',
+    'REVOKE ALL ON FUNCTION public.f() FROM PUBLIC;',
+    'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO supabase_admin;',
+    'ALTER TABLE public.t OWNER TO "service_role";',
+    'GRANT USAGE ON SCHEMA public TO postgres;',
+    'CREATE TABLE public.x (a text);',
+  ].join('\n');
+  assert.deepEqual(rolesInDumpSql(sql), [
+    'anon',
+    'authenticated',
+    'service_role',
+    'supabase_admin',
+  ]);
+});
+
+test('ensaio (workflow): ambiente de escrita com aprovação, só por tag e só quando escolhido', () => {
+  assert.match(ensaioJob, /environment: banco-testes-escrita/);
+  assert.match(ensaioJob, /inputs\.operacao == 'ensaio-backup'/);
+  assert.match(ensaioJob, /github\.ref_type == 'tag'/);
+  assert.match(
+    ensaioJob,
+    /startsWith\(github\.ref, 'refs\/tags\/migracoes-'\)/,
+  );
+  assert.match(ensaioJob, /MIGRACOES_HOSPEDADO_ATIVO == 'sim'/);
+  // a aplicação só roda quando a operação é prevalidar-e-aplicar
+  assert.match(applyJob, /inputs\.operacao == 'prevalidar-e-aplicar'/);
+  assert.ok(!/ensaio-backup/.test(applyJob));
+});
+
+test('ensaio (workflow): nunca alcança aplicação, db push ou --include-all', () => {
+  for (const forbidden of [
+    'run.mjs aplicar',
+    'run.mjs backup',
+    'db push',
+    'include-all',
+    'migration up',
+  ])
+    assert.ok(!ensaioJob.includes(forbidden), forbidden);
+  assert.ok(!/\bneeds:.*aplicar/.test(ensaioJob));
+  assert.ok(!/\bneeds:.*ensaio/.test(applyJob));
+});
+
+test('ensaio (workflow): a conexão do banco só existe na etapa A; restaurar não recebe segredo do banco', () => {
+  const step = (name) => {
+    const start = ensaioJob.indexOf(name);
+    assert.ok(start > 0, name);
+    const next = ensaioJob.indexOf('\n      - ', start + 1);
+    return ensaioJob.slice(start, next > 0 ? next : undefined);
+  };
+  assert.match(
+    step('run.mjs ensaio-backup'.slice(0, 0) || 'A. Conferir'),
+    /DB_URL: \$\{\{ secrets\.SUPABASE_DB_URL_ESCRITA \}\}/,
+  );
+  assert.ok(!/DB_URL/.test(step('C. Baixar')));
+  assert.ok(!/DB_URL|SUPABASE_SSL_CA/.test(step('E. Restaurar')));
+  assert.equal(ensaioJob.match(/SUPABASE_DB_URL/g).length, 1);
+  assert.match(step('E. Restaurar'), /BACKUP_PASSPHRASE/);
+});
+
+test('ensaio (workflow): ordem A, B, C, E; só .gpg e manifesto sobem; limpeza sempre roda', () => {
+  const at = (needle) => {
+    const i = ensaioJob.indexOf(needle);
+    assert.ok(i > 0, needle);
+    return i;
+  };
+  const a = at('run.mjs ensaio-backup');
+  const b = at('uses: actions/upload-artifact');
+  const c = at('run.mjs ensaio-conferir');
+  const e = at('run.mjs ensaio-restaurar');
+  assert.ok(a < b && b < c && c < e);
+  const upload = ensaioJob.slice(b, ensaioJob.indexOf('- name:', b));
+  assert.match(upload, /backup-ensaio\/\*\.gpg/);
+  assert.match(upload, /manifesto\.json/);
+  assert.ok(!/\.dump\s*$/m.test(upload) && !/estado-/.test(upload));
+  assert.match(upload, /if-no-files-found: error/);
+  assert.match(upload, /retention-days: 3/);
+  const cleanup = ensaioJob.slice(at('Apagar cópias abertas'));
+  assert.match(cleanup, /if: always\(\)/);
+  assert.match(cleanup, /\*\.dump/);
+  assert.match(cleanup, /ensaio-restauracao-/);
+  const restoreStart = ensaioJob.lastIndexOf('- name:', e);
+  assert.ok(!/\bif:/.test(ensaioJob.slice(restoreStart, e)));
+});
+
+test('ensaio (código): não importa a aplicação nem usa a CLI para escrever', () => {
+  const code = readText(
+    new URL('../../scripts/hosted-db/ensaio.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.ok(!/applyPhase/.test(code));
+  const noComments = code
+    .split('\n')
+    .filter((l) => !l.trim().startsWith('//'))
+    .join('\n');
+  assert.ok(!/db push|include-all|migration up/.test(noComments));
+  assert.match(code, /proibida no ensaio/);
+  assert.match(code, /skipCli/);
 });

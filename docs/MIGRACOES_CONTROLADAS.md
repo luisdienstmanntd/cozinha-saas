@@ -160,16 +160,16 @@ Exemplo: a D-080 (PR #105, ponta `360cab849a422b912d2e5cca490f75559323a0c3`) dar
 
 O backup deste fluxo é um **backup dos dados do CozziGo**, não uma imagem do projeto. O plano Free não tem backup automático nem restauração pontual.
 
-| Componente                                                                                                                          | Coberto?                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Estrutura e dados de **todos** os esquemas do aplicativo (`public`, `private` e qualquer outro não gerenciado, descobertos na hora) | **Sim**, com permissões (ACL), políticas RLS, funções e gatilhos, conferido por contagem de linhas e sumário |
-| `auth` (contas): dados                                                                                                              | **Sim**, só dados (a estrutura é do Supabase)                                                                |
-| Histórico de migrações (`supabase_migrations`)                                                                                      | **Sim**                                                                                                      |
-| Esquemas gerenciados pelo Supabase (`storage`, `realtime`, `extensions`, `graphql`, `vault`, `cron`…)                               | **Não** (estrutura)                                                                                          |
-| Arquivos do **Storage**                                                                                                             | **Não**; o resumo avisa quantos objetos existem                                                              |
-| Segredos do **Vault** e jobs do **pg_cron**                                                                                         | **Não**; o resumo avisa as contagens                                                                         |
-| Papéis, senhas, chaves de API, JWT secret, SMTP, provedores de login, URLs, configuração do projeto                                 | **Não**                                                                                                      |
-| Edge functions, extensões habilitadas, rede, domínio                                                                                | **Não**                                                                                                      |
+| Componente                                                                                                                          | Coberto?                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Estrutura e dados de **todos** os esquemas do aplicativo (`public`, `private` e qualquer outro não gerenciado, descobertos na hora) | **Sim**, com permissões (ACL), políticas RLS, funções e gatilhos, conferido por contagem de linhas e sumário   |
+| `auth` (contas): estrutura e dados                                                                                                  | **Sim** (desde o ensaio, seção 12; antes só dados). A estrutura é do Supabase e pode divergir numa versão nova |
+| Histórico de migrações (`supabase_migrations`)                                                                                      | **Sim**                                                                                                        |
+| Esquemas gerenciados pelo Supabase (`storage`, `realtime`, `extensions`, `graphql`, `vault`, `cron`…)                               | **Não** (estrutura)                                                                                            |
+| Arquivos do **Storage**                                                                                                             | **Não**; o resumo avisa quantos objetos existem                                                                |
+| Segredos do **Vault** e jobs do **pg_cron**                                                                                         | **Não**; o resumo avisa as contagens                                                                           |
+| Papéis, senhas, chaves de API, JWT secret, SMTP, provedores de login, URLs, configuração do projeto                                 | **Não**                                                                                                        |
+| Edge functions, extensões habilitadas, rede, domínio                                                                                | **Não**                                                                                                        |
 
 **Recuperação completa do projeto** = recriar o projeto Supabase e reconfigurar manualmente tudo o que está marcado como **Não**, e só depois restaurar os dados. Ordem: (1) projeto novo e configurações; (2) aplicar as migrações do repositório até a versão do backup (cria a estrutura); (3) restaurar primeiro `auth-dados.dump` (contas), depois `app.dump` (`pg_restore --data-only` por tabela, ou o dump completo num banco vazio). Esta restauração **não foi ensaiada** num projeto real; o ensaio de restauração é a próxima fatia recomendada. O produto ainda é só piloto de testes, com dados fictícios.
 
@@ -229,3 +229,57 @@ O aviso de depreciação do Node.js 20 vinha das ações `checkout` e `setup-nod
 | `actions/upload-artifact` | v4.6.2 `ea165f8d…` | v6.0.0 `b7c566a772e6b6bfb58ed0dc250532a479d7789f` (12/12/2025)              |
 
 Conferido no `action.yml` de cada commit: `using: node24`; mesmas entradas e saídas usadas aqui (`artifact-id`, `retention-days`, `if-no-files-found`, `persist-credentials`). Escolhas deliberadas: `upload-artifact` v6 e não v7, porque a v7 acrescenta a opção `archive` (artefato sem zip) e este fluxo espera sempre `.zip`; `setup-node` v6 liga cache automático se o `package.json` declarar `packageManager`, então o workflow passa `package-manager-cache: false` (o teste exige nos dois jobs). **A tag `migracoes-2026-11-30-1` não é alterada**: continua apontando para o workflow antigo. Para usar o novo é preciso uma tag nova sobre um commit da `main` que contenha esta mudança. O `quality.yml` usa ações por tag flutuante (`@v4`) e não faz parte desta troca.
+
+## 12. Ensaio de backup e restauração (`ensaio-backup`, extensão da D-081)
+
+**Situação:** implementado em PR rascunho, testado só em bancos descartáveis; **nunca rodou no hospedado**. Só vale depois de merge autorizado e de uma **nova tag** (a tag `migracoes-2026-11-30-2` aponta para o workflow sem esta operação).
+
+### 12.1 O que faz
+
+Prova, sem aplicar migração e sem escrever no banco hospedado: conexão administrativa, backup consistente, cifragem, envio ao GitHub, download de volta, decifragem e **restauração num PostgreSQL descartável dentro do executor do GitHub**, comparando o restaurado com a origem.
+
+Como disparar (depois do merge e de uma tag nova): **Actions > Migrações do banco hospedado (manual) > Run workflow >** _Use workflow from_ = a tag nova > preencha `projeto`, `commit`, `migracoes`, `sha256` com os mesmos valores de uma pré-validação > `operacao` = **ensaio-backup**. O job **Ensaio** pede a aprovação do ambiente `banco-testes-escrita` (mesmo revisor). Os valores de `commit`, `migracoes` e `sha256` só alimentam as conferências de entrada; **nenhuma migração é aplicada**, nem a aprovada.
+
+### 12.2 Arquitetura
+
+Job `ensaio` no mesmo workflow (`needs: prevalidar`, pré-validação somente leitura primeiro). Etapas:
+
+| Etapa | Recebe o segredo do banco?   | O que faz                                                                                                                                                                                                                                                                                                                        |
+| ----- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A     | Sim (conexão administrativa) | Mesmas conferências da aplicação (tag, regra de tags, ambiente, projeto, marcador, TLS `verify-full`, sha256, CI). Abre um **snapshot** em sessão `repeatable read` somente leitura, lê contagens, catálogo e extensões nele e faz `pg_dump --snapshot` (aplicativo e `auth` inteiro). Cifra, decifra de volta, grava manifesto. |
+| B     | Não                          | Sobe só `*.gpg` e `manifesto.json` (3 dias).                                                                                                                                                                                                                                                                                     |
+| C     | Não                          | Baixa o artefato de volta e confere hashes, manifesto e arquivos (mesmo código da aplicação).                                                                                                                                                                                                                                    |
+| E     | Não (só a frase do backup)   | Decifra para uma pasta temporária, sobe um PostgreSQL descartável (imagem fixada por digest, `--network none`), restaura `auth` e depois o aplicativo, compara com a origem e apaga tudo (inclusive em falha).                                                                                                                   |
+
+O código de A, B e C é o da aplicação (`backupPhase`, `verifyPreserved`); o ensaio só liga o modo "somente leitura, sem CLI do Supabase". O caminho do ensaio **não importa** a fase de aplicação, não tem a CLI (qualquer chamada falha), só aceita `pg_dump` como ferramenta de cliente, e as consultas ao hospedado rodam com `default_transaction_read_only = on`. Testes estáticos recusam `db push`, `--include-all` e `run.mjs aplicar` nesse job.
+
+### 12.3 Consistência (snapshot)
+
+Contagens por tabela, catálogo e dump saem **do mesmo snapshot**, então o uso do site durante o backup não vira "diferença" de recuperação. A restauração é comparada com o snapshot, nunca com o banco vivo. Se o ambiente não aceitar snapshot exportado (possível no pooler), o ensaio **falha com bloqueio** em vez de comparar números de momentos diferentes; isso nunca é apresentado como recuperação válida.
+
+### 12.4 O que a restauração confere
+
+Contagem de linhas por tabela; restrições (inclusive chaves estrangeiras, todas validadas); índices; gatilhos; visões; funções e seus privilégios; RLS ligada e políticas (por hash da definição); privilégios de tabelas, esquemas e funções; extensões. Mostra só **categoria e nomes de objetos** (nunca linhas). Qualquer diferença bloqueia o ensaio.
+
+### 12.5 Restaurar num PostgreSQL descartável × recuperar um projeto Supabase
+
+| Aspecto                                                            | Ensaio (PostgreSQL descartável)                              | Projeto Supabase novo                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------- |
+| Dados e estrutura do CozziGo, RLS, políticas, funções, privilégios | **Provado**                                                  | Esperado, mas não provado                     |
+| Contas (`auth`)                                                    | Restauradas num PostgreSQL comum (pode divergir do Supabase) | Dependem da versão do serviço de autenticação |
+| Papéis do Supabase (`anon`, `authenticated`…), extensões           | Criados vazios só para reproduzir permissões                 | Já existem; podem ter diferenças              |
+| Storage, Vault, pg_cron, chaves, JWT, SMTP, provedores, domínio    | **Fora**                                                     | Exigem recriação manual                       |
+| Tempo e passos reais de recuperação                                | Não medidos                                                  | Só um ensaio manual em projeto novo mede      |
+
+Conclusão: o ensaio prova que o **backup é válido e completo para os dados do CozziGo**. **Não** prova a recuperação de um projeto Supabase inteiro.
+
+### 12.6 Segurança
+
+Repositório público: só `*.gpg` e `manifesto.json` saem do executor; o manifesto passa por lista de campos permitidos e padrões (sem URL, e-mail, senha, chave, nomes de pessoas ou linhas), antes de ser gravado. A frase do backup só existe como segredo do ambiente. Cópias abertas (`*.dump`, pasta temporária, contêiner descartável) são apagadas ao fim, mesmo em falha (passo final com `if: always()` e `finally` no código).
+
+### 12.7 Limitações e riscos
+
+- Só roda no hospedado depois de merge e tag nova; as primeiras execuções podem **falhar por motivo do ambiente** (snapshot no pooler, dump completo de `auth`, diferença de versão do PostgreSQL ao reconstruir políticas). Falhar aqui não altera o banco.
+- Imagem do PostgreSQL de teste ≠ servidor do Supabase: pode haver diferenças de extensões ou de forma de impressão de expressões; o ensaio acusa em vez de ignorar.
+- Conferência cobre os esquemas do aplicativo e `auth`; Storage, Vault, pg_cron e configuração do projeto continuam fora.
+- A conexão administrativa tem poder de escrita se usada por outro código; neste caminho ela é aberta só para leitura por código revisado e testado, não por restrição do servidor.
