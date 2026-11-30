@@ -31,7 +31,7 @@ Registro vivo da ativação do fluxo de [migrações controladas](MIGRACOES_CONT
   - histórico remoto com 31 migrações, última `20261126000000`; **única pendente** `20261129000000_product_corrections.sql`; dry-run aprovado, sem `--include-all`;
   - advisors sem avisos; nenhuma alteração no banco; job de aplicação ignorado (operação era só pré-validar).
 - Consequência: o ponto 1 do parecer ("`ci_leitura` consegue rodar pré-validação e dry-run no hospedado") foi **confirmado em produção de testes**, e a dúvida do nome do certificado no pooler (`verify-full`) está resolvida. Também confirma que a migração Equipe (`20261126000000`) já está aplicada.
-- Aviso do GitHub: depreciação do Node.js 20 nas ações `checkout` e `setup-node` (rodando com Node 24 pelo workflow). Tratado no PR separado de atualização das ações; a tag existente não é alterada.
+- Aviso do GitHub: depreciação do Node.js 20 nas ações `checkout` e `setup-node` (rodando com Node 24 pelo workflow). Tratado no PR #107 (mesclado em 30/11, `main` `0c9e364`, seção 11 do documento principal); a tag `migracoes-2026-11-30-1` não foi alterada e continua usando o workflow antigo.
 
 ## 3. O que continua sem prova real
 
@@ -59,7 +59,7 @@ Limites honestos: restaurar em contêiner prova que o **backup é válido e comp
 
 Cada passo depende de autorização específica de luis. Merge na `main` publica o site.
 
-1. **Merge do PR de atualização das ações** (Node 24) e deste registro. Criar tag nova (ex.: `migracoes-2026-11-30-2`) sobre a `main` resultante e repetir `somente-prevalidar` com os mesmos valores, para provar que o workflow novo funciona. Nenhuma alteração no banco.
+1. ~~Merge do PR de atualização das ações (Node 24)~~ **feito em 30/11** (#107, `0c9e364`); falta mesclar este registro (#108). Criar tag nova (ex.: `migracoes-2026-11-30-2`) sobre a `main` resultante e repetir `somente-prevalidar` com os mesmos valores, para provar que o workflow novo funciona. Nenhuma alteração no banco.
 2. **Implementar o ensaio de backup e restauração** (seção 4), com revisão e testes, merge, nova tag e execução no hospedado. Se o `pg_dump` ou o upload falharem, é aqui que se descobre, **sem** migração em jogo.
 3. **Atualizar o PR #105 (D-080) com a `main`**: o #105 foi feito sobre `b930ed9` e hoje conflita **só** em `docs/DECISOES.md` e `docs/IA_ESTADO.md` (ambos acrescentam um bloco no mesmo ponto: D-080 e D-081). Proposta segura: _merge_ da `main` dentro da branch do #105 (sem rebase e sem forçar push, preservando o histórico), mantendo **os dois blocos**, D-080 antes de D-081, sem apagar nenhuma linha; os arquivos de código e a migração entram sem conflito e o SQL da migração permanece **byte a byte igual** (sha256 `49b1…3d9d`). Depois, CI verde.
 4. **Novo commit = novos valores:** a ponta do #105 muda, então o campo `commit` do formulário muda; `migracoes` e `sha256` permanecem iguais **somente se** o arquivo `20261129000000_product_corrections.sql` não mudar (conferir com `node scripts/hosted-db/hash.mjs`). Repetir `somente-prevalidar` com o commit novo.
