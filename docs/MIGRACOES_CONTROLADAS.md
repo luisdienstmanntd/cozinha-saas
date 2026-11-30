@@ -217,3 +217,15 @@ Revisão direcionada a pedido de luis após a auditoria do PR #106. Tudo na mesm
 **Riscos que permanecem:** nada exercitado contra o Supabase hospedado; restauração real não ensaiada; Storage, Vault, pg_cron e configurações do projeto fora do backup; artefato cifrado em repositório público (depende da frase); aprovação de uma só pessoa; SQL da migração roda como `postgres`.
 
 **Aptidão:** apto para **integração (merge) como infraestrutura desligada**, depois da sua autorização. **Não** apto para aplicar migração hospedada antes de: configuração das seções 5.1–5.5, primeira execução `somente-prevalidar` com sucesso e, de preferência, o ensaio de restauração.
+
+## 11. Atualização das ações do GitHub (Node 24)
+
+O aviso de depreciação do Node.js 20 vinha das ações `checkout` e `setup-node` (e `upload-artifact`, que roda só na aplicação). Todas continuam **fixadas por SHA de commit**; troca feita só no workflow `migracoes-hospedado.yml`:
+
+| Ação                      | Antes (Node 20)    | Depois (Node 24)                                                            |
+| ------------------------- | ------------------ | --------------------------------------------------------------------------- |
+| `actions/checkout`        | v4.4.0 `11d5960a…` | v6.1.0 `d23441a48e516b6c34aea4fa41551a30e30af803` (publicada em 16/07/2026) |
+| `actions/setup-node`      | v4.4.0 `49933ea5…` | v6.5.0 `249970729cb0ef3589644e2896645e5dc5ba9c38` (13/07/2026)              |
+| `actions/upload-artifact` | v4.6.2 `ea165f8d…` | v6.0.0 `b7c566a772e6b6bfb58ed0dc250532a479d7789f` (12/12/2025)              |
+
+Conferido no `action.yml` de cada commit: `using: node24`; mesmas entradas e saídas usadas aqui (`artifact-id`, `retention-days`, `if-no-files-found`, `persist-credentials`). Escolhas deliberadas: `upload-artifact` v6 e não v7, porque a v7 acrescenta a opção `archive` (artefato sem zip) e este fluxo espera sempre `.zip`; `setup-node` v6 liga cache automático se o `package.json` declarar `packageManager`, então o workflow passa `package-manager-cache: false` (o teste exige nos dois jobs). **A tag `migracoes-2026-11-30-1` não é alterada**: continua apontando para o workflow antigo. Para usar o novo é preciso uma tag nova sobre um commit da `main` que contenha esta mudança. O `quality.yml` usa ações por tag flutuante (`@v4`) e não faz parte desta troca.
