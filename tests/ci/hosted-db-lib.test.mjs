@@ -602,7 +602,15 @@ test('workflow: ações fixadas por SHA, cliente Postgres pelo mesmo digest, sem
     .filter((l) => !l.trim().startsWith('#'))
     .join('\n');
   assert.ok(!code.includes('--include-all'));
-  assert.ok(!/cache:/.test(code));
+  // nenhuma chave `cache:` (a chave `package-manager-cache: false` é o que desliga o cache automático)
+  assert.ok(!/^\s*cache:/m.test(code));
+  assert.equal(code.match(/package-manager-cache: false/g)?.length, 2);
+  assert.equal(code.match(/actions\/setup-node@/g)?.length, 2);
+  // os três pacotes de ações rodam em Node 24 (aviso de depreciação do Node 20)
+  assert.ok(
+    !/@(11d5960a|49933ea5|ea165f8d)/.test(code),
+    'versões antigas (Node 20)',
+  );
   assert.match(workflow, /npm ci --ignore-scripts/);
   assert.match(workflow, /persist-credentials: false/);
 });
