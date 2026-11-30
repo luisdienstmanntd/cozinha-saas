@@ -173,6 +173,27 @@ test('o esquema real das migrações do repositório restaura e é equivalente (
     .join('\n');
   const env = await scratch({ files, applied: names.slice(0, -1), authSql });
   const ctx = await context(env, { approved: [names.at(-1)] });
+  // DIAGNOSTICO TEMPORARIO
+  {
+    const rows = await realTools.query(
+      env.url,
+      "select version, array_to_json(statements)::text from supabase_migrations.schema_migrations where version = '20261114060000'",
+    );
+    const st = JSON.parse(rows[0][1]).join('');
+    const n = (t) => t.replace(/\s+/g, '').replace(/;/g, '');
+    const a = n(st),
+      b = n(files['20261114060000_production_portioning.sql']);
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    console.log(
+      'DIAG',
+      a.length,
+      b.length,
+      i,
+      JSON.stringify(a.slice(Math.max(0, i - 60), i + 80)),
+      JSON.stringify(b.slice(Math.max(0, i - 60), i + 80)),
+    );
+  }
   ctx.tempRoot = await mkdtemp(join(tmpdir(), 'ensaio-temp-'));
   dirs.push(ctx.tempRoot);
   await ensaioBackup(ctx);
