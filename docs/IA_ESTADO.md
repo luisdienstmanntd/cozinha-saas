@@ -9,7 +9,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. Este índice é uma fotogra
 
 ## Planejamento da anulação de recebimentos — 30/11/2026
 
-- Codex: auditoria e desenho exclusivamente documentais na branch `codex/plano-anulacao-recebimento`; sem decisões aprovadas ou implementação. PR #111 congelado e D-080/D-081 continuam independentes. [Registro](ia-tarefas/planejamento-anulacao-recebimento.md).
+- Codex: auditoria e desenho exclusivamente documentais aguardando aceite na branch `codex/plano-anulacao-recebimento`; sem decisões aprovadas ou implementação. PR #111 congelado e D-080/D-081 continuam independentes. [Registro](ia-tarefas/planejamento-anulacao-recebimento.md).
 
 ## Situação verificada em 13/11/2026
 

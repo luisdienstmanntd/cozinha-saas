@@ -1,6 +1,6 @@
 # Planejamento da Fatia E — anulação de recebimentos
 
-- **Responsável / estado:** Codex; em_andamento, planejamento exclusivamente documental, 30/11/2026.
+- **Responsável / estado:** Codex; aguardando_aceite, planejamento exclusivamente documental, 30/11/2026.
 - **Branch / worktree / base:** `codex/plano-anulacao-recebimento`, `D:/codex-planejar-anulacao-recebimento`, `origin/main` `43503b4`.
 - **Objetivo:** levantar o comportamento implementado e desenhar alternativas, regras propostas, wireframes, riscos, matriz de testes e perguntas numeradas para decisão humana. Não implementar funcionalidade nem aprovar regras ou reservar decisão D.
 - **Arquivos previstos:** `docs/PLANO_ANULACAO_RECEBIMENTOS.md`, este registro e entrada específica em `docs/IA_ESTADO.md`; nenhum outro arquivo funcional. PR próprio em rascunho.
@@ -16,3 +16,4 @@
 - Próximo: concluir conferência das funções atuais e fluxos de interface, distinguir replays, eventos anteriores e ocorrências, e escrever propostas com alternativas e perguntas sem reservar decisão.
 - Documento `docs/PLANO_ANULACAO_RECEBIMENTOS.md` preparado: diagnóstico com referências à base, alternativas, matriz dos 11 cenários, proposta de UI/wireframes, dados e invariantes, autorização/concorrência/replay, indicadores/QR, matriz de testes, riscos, 12 perguntas e incrementos. Não representa decisões aprovadas nem reserva número D.
 - Verificação documental: links locais referenciados existem; `git diff --check` sem erros. Nenhum teste de produto ou banco foi executado porque a tarefa só altera documentos; nenhum banco foi acessado ou modificado. Faltam leitura final, estado Git remoto e PR em rascunho.
+- Revisão final: `origin/main` continua `43503b4`; diff contém apenas três documentos; PR #111 continua rascunho no head `bdef11b`. Plano aguarda decisões de luis e PR em rascunho; sem implementação, banco ou execução de testes funcionais. Esta tarefa não autoriza merge, migração ou próxima fase.
