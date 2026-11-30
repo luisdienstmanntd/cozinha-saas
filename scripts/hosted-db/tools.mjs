@@ -13,6 +13,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   CopyCounter,
   PG_CLIENT_IMAGE,
+  Safe,
+  diagnose,
   libpqEnv,
   parseCliJson,
 } from './lib.mjs';
@@ -121,9 +123,7 @@ export async function query(dbUrl, sql, { readOnly = false } = {}) {
     { dbUrl },
   );
   if (result.code !== 0) {
-    const error = new Error(result.stderr || `psql saiu com ${result.code}`);
-    error.stderr = result.stderr;
-    throw error;
+    throw new Safe(diagnose(result.stderr || `psql saiu com ${result.code}`));
   }
   return result.stdout
     .split('\n')
@@ -194,11 +194,11 @@ export async function openSnapshot(dbUrl) {
           .map((line) => line.split('\t'));
       }
       if (exited) {
-        const error = new Error(
-          stderr || `psql saiu com ${exited.code ?? exited.error?.message}`,
+        throw new Safe(
+          diagnose(
+            stderr || `psql saiu com ${exited.code ?? exited.error?.message}`,
+          ),
         );
-        error.stderr = stderr;
-        throw error;
       }
       await new Promise((resolve) => {
         waiter = resolve;
@@ -210,7 +210,7 @@ export async function openSnapshot(dbUrl) {
     await exec('begin isolation level repeatable read read only');
     const [[id]] = await exec('select pg_export_snapshot()');
     if (!/^[0-9A-F]+(-[0-9A-F]+)*$/i.test(id))
-      throw new Error('O servidor não exportou um snapshot utilizável.');
+      throw new Safe('O servidor não exportou um snapshot utilizável.');
     return {
       id,
       query: exec,
@@ -235,7 +235,7 @@ export async function openSnapshot(dbUrl) {
 export async function supabase(args, { workdir }) {
   const bin = process.env.HOSTED_DB_SUPABASE_BIN || 'supabase';
   if (args.includes('--include-all'))
-    throw new Error('Este fluxo nunca usa --include-all.');
+    throw new Safe('Este fluxo nunca usa --include-all.');
   const result = await run(
     bin,
     ['--workdir', workdir, '--agent', 'no', '--output-format', 'json', ...args],
@@ -275,7 +275,7 @@ export async function encryptFile(source, target, passphrase) {
       ],
       { input: passphrase },
     );
-    if (result.code !== 0) throw new Error('Falha ao criptografar o backup.');
+    if (result.code !== 0) throw new Safe('Falha ao criptografar o backup.');
   } finally {
     await rm(home, { recursive: true, force: true });
   }
@@ -308,7 +308,7 @@ export async function decryptedSha256(source, passphrase) {
       child.on('close', (code) =>
         code === 0
           ? resolve(hash.digest('hex'))
-          : reject(new Error('Falha ao decifrar o backup para conferência.')),
+          : reject(new Safe('Falha ao decifrar o backup para conferência.')),
       );
       child.stdin.end(passphrase);
     });
@@ -357,9 +357,7 @@ export async function countRowsInDump(workDir, fileName) {
     child.on('close', (code) =>
       code === 0
         ? resolve(counter.end())
-        : reject(
-            new Error(`pg_restore não leu o backup: ${stderr.slice(0, 200)}`),
-          ),
+        : reject(new Safe(`pg_restore não leu o backup: ${diagnose(stderr)}`)),
     );
   });
 }
@@ -381,7 +379,7 @@ export async function listDump(workDir, fileName) {
     `/work/${fileName}`,
   ]);
   if (result.code !== 0)
-    throw new Error(`pg_restore --list falhou: ${result.stderr.slice(0, 200)}`);
+    throw new Safe(`pg_restore --list falhou: ${diagnose(result.stderr)}`);
   return result.stdout.split('\n');
 }
 
@@ -394,11 +392,11 @@ export async function zipHashes(zipBuffer) {
     await writeFile(zipPath, zipBuffer);
     const result = await run('unzip', ['-q', '-d', out, zipPath]);
     if (result.code !== 0)
-      throw new Error('O artefato baixado não é um .zip válido.');
+      throw new Safe('O artefato baixado não é um .zip válido.');
     const hashes = new Map();
     for (const name of await readdir(out)) {
       if (name.includes('/') || name.startsWith('.'))
-        throw new Error('Caminho inesperado no artefato.');
+        throw new Safe('Caminho inesperado no artefato.');
       hashes.set(name, await fileSha256(join(out, name)));
     }
     return hashes;
@@ -430,7 +428,7 @@ export async function decryptToFile(source, target, passphrase) {
       { input: passphrase },
     );
     if (result.code !== 0)
-      throw new Error('Falha ao decifrar o backup para a restauração.');
+      throw new Safe('Falha ao decifrar o backup para a restauração.');
   } finally {
     await rm(home, { recursive: true, force: true });
   }
@@ -457,8 +455,8 @@ export async function startScratch({ workDir }) {
     image,
   ]);
   if (started.code !== 0)
-    throw new Error(
-      `Não foi possível iniciar o PostgreSQL descartável: ${started.stderr.slice(0, 200)}`,
+    throw new Safe(
+      `Não foi possível iniciar o PostgreSQL descartável: ${diagnose(started.stderr)}`,
     );
   const scratch = {
     name,
@@ -486,7 +484,9 @@ export async function startScratch({ workDir }) {
         sql,
       ]);
       if (result.code !== 0)
-        throw new Error(result.stderr || `psql saiu com ${result.code}`);
+        throw new Safe(
+          diagnose(result.stderr || `psql saiu com ${result.code}`),
+        );
       return result.stdout
         .split('\n')
         .filter((l) => l.length)
@@ -513,7 +513,7 @@ export async function startScratch({ workDir }) {
       }
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    throw new Error('O PostgreSQL descartável não ficou pronto a tempo.');
+    throw new Safe('O PostgreSQL descartável não ficou pronto a tempo.');
   } catch (error) {
     await scratch.stop();
     throw error;

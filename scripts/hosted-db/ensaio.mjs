@@ -6,7 +6,14 @@
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Blocked, checkManifest, compareCounts, sanitize } from './lib.mjs';
+import {
+  Blocked,
+  Safe,
+  checkManifest,
+  compareCounts,
+  describeError,
+  diagnose,
+} from './lib.mjs';
 import {
   EXTENSIONS_SQL,
   compareCatalogs,
@@ -26,14 +33,14 @@ const PRESERVED = 'estado-preservado.json';
 // advisors) simplesmente não existe aqui.
 export function ensaioTools(base = realTools) {
   const forbidden = (name) => () => {
-    throw new Error(`Operação proibida no ensaio de backup: ${name}.`);
+    throw new Safe(`Operação proibida no ensaio de backup: ${name}.`);
   };
   return {
     ...base,
     query: (dbUrl, sql) => base.query(dbUrl, sql, { readOnly: true }),
     pg: (tool, args, options) => {
       if (tool !== 'pg_dump')
-        throw new Error(`Ferramenta proibida no ensaio de backup: ${tool}.`);
+        throw new Safe(`Ferramenta proibida no ensaio de backup: ${tool}.`);
       return base.pg(tool, args, options);
     },
     supabase: forbidden('CLI do Supabase'),
@@ -55,7 +62,7 @@ async function safely(ctx, work) {
   } catch (error) {
     if (error instanceof Blocked) throw error;
     throw new Blocked(
-      `O ensaio falhou e nada foi alterado no banco hospedado: ${sanitize(error.message, ctx.secrets)}`,
+      `O ensaio falhou e nada foi alterado no banco hospedado: ${describeError(error, ctx.secrets)}`,
     );
   }
 }
@@ -115,6 +122,10 @@ async function restaurar(ctx) {
       'O backup local não é de um ensaio. Nada foi restaurado.',
     );
   const manifestHash = await tools.fileSha256(join(ctx.backupDir, MANIFEST));
+  if (preserved.operacao !== 'ensaio' || manifest.operacao !== 'ensaio')
+    throw new Blocked(
+      'Só um backup de ensaio, conferido para o ensaio, pode ser restaurado aqui.',
+    );
   if (preserved.manifesto_sha256 !== manifestHash || !preserved.artefato)
     throw new Blocked(
       'A conferência do artefato não corresponde ao manifesto atual. Nada foi restaurado.',
@@ -167,14 +178,13 @@ async function restaurar(ctx) {
     for (const dump of dumps) {
       const sql = await scratch.exec('pg_restore', [
         '--schema-only',
-        '--no-owner',
         '--file',
         '-',
         `/work/${dump}`,
       ]);
       if (sql.code !== 0)
         throw new Blocked(
-          `O PostgreSQL de teste não consegue ler ${dump}: ${sanitize(sql.stderr, ctx.secrets).slice(0, 200)}`,
+          `O PostgreSQL de teste não consegue ler ${dump}: ${diagnose(sql.stderr)}`,
         );
       for (const role of rolesInDumpSql(sql.stdout)) roles.add(role);
     }
@@ -207,7 +217,6 @@ async function restaurar(ctx) {
         '-L',
         `/work/${dump}.lista`,
         '--exit-on-error',
-        '--no-owner',
         '-U',
         'postgres',
         '-d',
@@ -216,7 +225,7 @@ async function restaurar(ctx) {
       ]);
       if (restored.code !== 0)
         throw new Blocked(
-          `A restauração de ${dump} falhou: ${sanitize(restored.stderr, ctx.secrets).slice(0, 400)}`,
+          `A restauração de ${dump} falhou: ${diagnose(restored.stderr)}`,
         );
     }
     report.line(

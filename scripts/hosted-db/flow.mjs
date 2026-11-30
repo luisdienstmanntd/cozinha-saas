@@ -19,6 +19,8 @@ import {
 import { join } from 'node:path';
 import {
   Blocked,
+  RETENTION_DAYS,
+  Safe,
   bundleHash,
   checkAppliedMatchesCommit,
   checkDryRun,
@@ -28,6 +30,8 @@ import {
   checkTargetIdentity,
   checkTlsUrl,
   compareCounts,
+  describeError,
+  diagnose,
   libpqEnv,
   newAdvisorIssues,
   parseInputs,
@@ -163,8 +167,8 @@ async function advisors(tools, ctx, dbUrl) {
     },
   );
   if (!result.json || result.json._tag === 'Error')
-    throw new Error(
-      `advisors de segurança falharam: ${sanitize(result.json?.error?.message ?? result.stderr, ctx.secrets)}`,
+    throw new Safe(
+      `advisors de segurança falharam: ${diagnose(result.json?.error?.message ?? result.stderr)}`,
     );
   return result.json.results ?? [];
 }
@@ -326,7 +330,7 @@ export async function prevalidate(ctx) {
     );
   } catch (error) {
     ctx.report.line(
-      `- ℹ️ Advisors não puderam rodar com o papel de leitura (${sanitize(error.message, ctx.secrets)}); rodam de novo na aplicação.`,
+      `- ℹ️ Advisors não puderam rodar com o papel de leitura (${describeError(error, ctx.secrets)}); rodam de novo na aplicação.`,
     );
   }
   ctx.report.line('- **Pré-validação aprovada.** Nada foi alterado no banco.');
@@ -334,7 +338,7 @@ export async function prevalidate(ctx) {
 
 function asBlocked(error, text) {
   if (error instanceof Blocked) return error;
-  return new Blocked(`${text}: ${sanitize(error.message)}`);
+  return new Blocked(`${text}: ${describeError(error)}`);
 }
 
 // Esquemas administrados pelo Supabase que têm dados que o pg_dump do aplicativo NÃO leva. Só contagem.
@@ -385,7 +389,9 @@ export async function backupPhase(ctx) {
     const authTables = hasAuth ? await tablesIn(snap.query, ['auth']) : [];
     const allTables = [...appTables, ...authTables];
     const before = await rowCounts(snap.query, allTables);
-    const catalog = await readCatalog(snap.query, app);
+    // O catálogo cobre os esquemas do aplicativo e, quando existe, o auth (estrutura de contas).
+    const catalogSchemas = hasAuth ? [...app, 'auth'] : app;
+    const catalog = await readCatalog(snap.query, catalogSchemas);
     const extensions = await snap.query(EXTENSIONS_SQL);
     const [[serverVersion]] = await snap.query(
       "select current_setting('server_version_num')",
@@ -436,7 +442,7 @@ export async function backupPhase(ctx) {
       );
       if (result.code !== 0)
         throw new Blocked(
-          `O backup (${dump.label}) falhou e nada foi aplicado: ${sanitize(result.stderr, ctx.secrets)}`,
+          `O backup (${dump.label}) falhou e nada foi aplicado: ${diagnose(result.stderr)}`,
         );
     }
 
@@ -514,7 +520,7 @@ export async function backupPhase(ctx) {
     await writeFile(
       join(ctx.backupDir, CATALOG),
       JSON.stringify({
-        esquemas: app,
+        esquemas: catalogSchemas,
         catalogo: catalog,
         extensoes: extensions.map(([name, schema]) => ({ name, schema })),
         servidor: serverVersion,
@@ -556,6 +562,12 @@ export async function verifyPreserved(ctx) {
       'Sem manifesto local do backup: a etapa de backup não terminou.',
     );
   }
+  // O manifesto declara para que serve o backup; um backup de ensaio nunca vale para a aplicação, e vice-versa.
+  const operation = ctx.operation === 'ensaio' ? 'ensaio' : 'aplicacao';
+  if (manifest.operacao !== operation)
+    throw new Blocked(
+      `O manifesto é de "${String(manifest.operacao ?? 'sem operação')}", mas esta etapa exige um backup de "${operation}". Nada será aplicado.`,
+    );
   if (!/^\d+$/.test(String(ctx.artifactId ?? '')))
     throw new Blocked(
       'O upload do backup não devolveu identificador de artefato: o backup NÃO foi preservado. Nada será aplicado.',
@@ -589,12 +601,13 @@ export async function verifyPreserved(ctx) {
     join(ctx.backupDir, PRESERVED),
     JSON.stringify({
       artefato: String(ctx.artifactId),
+      operacao: operation,
       manifesto_sha256: manifestHash,
       conferido_em: new Date().toISOString(),
     }),
   );
   report.line(
-    `- ✅ Artefato ${ctx.artifactId} baixado de volta do GitHub: arquivos e manifesto idênticos aos locais. Backup preservado por ${ctx.retentionDays ?? 14} dias.`,
+    `- ✅ Artefato ${ctx.artifactId} baixado de volta do GitHub: arquivos e manifesto idênticos aos locais. Backup preservado por ${RETENTION_DAYS[operation]} dias (retenção do artefato).`,
   );
 }
 
@@ -618,6 +631,11 @@ export async function applyPhase(ctx) {
       'Não há backup verificado e preservado neste executor (manifesto, contagens ou conferência do artefato ausentes). Nada foi aplicado.',
     );
   }
+  // Só um backup feito PARA a aplicação, conferido PARA a aplicação, libera a aplicação: nunca o do ensaio.
+  if (manifest.operacao !== 'aplicacao' || preserved.operacao !== 'aplicacao')
+    throw new Blocked(
+      `O backup preservado não é de uma aplicação (manifesto: "${String(manifest.operacao ?? 'sem operação')}", conferência: "${String(preserved.operacao ?? 'sem operação')}"): um backup de ensaio nunca libera a aplicação. Nada foi aplicado.`,
+    );
   const manifestHash = await realTools.fileSha256(
     join(ctx.backupDir, MANIFEST),
   );
@@ -668,8 +686,8 @@ export async function applyPhase(ctx) {
     const changed = after
       ? after.versions.filter((v) => !state.versions.includes(v))
       : null;
-    throw new Error(
-      `A aplicação falhou: ${sanitize(pushed.json?.error?.message ?? pushed.stderr, ctx.secrets)}\n` +
+    throw new Safe(
+      `A aplicação falhou: ${diagnose(pushed.json?.error?.message ?? pushed.stderr)}\n` +
         (changed === null
           ? 'Não foi possível ler o histórico depois da falha: siga a recuperação do caso C.'
           : changed.length
@@ -683,7 +701,7 @@ export async function applyPhase(ctx) {
       inputs.migrations,
     )
   )
-    throw new Error(
+    throw new Safe(
       'A CLI aplicou uma lista diferente da aprovada. Siga a recuperação do caso C.',
     );
   report.line('- ✅ Migrações aplicadas.');
@@ -731,7 +749,7 @@ export async function applyPhase(ctx) {
       `advisors de segurança novos: ${newIssues.map((i) => `${i.name} (${i.metadata?.schema ?? ''}.${i.metadata?.name ?? ''})`).join(', ')}`,
     );
   if (problems.length)
-    throw new Error(
+    throw new Safe(
       `Aplicada, mas a validação posterior falhou: ${problems.join('; ')}. Siga a recuperação do caso D.`,
     );
   report.line(

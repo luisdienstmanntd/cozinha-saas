@@ -1213,7 +1213,11 @@ import {
   compareCatalogs,
   rolesInDumpSql,
 } from '../../scripts/hosted-db/catalog.mjs';
-import { checkManifestPublic } from '../../scripts/hosted-db/lib.mjs';
+import {
+  RETENTION_DAYS,
+  checkManifestPublic,
+  diagnose,
+} from '../../scripts/hosted-db/lib.mjs';
 
 const ensaioJob = (() => {
   const start = workflow.indexOf('\n  ensaio:');
@@ -1268,17 +1272,28 @@ test('catálogo: nomes de esquema são validados e todas as categorias existem',
   assert.throws(() => catalogQueries(["public'; drop table x; --"]), Blocked);
   assert.throws(() => catalogQueries([]), Blocked);
   assert.deepEqual(Object.keys(catalogQueries(['public'])).sort(), [
+    'colunas',
+    'esquemas',
     'funcoes',
     'gatilhos',
     'indices',
     'politicas',
+    'privilegios_colunas',
     'privilegios_esquemas',
     'privilegios_funcoes',
+    'privilegios_padrao',
     'privilegios_tabelas',
+    'regras',
+    'relacoes',
     'restricoes',
     'rls',
+    'sequencias',
+    'tipos',
     'visoes',
   ]);
+  // sem normalização de espaços: ela esconderia diferença dentro de literais SQL
+  for (const sql of Object.values(catalogQueries(['public'])))
+    assert.ok(!/regexp_replace/.test(sql), 'sem regexp_replace de espaços');
   for (const sql of Object.values(catalogQueries(['public'])))
     assert.match(sql.trim(), /^select/i);
 });
@@ -1397,4 +1412,22 @@ test('ensaio (código): não importa a aplicação nem usa a CLI para escrever',
   assert.ok(!/db push|include-all|migration up/.test(noComments));
   assert.match(code, /proibida no ensaio/);
   assert.match(code, /skipCli/);
+});
+
+test('retenção: o resumo usa a mesma retenção do workflow (3 dias no ensaio, 14 na aplicação)', () => {
+  assert.deepEqual(RETENTION_DAYS, { aplicacao: 14, ensaio: 3 });
+  const retention = (job) =>
+    [...job.matchAll(/retention-days: (\d+)/g)].map((m) => Number(m[1]));
+  assert.deepEqual(retention(applyJob), [RETENTION_DAYS.aplicacao]);
+  assert.deepEqual(retention(ensaioJob), [RETENTION_DAYS.ensaio]);
+  assert.match(ensaioJob, /do ensaio \(3 dias\)/);
+  assert.match(applyJob, /\(14 dias\)/);
+});
+
+test('diagnóstico: saída bruta de ferramentas nunca vira mensagem (formatos com DETAIL, CONTEXT, COPY e RAISE)', () => {
+  const raw =
+    'ERROR: SEGREDO-MSG\nDETAIL: Key (cpf)=(SEGREDO-CPF)\nCONTEXT: COPY t, line 1: "SEGREDO-COPY"';
+  const text = diagnose(raw);
+  assert.ok(!/SEGREDO/.test(text));
+  assert.match(text, /Detalhes omitidos de propósito/);
 });

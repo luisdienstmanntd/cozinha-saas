@@ -10,7 +10,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { Blocked, sanitize, tlsFromEnv, withTls } from './lib.mjs';
+import {
+  Blocked,
+  describeError,
+  sanitize,
+  tlsFromEnv,
+  withTls,
+} from './lib.mjs';
 import {
   applyPhase,
   backupPhase,
@@ -128,7 +134,7 @@ export async function main(
       for (const reason of error.reasons) summary(`  - ${reason}`);
       return 2;
     }
-    summary(`- ❌ **FALHOU.** ${error.message}`);
+    summary(`- ❌ **FALHOU.** ${describeError(error, secrets)}`);
     summary(
       '  - Recuperação: docs/MIGRACOES_CONTROLADAS.md, seção "Se algo falhar".',
     );

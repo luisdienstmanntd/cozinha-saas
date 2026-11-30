@@ -43,3 +43,10 @@
 - **Estado do ambiente:** nenhuma tag, segredo ou configuração alterados; nada rodou no hospedado; nenhuma migração aplicada; #98, #102 e #105 intocados.
 - **Pendências / riscos:** incógnitas só resolvidas no hospedado (snapshot no pooler, dump completo de `auth`, versão do PostgreSQL); precisa revisão independente, merge autorizado e **tag nova** antes da primeira execução.
 - **Próximo passo:** revisão independente e decisão de luis.
+
+### 30/11/2026 ~19:00 UTC — Claude Code (revisão independente P1 a P5 do PR #109)
+
+- **Planejado / feito:** P1 diagnósticos controlados em vez de saída bruta (`diagnose`/`describeError`/`Safe`); P2 catálogo ampliado (donos, SECURITY DEFINER, configuração de funções, views, grant option, gatilhos, tipos, sequências, privilégios de coluna e padrão) sem normalizar espaços, restauração agora mantém donos; P3 `auth` no catálogo e testes com a estrutura real do `auth` local (inclui recuperação em projeto novo via dump só de dados); P4 aplicação só aceita manifesto e conferência `aplicacao`; P5 retenção 3 dias no ensaio e 14 na aplicação.
+- **Testes ajustados:** em `flow.test.mjs`, a expectativa do erro de `pg_dump` deixou de esperar o texto bruto do stderr (agora espera o diagnóstico controlado) e a falha simulada de criptografia passou a lançar `Safe` (como o código real). Nenhuma expectativa foi enfraquecida.
+- **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102 e #105 intocados.
+- **Próximo passo:** nova revisão independente.

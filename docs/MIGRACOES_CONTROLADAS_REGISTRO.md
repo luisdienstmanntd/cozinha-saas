@@ -88,3 +88,7 @@ Pendências de longo prazo da D-081: ensaio de restauração em projeto novo, MF
 - **Situação:** só código e testes locais (bancos descartáveis, dados fictícios). **Nunca rodou no hospedado.** O ensaio só entra em vigor depois de revisão, merge autorizado por luis e **nova tag** (a tag atual aponta para o workflow antigo, que não tem a operação).
 - **Complemento da D-081**, sem decisão nova (ver D-081 em `DECISOES.md`).
 - Incógnitas que só a primeira execução real responde: se o pooler aceita snapshot exportado (`pg_export_snapshot` + `pg_dump --snapshot`); se o dump completo de `auth` restaura num PostgreSQL comum; diferenças de versão do PostgreSQL ao comparar políticas. Falha do ensaio por esses motivos é **resultado esperado do ensaio**, não regressão: nada é aplicado.
+
+### 6.1 Revisão independente de 30/11/2026 (P1 a P5), mesma branch e mesmo PR
+
+Revisão feita sobre o commit `fcde7ef`. Correções e testes na seção 12.8 do documento principal. Resumo: logs públicos só com diagnósticos controlados (P1); catálogo ampliado e sem normalização de espaços (P2); `auth` coberto e testado com estrutura real do Supabase local (P3); aplicação recusa manifesto de ensaio (P4); retenção correta no resumo (P5). Nota registrada: **manter o ambiente sem uso durante futuras aplicações**, porque contagens iguais não provam conteúdo igual. Continua sem rodar no hospedado.

@@ -65,6 +65,7 @@ export async function scratch({
   appliedContent,
   extraSql = '',
   afterSql = '',
+  authSql,
 } = {}) {
   const db = `migtest_${randomBytes(5).toString('hex')}`;
   await query(ADMIN, `create database ${db}`);
@@ -75,9 +76,12 @@ export async function scratch({
     `create schema private;
      create table private.environment_marker (singleton boolean primary key default true, kind text not null);
      insert into private.environment_marker (kind) values ('${marker}');
-     create schema auth;
+     ${
+       authSql ??
+       `create schema auth;
      create table auth.users (id uuid primary key, email text);
-     insert into auth.users values (gen_random_uuid(), 'pessoa.ficticia@exemplo.invalid');
+     insert into auth.users values (gen_random_uuid(), 'pessoa.ficticia@exemplo.invalid');`
+     }
      create schema extensions;
      create extension pgcrypto with schema extensions;
      ${extraSql}`,

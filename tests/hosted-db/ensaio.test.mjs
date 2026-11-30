@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { after, before, test } from 'node:test';
 import { readCatalog } from '../../scripts/hosted-db/catalog.mjs';
+import { Safe } from '../../scripts/hosted-db/lib.mjs';
 import {
   ensaioBackup,
   ensaioConferir,
@@ -154,6 +155,8 @@ test('sucesso: ensaio completo, somente leitura, restaura equivalente e não dei
   assert.match(text, /somente leitura/);
   assert.match(text, /snapshot exportado/);
   assert.match(text, /Artefato 424242 baixado de volta/);
+  assert.match(text, /Backup preservado por 3 dias/);
+  assert.ok(!/por 14 dias/.test(text));
   assert.match(text, /PostgreSQL descartável no executor .* sem rede/);
   assert.match(text, /Contagem de linhas igual à origem/);
   assert.match(text, /Catálogo equivalente à origem/);
@@ -303,13 +306,13 @@ test('falha: pg_dump, criptografia e decifragem bloqueiam e não deixam dump abe
             ? { code: 1, stdout: '', stderr: 'falha simulada' }
             : realTools.pg(tool, args, o),
       },
-      /falhou e nada foi aplicado.*falha simulada/s,
+      /falhou e nada foi aplicado: .*Detalhes omitidos de propósito/s,
     ],
     [
       'criptografia',
       {
         encryptFile: async () => {
-          throw new Error('Falha ao criptografar o backup.');
+          throw new Safe('Falha ao criptografar o backup.');
         },
       },
       /Falha ao criptografar/,
@@ -437,7 +440,7 @@ test('falha: frase errada, conteúdo decifrado diferente e erro do pg_restore bl
   };
   await expectBlocked(
     ensaioRestaurar(ctx),
-    /restauração de .* falhou: erro simulado/,
+    /restauração de .* falhou: .*Detalhes omitidos de propósito/,
   );
   await assertClean(ctx);
   assert.deepEqual(await history(env.url), ['20300101000000']);
