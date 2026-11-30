@@ -30,6 +30,87 @@ export class Blocked extends Error {
   }
 }
 
+// Retenção do artefato do backup (dias) por operação: precisa ser igual ao `retention-days` do workflow (teste estático).
+export const RETENTION_DAYS = { aplicacao: 14, ensaio: 3 };
+
+// Erro cuja mensagem foi escrita por este código (texto controlado, sem eco de saída de ferramentas).
+export class Safe extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'Safe';
+  }
+}
+
+// Diagnóstico controlado de uma saída de erro (psql, pg_dump, pg_restore, CLI, Postgres). O log do GitHub é público:
+// a saída bruta NUNCA é publicada, porque mensagens de erro do PostgreSQL carregam conteúdo de registros em
+// DETAIL, CONTEXT (linhas de COPY), LINE (trechos de SQL), mensagens de funções (RAISE) e valores citados.
+// Só sai uma classificação escolhida por esta tabela (texto nosso) e, se houver, o código SQLSTATE.
+const DIAGNOSES = [
+  [
+    /password authentication failed|authentication failed|no pg_hba|role .* does not exist/i,
+    'autenticação ou papel recusado (authentication failed)',
+  ],
+  [
+    /permission denied|must be owner|insufficient privilege/i,
+    'permissão negada (permission denied)',
+  ],
+  [
+    /read-only transaction/i,
+    'a sessão somente leitura recusou uma escrita (read-only transaction)',
+  ],
+  [
+    /ssl|tls|certificate|verify/i,
+    'falha de TLS ou de certificado (certificate verify failed)',
+  ],
+  [
+    /could not (connect|translate)|connection (refused|reset|to server)|timeout|timed out|no route|server closed|terminating connection|network/i,
+    'falha de conexão com o servidor',
+  ],
+  [/snapshot/i, 'falha ao usar o snapshot exportado'],
+  [/out of memory|no space left|disk full/i, 'falta de memória ou de espaço'],
+  [
+    /violates .*constraint|duplicate key|null value in column|foreign key/i,
+    'violação de restrição de dados',
+  ],
+  [
+    /invalid input|invalid byte|out of range|division by zero|cannot cast|malformed/i,
+    'valor de dado inválido para o tipo da coluna',
+  ],
+  [/already exists/i, 'objeto que já existe'],
+  [
+    /does not exist|undefined (table|column|function|object)|unrecognized/i,
+    'objeto ou opção inexistente',
+  ],
+  [/syntax error/i, 'erro de sintaxe SQL'],
+  [
+    /COPY failed|could not execute query|pg_restore: error|pg_dump: error|ERROR:/i,
+    'comando SQL recusado pelo banco',
+  ],
+  [
+    /not a valid archive|unsupported version|input file/i,
+    'arquivo de backup ilegível',
+  ],
+];
+
+export function diagnose(text) {
+  const raw = String(text ?? '');
+  const labels = [];
+  for (const [pattern, label] of DIAGNOSES)
+    if (pattern.test(raw) && !labels.includes(label)) labels.push(label);
+  const state = /\bSQLSTATE[ :(]+([0-9A-Z]{5})\b/.exec(raw)?.[1];
+  const text2 = labels.length
+    ? labels.slice(0, 3).join('; ')
+    : 'erro não classificado';
+  return `${text2}${state ? ` (SQLSTATE ${state})` : ''}. Detalhes omitidos de propósito: o log é público e a saída do banco pode conter dados`;
+}
+
+// Mensagem publicável de qualquer erro: texto controlado (Safe/Blocked) passa; o resto vira diagnóstico.
+export function describeError(error, extraSecrets = []) {
+  if (error instanceof Safe || error instanceof Blocked)
+    return sanitize(error.message, extraSecrets);
+  return diagnose(error?.message);
+}
+
 export function versionOf(fileName) {
   const match = MIGRATION_FILE_RE.exec(fileName);
   return match ? match[1] : null;
@@ -579,6 +660,68 @@ export function checkManifest({ manifest, actual, commit, now, required }) {
   }
   if (actual.size !== manifest.arquivos.length)
     errors.push('Há arquivos no backup que o manifesto não lista.');
+  return errors;
+}
+
+// O repositório é PÚBLICO e o manifesto vai no artefato: só chaves conhecidas, nomes simples de arquivo e de
+// esquema, hashes, tamanhos, data e commit. Nada de endereço, usuário, e-mail, token, caminho ou dado de linha.
+export function checkManifestPublic(manifest) {
+  const errors = [];
+  const keys = [
+    'criado_em',
+    'commit',
+    'operacao',
+    'esquemas_do_aplicativo',
+    'esquemas_fora_do_backup',
+    'arquivos',
+  ];
+  const fileKeys = [
+    'arquivo',
+    'conteudo',
+    'sha256_decifrado',
+    'sha256_cifrado',
+    'bytes',
+  ];
+  if (!manifest || typeof manifest !== 'object')
+    return ['Manifesto do backup inválido.'];
+  for (const key of Object.keys(manifest))
+    if (!keys.includes(key))
+      errors.push(`O manifesto tem um campo não previsto: ${key}.`);
+  if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(manifest.criado_em)))
+    errors.push('Data do manifesto fora do formato esperado.');
+  if (!/^[0-9a-f]{40}$/.test(String(manifest.commit)))
+    errors.push('Commit do manifesto fora do formato esperado.');
+  if (!['ensaio', 'aplicacao'].includes(manifest.operacao))
+    errors.push('Operação do manifesto desconhecida.');
+  for (const key of ['esquemas_do_aplicativo', 'esquemas_fora_do_backup'])
+    for (const name of manifest[key] ?? [])
+      if (!/^[a-z_][a-z0-9_]{0,62}$/.test(String(name)))
+        errors.push(`Nome de esquema fora do padrão simples em ${key}.`);
+  for (const file of manifest.arquivos ?? []) {
+    for (const key of Object.keys(file))
+      if (!fileKeys.includes(key))
+        errors.push(
+          `Um arquivo do manifesto tem um campo não previsto: ${key}.`,
+        );
+    if (!/^[a-z0-9-]+\.dump\.gpg$/.test(String(file.arquivo)))
+      errors.push('Nome de arquivo do manifesto fora do padrão.');
+    for (const key of ['sha256_decifrado', 'sha256_cifrado'])
+      if (!/^[0-9a-f]{64}$/.test(String(file[key])))
+        errors.push(`${key} do manifesto não é um sha256.`);
+    if (!Number.isInteger(file.bytes) || file.bytes <= 0)
+      errors.push('Tamanho do arquivo no manifesto inválido.');
+    if (!/^[\p{L}\p{N} ():,.-]{1,80}$/u.test(String(file.conteudo)))
+      errors.push('Descrição do arquivo no manifesto fora do padrão.');
+  }
+  const text = JSON.stringify(manifest);
+  if (
+    /postgres(ql)?:\/\/|@[\w.-]+\.[a-z]{2,}|supabase\.(co|com)|https?:|password|senha|token|secret|BEGIN [A-Z ]+/i.test(
+      text,
+    )
+  )
+    errors.push(
+      'O manifesto contém algo que parece endereço, e-mail, credencial ou chave: não pode ir para um artefato público.',
+    );
   return errors;
 }
 
