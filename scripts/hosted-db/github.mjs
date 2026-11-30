@@ -3,6 +3,7 @@
 import { Buffer } from 'node:buffer';
 import {
   GITHUB_ACTIONS_APP_ID,
+  Safe,
   checkCiRuns,
   checkEnvironmentProtection,
   checkProvenance,
@@ -25,7 +26,7 @@ export function githubClient({
       },
     });
     if (!response.ok) {
-      const error = new Error(
+      const error = new Safe(
         `GitHub respondeu HTTP ${response.status} para ${path.split('?')[0]}`,
       );
       error.status = response.status;
@@ -44,7 +45,7 @@ export function githubClient({
       redirect: 'follow',
     });
     if (!response.ok) {
-      const error = new Error(
+      const error = new Safe(
         `GitHub respondeu HTTP ${response.status} para ${path.split('?')[0]}`,
       );
       error.status = response.status;
@@ -91,7 +92,7 @@ export function githubClient({
     },
     downloadArtifact(id) {
       if (!/^\d+$/.test(String(id)))
-        throw new Error('Identificador de artefato inválido.');
+        throw new Safe('Identificador de artefato inválido.');
       return download(`/actions/artifacts/${id}/zip`);
     },
     async repositoryIsPublic() {

@@ -19,14 +19,19 @@ import {
 import { join } from 'node:path';
 import {
   Blocked,
+  RETENTION_DAYS,
+  Safe,
   bundleHash,
   checkAppliedMatchesCommit,
   checkDryRun,
   checkManifest,
+  checkManifestPublic,
   checkPassphrase,
   checkTargetIdentity,
   checkTlsUrl,
   compareCounts,
+  describeError,
+  diagnose,
   libpqEnv,
   newAdvisorIssues,
   parseInputs,
@@ -37,11 +42,13 @@ import {
   tablesInToc,
   versionOf,
 } from './lib.mjs';
+import { EXTENSIONS_SQL, readCatalog } from './catalog.mjs';
 import * as realTools from './tools.mjs';
 
 const MANIFEST = 'manifesto.json';
 const COUNTS = 'estado-contagens.json';
 const PRESERVED = 'estado-preservado.json';
+const CATALOG = 'estado-catalogo.json';
 
 function ident(name) {
   return `"${String(name).replace(/"/g, '""')}"`;
@@ -111,17 +118,16 @@ async function dbState(tools, dbUrl) {
   return { marker, applied, versions: applied.map((r) => r.version) };
 }
 
-async function tablesIn(tools, dbUrl, schemas) {
+async function tablesIn(queryFn, schemas) {
   const list = schemas.map((s) => `'${s.replace(/'/g, "''")}'`).join(',');
-  const rows = await tools.query(
-    dbUrl,
+  const rows = await queryFn(
     `select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where c.relkind = 'r' and n.nspname in (${list}) order by 1, 2`,
   );
   return rows.map(([schema, table]) => ({ schema, table }));
 }
 
-async function rowCounts(tools, dbUrl, tables) {
+async function rowCounts(queryFn, tables) {
   const counts = new Map();
   if (!tables.length) return counts;
   // Uma consulta só, para todas as contagens saírem do mesmo instante.
@@ -131,8 +137,7 @@ async function rowCounts(tools, dbUrl, tables) {
         `select '${`${schema}.${table}`.replace(/'/g, "''")}', count(*) from ${ident(schema)}.${ident(table)}`,
     )
     .join(' union all ');
-  for (const [key, value] of await tools.query(dbUrl, sql))
-    counts.set(key, Number(value));
+  for (const [key, value] of await queryFn(sql)) counts.set(key, Number(value));
   return counts;
 }
 
@@ -162,8 +167,8 @@ async function advisors(tools, ctx, dbUrl) {
     },
   );
   if (!result.json || result.json._tag === 'Error')
-    throw new Error(
-      `advisors de segurança falharam: ${sanitize(result.json?.error?.message ?? result.stderr, ctx.secrets)}`,
+    throw new Safe(
+      `advisors de segurança falharam: ${diagnose(result.json?.error?.message ?? result.stderr)}`,
     );
   return result.json.results ?? [];
 }
@@ -298,11 +303,17 @@ export async function preflight(ctx, { dbUrl, role }) {
     '- ✅ Nome e conteúdo das migrações já aplicadas conferem com os arquivos deste commit.',
   );
 
-  const dry = checkDryRun(await dryRun(tools, ctx, dbUrl), inputs.migrations);
-  if (dry.length) throw new Blocked(dry);
-  report.line(
-    `- ✅ Simulação (dry-run, papel ${role}) listou exatamente os arquivos aprovados, sem --include-all.`,
-  );
+  if (ctx.skipCli) {
+    report.line(
+      '- ℹ️ A CLI do Supabase não é usada neste caminho (ensaio): a lista de pendentes foi conferida pelo histórico.',
+    );
+  } else {
+    const dry = checkDryRun(await dryRun(tools, ctx, dbUrl), inputs.migrations);
+    if (dry.length) throw new Blocked(dry);
+    report.line(
+      `- ✅ Simulação (dry-run, papel ${role}) listou exatamente os arquivos aprovados, sem --include-all.`,
+    );
+  }
   return { inputs, state, tools, files };
 }
 
@@ -319,7 +330,7 @@ export async function prevalidate(ctx) {
     );
   } catch (error) {
     ctx.report.line(
-      `- ℹ️ Advisors não puderam rodar com o papel de leitura (${sanitize(error.message, ctx.secrets)}); rodam de novo na aplicação.`,
+      `- ℹ️ Advisors não puderam rodar com o papel de leitura (${describeError(error, ctx.secrets)}); rodam de novo na aplicação.`,
     );
   }
   ctx.report.line('- **Pré-validação aprovada.** Nada foi alterado no banco.');
@@ -327,7 +338,7 @@ export async function prevalidate(ctx) {
 
 function asBlocked(error, text) {
   if (error instanceof Blocked) return error;
-  return new Blocked(`${text}: ${sanitize(error.message)}`);
+  return new Blocked(`${text}: ${describeError(error)}`);
 }
 
 // Esquemas administrados pelo Supabase que têm dados que o pg_dump do aplicativo NÃO leva. Só contagem.
@@ -342,10 +353,16 @@ const UNCOVERED_COUNTS = [
 ];
 
 // Etapa 2 (depois da aprovação): repete as conferências e produz o backup. Qualquer falha aqui acontece
-// ANTES de qualquer alteração e impede a etapa seguinte.
+// ANTES de qualquer alteração e impede a etapa seguinte. Tudo que é lido do banco (listas, contagens,
+// catálogo) e os dois pg_dump usam O MESMO snapshot exportado por uma sessão somente leitura: o backup, as
+// contagens e a impressão do catálogo descrevem o mesmo instante, então mudança por concorrência (uso do site
+// durante o backup) não pode aparecer como diferença nem como "recuperação válida".
 export async function backupPhase(ctx) {
   const { report } = ctx;
-  report.line('### Backup (antes da aplicação)');
+  const ensaio = ctx.operation === 'ensaio';
+  report.line(
+    ensaio ? '### Backup (ensaio)' : '### Backup (antes da aplicação)',
+  );
   const passErrors = checkPassphrase(ctx.passphrase);
   if (passErrors.length) throw new Blocked(passErrors);
   const { state, tools } = await preflight(ctx, {
@@ -355,33 +372,39 @@ export async function backupPhase(ctx) {
   await rm(ctx.backupDir, { recursive: true, force: true });
   await mkdir(ctx.backupDir, { recursive: true });
   const dumpFiles = [];
+  let snap;
   try {
+    snap = await tools.openSnapshot(ctx.dbUrl);
+    report.line(
+      '- ✅ Sessão somente leitura com snapshot exportado: dump, contagens e catálogo saem do mesmo instante.',
+    );
     const all = (
-      await tools.query(
-        ctx.dbUrl,
-        'select nspname from pg_namespace order by 1',
-      )
+      await snap.query('select nspname from pg_namespace order by 1')
     ).map((r) => r[0]);
     const { app, managed } = splitSchemas(all);
     if (!app.includes('public'))
       throw new Blocked('O banco não tem o esquema public.');
     const hasAuth = managed.includes('auth');
-    const appTables = await tablesIn(tools, ctx.dbUrl, app);
-    const authTables = hasAuth
-      ? await tablesIn(tools, ctx.dbUrl, ['auth'])
-      : [];
+    const appTables = await tablesIn(snap.query, app);
+    const authTables = hasAuth ? await tablesIn(snap.query, ['auth']) : [];
     const allTables = [...appTables, ...authTables];
-    const before = await rowCounts(tools, ctx.dbUrl, allTables);
+    const before = await rowCounts(snap.query, allTables);
+    // O catálogo cobre os esquemas do aplicativo e, quando existe, o auth (estrutura de contas).
+    const catalogSchemas = hasAuth ? [...app, 'auth'] : app;
+    const catalog = await readCatalog(snap.query, catalogSchemas);
+    const extensions = await snap.query(EXTENSIONS_SQL);
+    const [[serverVersion]] = await snap.query(
+      "select current_setting('server_version_num')",
+    );
 
     const uncovered = managed.filter((s) => s !== 'auth');
     report.line(
-      `- ℹ️ Cobertura do backup: esquemas do aplicativo (${app.join(', ')}) com estrutura, dados e permissões; contas (auth) só com dados. NÃO entram: ${uncovered.length ? uncovered.join(', ') : 'nenhum esquema administrado encontrado'}, configurações do projeto, papéis e senhas, chaves, e-mail e provedores de login.`,
+      `- ℹ️ Cobertura do backup: esquemas do aplicativo (${app.join(', ')}) com estrutura, dados e permissões; contas (auth) com estrutura e dados. NÃO entram: ${uncovered.length ? uncovered.join(', ') : 'nenhum esquema administrado encontrado'}, configurações do projeto, papéis e senhas, chaves, e-mail e provedores de login.`,
     );
     for (const [schema, table, label] of UNCOVERED_COUNTS) {
       if (!managed.includes(schema)) continue;
       try {
-        const [[n]] = await tools.query(
-          ctx.dbUrl,
+        const [[n]] = await snap.query(
           `select count(*) from ${ident(schema)}.${ident(table)}`,
         );
         if (Number(n) > 0) report.line(`- ⚠️ ${n} ${label}.`);
@@ -392,18 +415,23 @@ export async function backupPhase(ctx) {
       }
     }
 
+    const snapshotArg = `--snapshot=${snap.id}`;
     const dumps = [
       {
         file: 'app.dump',
-        args: ['--format=custom', ...app.flatMap((s) => ['--schema', s])],
+        args: [
+          '--format=custom',
+          snapshotArg,
+          ...app.flatMap((s) => ['--schema', s]),
+        ],
         label: 'esquema e dados do aplicativo',
       },
     ];
     if (hasAuth)
       dumps.push({
         file: 'auth-dados.dump',
-        args: ['--format=custom', '--data-only', '--schema', 'auth'],
-        label: 'dados das contas (auth)',
+        args: ['--format=custom', snapshotArg, '--schema', 'auth'],
+        label: 'contas (auth): estrutura e dados',
       });
     for (const dump of dumps) {
       dumpFiles.push(join(ctx.backupDir, dump.file));
@@ -414,14 +442,9 @@ export async function backupPhase(ctx) {
       );
       if (result.code !== 0)
         throw new Blocked(
-          `O backup (${dump.label}) falhou e nada foi aplicado: ${sanitize(result.stderr, ctx.secrets)}`,
+          `O backup (${dump.label}) falhou e nada foi aplicado: ${diagnose(result.stderr)}`,
         );
     }
-    const afterDump = await rowCounts(tools, ctx.dbUrl, allTables);
-    if (compareCounts(before, afterDump).length)
-      throw new Blocked(
-        'Os dados mudaram durante o backup (uso do site no mesmo momento). Nada foi aplicado; tente de novo.',
-      );
 
     const inDumps = new Map();
     for (const dump of dumps)
@@ -444,12 +467,13 @@ export async function backupPhase(ctx) {
         `O sumário do backup não lista ${notInToc.length} tabela(s) do aplicativo: ${notInToc.slice(0, 5).join(', ')}. Nada foi aplicado.`,
       );
     report.line(
-      `- ✅ Backup conferido: ${allTables.length} tabelas, contagem de linhas idêntica ao banco e sumário completo.`,
+      `- ✅ Backup conferido: ${allTables.length} tabelas, contagem de linhas idêntica ao banco (mesmo snapshot) e sumário completo.`,
     );
 
     const manifest = {
       criado_em: new Date().toISOString(),
       commit: ctx.inputs.commitSha,
+      operacao: ensaio ? 'ensaio' : 'aplicacao',
       esquemas_do_aplicativo: app,
       esquemas_fora_do_backup: uncovered,
       arquivos: [],
@@ -475,12 +499,16 @@ export async function backupPhase(ctx) {
         bytes: (await stat(encrypted)).size,
       });
     }
+    // O repositório é público e o manifesto vai no artefato: só nomes de arquivo e de esquema, hashes,
+    // tamanhos e o commit. Qualquer outra coisa bloqueia antes de existir qualquer upload.
+    const publicErrors = checkManifestPublic(manifest);
+    if (publicErrors.length) throw new Blocked(publicErrors);
     await writeFile(
       join(ctx.backupDir, MANIFEST),
       `${JSON.stringify(manifest, null, 2)}\n`,
     );
-    // Contagens ficam só no executor (não vão para o artefato): servem para provar, na aplicação, que o
-    // banco ainda é o mesmo do backup.
+    // Contagens e catálogo ficam só no executor (não vão para o artefato): servem para provar, na aplicação,
+    // que o banco ainda é o mesmo do backup e, no ensaio, que a restauração é equivalente à origem.
     await writeFile(
       join(ctx.backupDir, COUNTS),
       JSON.stringify({
@@ -489,14 +517,24 @@ export async function backupPhase(ctx) {
         historico: state.versions,
       }),
     );
+    await writeFile(
+      join(ctx.backupDir, CATALOG),
+      JSON.stringify({
+        esquemas: catalogSchemas,
+        catalogo: catalog,
+        extensoes: extensions.map(([name, schema]) => ({ name, schema })),
+        servidor: serverVersion,
+      }),
+    );
     report.line(
-      '- ✅ Backup criptografado (AES-256) e decifrado de volta para conferência; o arquivo aberto foi apagado. Falta preservar (upload) e conferir o artefato antes de aplicar.',
+      '- ✅ Backup criptografado (AES-256) e decifrado de volta para conferência; o arquivo aberto foi apagado. Falta preservar (upload) e conferir o artefato antes de seguir.',
     );
   } catch (error) {
     throw asBlocked(error, 'O backup falhou e nada foi aplicado');
   } finally {
     for (const file of dumpFiles)
       if (file.endsWith('.dump')) await rm(file, { force: true });
+    if (snap) await snap.close().catch(() => {});
   }
 }
 
@@ -524,6 +562,12 @@ export async function verifyPreserved(ctx) {
       'Sem manifesto local do backup: a etapa de backup não terminou.',
     );
   }
+  // O manifesto declara para que serve o backup; um backup de ensaio nunca vale para a aplicação, e vice-versa.
+  const operation = ctx.operation === 'ensaio' ? 'ensaio' : 'aplicacao';
+  if (manifest.operacao !== operation)
+    throw new Blocked(
+      `O manifesto é de "${String(manifest.operacao ?? 'sem operação')}", mas esta etapa exige um backup de "${operation}". Nada será aplicado.`,
+    );
   if (!/^\d+$/.test(String(ctx.artifactId ?? '')))
     throw new Blocked(
       'O upload do backup não devolveu identificador de artefato: o backup NÃO foi preservado. Nada será aplicado.',
@@ -557,12 +601,13 @@ export async function verifyPreserved(ctx) {
     join(ctx.backupDir, PRESERVED),
     JSON.stringify({
       artefato: String(ctx.artifactId),
+      operacao: operation,
       manifesto_sha256: manifestHash,
       conferido_em: new Date().toISOString(),
     }),
   );
   report.line(
-    `- ✅ Artefato ${ctx.artifactId} baixado de volta do GitHub: arquivos e manifesto idênticos aos locais. Backup preservado por ${ctx.retentionDays ?? 14} dias.`,
+    `- ✅ Artefato ${ctx.artifactId} baixado de volta do GitHub: arquivos e manifesto idênticos aos locais. Backup preservado por ${RETENTION_DAYS[operation]} dias (retenção do artefato).`,
   );
 }
 
@@ -586,6 +631,11 @@ export async function applyPhase(ctx) {
       'Não há backup verificado e preservado neste executor (manifesto, contagens ou conferência do artefato ausentes). Nada foi aplicado.',
     );
   }
+  // Só um backup feito PARA a aplicação, conferido PARA a aplicação, libera a aplicação: nunca o do ensaio.
+  if (manifest.operacao !== 'aplicacao' || preserved.operacao !== 'aplicacao')
+    throw new Blocked(
+      `O backup preservado não é de uma aplicação (manifesto: "${String(manifest.operacao ?? 'sem operação')}", conferência: "${String(preserved.operacao ?? 'sem operação')}"): um backup de ensaio nunca libera a aplicação. Nada foi aplicado.`,
+    );
   const manifestHash = await realTools.fileSha256(
     join(ctx.backupDir, MANIFEST),
   );
@@ -615,7 +665,10 @@ export async function applyPhase(ctx) {
     );
   const tables = saved.tabelas;
   const before = new Map(Object.entries(saved.contagens));
-  const nowCounts = await rowCounts(tools, ctx.dbUrl, tables);
+  const nowCounts = await rowCounts(
+    (sql) => tools.query(ctx.dbUrl, sql),
+    tables,
+  );
   if (compareCounts(before, nowCounts).length)
     throw new Blocked(
       'Os dados mudaram depois do backup. Nada foi aplicado; refaça desde o backup para que ele reflita o banco.',
@@ -633,8 +686,8 @@ export async function applyPhase(ctx) {
     const changed = after
       ? after.versions.filter((v) => !state.versions.includes(v))
       : null;
-    throw new Error(
-      `A aplicação falhou: ${sanitize(pushed.json?.error?.message ?? pushed.stderr, ctx.secrets)}\n` +
+    throw new Safe(
+      `A aplicação falhou: ${diagnose(pushed.json?.error?.message ?? pushed.stderr)}\n` +
         (changed === null
           ? 'Não foi possível ler o histórico depois da falha: siga a recuperação do caso C.'
           : changed.length
@@ -648,7 +701,7 @@ export async function applyPhase(ctx) {
       inputs.migrations,
     )
   )
-    throw new Error(
+    throw new Safe(
       'A CLI aplicou uma lista diferente da aprovada. Siga a recuperação do caso C.',
     );
   report.line('- ✅ Migrações aplicadas.');
@@ -671,7 +724,10 @@ export async function applyPhase(ctx) {
   const dry = await dryRun(tools, ctx, ctx.dbUrl);
   if (!dry || dry._tag === 'Error' || (dry.migrations ?? []).length)
     problems.push('ainda há migração pendente depois da aplicação');
-  const afterCounts = await rowCounts(tools, ctx.dbUrl, tables);
+  const afterCounts = await rowCounts(
+    (sql) => tools.query(ctx.dbUrl, sql),
+    tables,
+  );
   // O histórico de migrações cresce de propósito (conferido acima); as outras tabelas não podem mudar.
   const changedTables = compareCounts(before, afterCounts).filter(
     (t) => t !== 'supabase_migrations.schema_migrations',
@@ -693,7 +749,7 @@ export async function applyPhase(ctx) {
       `advisors de segurança novos: ${newIssues.map((i) => `${i.name} (${i.metadata?.schema ?? ''}.${i.metadata?.name ?? ''})`).join(', ')}`,
     );
   if (problems.length)
-    throw new Error(
+    throw new Safe(
       `Aplicada, mas a validação posterior falhou: ${problems.join('; ')}. Siga a recuperação do caso D.`,
     );
   report.line(

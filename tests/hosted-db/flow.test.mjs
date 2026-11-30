@@ -14,7 +14,12 @@ import process from 'node:process';
 import { after, before, test } from 'node:test';
 import { setTimeout } from 'node:timers';
 import { URL } from 'node:url';
-import { Blocked, bundleHash, withTls } from '../../scripts/hosted-db/lib.mjs';
+import {
+  Blocked,
+  Safe,
+  bundleHash,
+  withTls,
+} from '../../scripts/hosted-db/lib.mjs';
 import {
   applyPhase,
   backupPhase,
@@ -842,13 +847,13 @@ test('ponto 3: falha de pg_dump, criptografia, decifragem, sumário ou contagem 
             ? { code: 1, stdout: '', stderr: 'falha simulada' }
             : realTools.pg(tool, args, opts),
       }),
-      /falhou e nada foi aplicado.*falha simulada/,
+      /falhou e nada foi aplicado: .*Detalhes omitidos de propósito/,
     ],
     [
       'criptografia',
       wrap({
         encryptFile: async () => {
-          throw new Error('Falha ao criptografar o backup.');
+          throw new Safe('Falha ao criptografar o backup.');
         },
       }),
       /Falha ao criptografar/,
