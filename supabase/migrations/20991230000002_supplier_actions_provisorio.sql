@@ -1,11 +1,23 @@
 -- Mutação restrita ao proprietário por RPC; UPDATE/DELETE diretos continuam indisponíveis.
-alter table public.entity_changes drop constraint entity_changes_entity_check;
-alter table public.entity_changes add constraint entity_changes_entity_check
-  check (entity in ('organization','establishment','membership','product','supplier'));
-alter table public.entity_changes drop constraint entity_changes_field_check;
-alter table public.entity_changes add constraint entity_changes_field_check
-  check (field in ('name','timezone','display_name','storage_condition','production_registrar',
-    'production_window_minutes','unlabeled_limit_minutes','portion_expiry_rule','role','access','email','contact','deleted'));
+-- Acrescenta valores sem perder campos e entidades de migrações já instaladas (Equipe / D-080).
+do $$
+declare
+  v_constraint text;
+  v_expression text;
+begin
+  for v_constraint in select unnest(array['entity_changes_entity_check', 'entity_changes_field_check']) loop
+    select pg_get_expr(c.conbin, c.conrelid) into strict v_expression
+    from pg_constraint c
+    where c.conrelid = 'public.entity_changes'::regclass and c.conname = v_constraint;
+    execute format('alter table public.entity_changes drop constraint %I', v_constraint);
+    if v_constraint = 'entity_changes_entity_check' then
+      execute format('alter table public.entity_changes add constraint %I check ((%s) or entity = %L)', v_constraint, v_expression, 'supplier');
+    else
+      execute format('alter table public.entity_changes add constraint %I check ((%s) or field in (%L, %L, %L))', v_constraint, v_expression, 'email', 'contact', 'deleted');
+    end if;
+  end loop;
+end;
+$$;
 
 create function private.log_supplier_changes()
 returns trigger language plpgsql security definer set search_path = '' as $$
