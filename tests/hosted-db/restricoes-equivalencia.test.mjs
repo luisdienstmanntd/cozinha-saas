@@ -173,7 +173,7 @@ test('o esquema real das migrações do repositório restaura e é equivalente (
     .join('\n');
   const env = await scratch({ files, applied: names.slice(0, -1), authSql });
   const ctx = await context(env, { approved: [names.at(-1)] });
-  // DIAGNOSTICO TEMPORARIO (só em falha)
+  // Diagnóstico só em falha: mostra onde o texto aplicado difere do arquivo (conteúdo público do repositório, sem dados)
   const diagnose = async () => {
     const rows = await realTools.query(
       env.url,
