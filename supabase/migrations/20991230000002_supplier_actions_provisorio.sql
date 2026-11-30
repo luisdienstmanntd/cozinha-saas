@@ -5,7 +5,7 @@ alter table public.entity_changes add constraint entity_changes_entity_check
 alter table public.entity_changes drop constraint entity_changes_field_check;
 alter table public.entity_changes add constraint entity_changes_field_check
   check (field in ('name','timezone','display_name','storage_condition','production_registrar',
-    'production_window_minutes','unlabeled_limit_minutes','portion_expiry_rule','email','contact','deleted'));
+    'production_window_minutes','unlabeled_limit_minutes','portion_expiry_rule','role','access','email','contact','deleted'));
 
 create function private.log_supplier_changes()
 returns trigger language plpgsql security definer set search_path = '' as $$
