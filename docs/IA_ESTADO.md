@@ -4,7 +4,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. Este índice é uma fotogra
 
 ## Auditoria de formulários não salvos — 01/12/2026
 
-- Codex: auditoria documental em andamento na branch `codex/auditoria-formularios-nao-salvos-20261201`, base `04b6cef`; PRs #75/#76/#77 já trataram rascunhos e serão examinados antes de qualquer proposta. Sem implementação autorizada. [Registro](ia-tarefas/auditoria-formularios-nao-salvos.md).
+- Codex: auditoria documental aguardando revisão independente na branch `codex/auditoria-formularios-nao-salvos-20261201`, base `04b6cef`; proteção #75/#77 já existe, e lacunas e proposta estão em [auditoria](AUDITORIA_FORMULARIOS_NAO_SALVOS.md). Sem implementação autorizada. [Registro](ia-tarefas/auditoria-formularios-nao-salvos.md).
 
 ## Equipe e segurança de senhas — 27/11/2026
 
