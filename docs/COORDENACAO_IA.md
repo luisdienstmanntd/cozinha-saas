@@ -133,7 +133,8 @@ As branches de trabalho podem ficar dias fora da `main`, e o merge publica o sit
 - a [descoberta de tarefas](#descoberta-de-tarefas-sem-pr-ou-fora-do-painel) lista as branches mais recentes ainda fora da `main`;
 - `git log -1 origin/<branch> -- docs/ia-tarefas/<id>.md` mostra quando o registro mudou pela última vez;
 - `git show origin/<branch>:docs/ia-tarefas/<id>.md` lê o registro sem checkout; sem clone, `gh api repos/<dono>/<repo>/contents/docs/ia-tarefas/<id>.md?ref=<branch>` faz o mesmo;
-- o painel aponta para o registro na branch, não para uma cópia na `main`.
+- o painel aponta para o registro na branch, não para uma cópia na `main`;
+- em clone raso ou de uma só branch (`git config --get-all remote.origin.fetch` mostra só a `main`), `git fetch origin <branch>` atualiza apenas `FETCH_HEAD` e `origin/<branch>` continua velho: use `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` e confira com `git ls-remote origin refs/heads/<branch>` antes de confiar em `origin/<branch>`.
 
 ## Economia de contexto e créditos
 

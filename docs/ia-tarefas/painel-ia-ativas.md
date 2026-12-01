@@ -60,4 +60,10 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **C, antes de ação hospedada:** execuções não concluídas: 0; aguardando aprovação: 0; tags `migracoes-*` até `-5` (`90e7f5e`).
 - **D, consolidação:** busca por título "Painel IA_ATIVAS" devolve só `115 claude/painel-ia-ativas`.
 - **E, interrupção antes do push (este próprio trabalho):** `git status --short` listava 5 arquivos alterados e `git log origin/claude/painel-ia-ativas..HEAD` 0 commits: uma sucessora veria só o HEAD remoto `ac53509` e teria de registrar essas alterações locais como "não recuperadas", pois estão num worktree de nuvem efêmero.
+- **F, ref remoto velho (encontrado ao publicar este checkpoint):** depois do push de `3890ab5`, `git log -1 origin/claude/painel-ia-ativas -- <registro>` ainda devolvia `ac53509`, mesmo após `git fetch origin claude/painel-ia-ativas`, porque o clone de nuvem só acompanha a `main`. Com o refspec explícito voltou `3890ab5 2026-12-01T14:25:27+00:00`, igual ao `git ls-remote`. Regra acrescentada em "Sincronização entre branches".
 - **Testes:** só verificações documentais (próximo checkpoint); nenhum teste de produto, banco ou E2E, pois nada de código mudou.
+
+### 01/12/2026 14:50 UTC — Claude Code: verificação documental
+
+- Verificador de links locais e âncoras (script no scratchpad da sessão, não versionado) em 7 arquivos: 66 links, 0 problemas. Pela API: 7 PRs citados com estado e HEAD iguais ao painel; 4 execuções citadas `completed/success`; 7 links para registros em outras branches existem. `git diff --check`: sem erro. Contra a `main`, só `AGENTS.md`, `CLAUDE.md` e `docs/` mudam; as 7 linhas removidas são reescritas com o mesmo conteúdo, e nenhum histórico de `IA_ESTADO.md` ou de outro registro foi apagado.
+- Checks: todos os commits do #115 usam `[skip ci]`; nenhuma execução de `Qualidade` nem prévia do Pages rodou, e nada disso conta como aprovado. `format:check` não cobre `docs/`.
