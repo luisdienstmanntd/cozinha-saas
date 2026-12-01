@@ -232,4 +232,4 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 ## Painel IA_ATIVAS e protocolo de retomada — 01/12/2026
 
-- Claude Code, branch `claude/painel-ia-ativas`, base `main` `90e7f5e`. Só documentação: painel `IA_ATIVAS.md`, ordem de leitura, gatilhos de checkpoint, transferência, recuperação, consolidação do painel e sincronização entre branches. PR em rascunho, sem merge (merge publica o site). [Registro](ia-tarefas/painel-ia-ativas.md).
+- Claude Code, branch `claude/painel-ia-ativas`, base `main` `90e7f5e`. Só documentação: painel `IA_ATIVAS.md`, ordem de leitura, gatilhos de checkpoint, transferência, recuperação, consolidação do painel e sincronização entre branches. Também unifica os estados (`em_andamento`, `aguardando_aceite`, `bloqueada`, `preservada`, `concluida`; WIP não é estado), com correspondência para as entradas antigas deste índice. PR [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) em rascunho, `aguardando_aceite`, sem merge (merge publica o site). [Registro](ia-tarefas/painel-ia-ativas.md).

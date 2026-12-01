@@ -6,7 +6,7 @@ Este protocolo permite que Codex, Claude Code e outros assistentes retomem traba
 
 1. Regras permanentes: `AGENTS.md` (e `CLAUDE.md` para Claude Code) e este protocolo.
 2. [`IA_ATIVAS.md`](IA_ATIVAS.md): quem trabalha em quê, recursos reservados e autorizações pendentes. Leia a versão do PR de consolidação aberto, quando existir (seção [Consolidação do painel](#consolidação-do-painel)); senão, a da `main`. O painel não autoriza nenhuma ação.
-3. Git local e remoto, branches e PRs (passo 2 da seção seguinte), branches novas fora do painel ([Descoberta](#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)) e, se a tarefa puder tocar o banco hospedado ou outro serviço, os workflows recentes ([Operações hospedadas](#antes-de-qualquer-ação-hospedada)). O GitHub prevalece sobre o painel.
+3. Git local e remoto, branches e PRs (passo 2 da seção seguinte), branches novas fora do painel ([Descoberta](#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)) e, se a tarefa puder tocar o banco hospedado ou outro serviço, as execuções ativas ([Operações hospedadas](#antes-de-qualquer-ação-hospedada)). O GitHub prevalece sobre o painel.
 4. O registro da tarefa selecionada, na branch dela, a partir do bloco "Estado atual" e do último checkpoint publicado; depois o diff desde esse checkpoint (`git diff <commit do checkpoint>..origin/<branch>`; o commit vem do Git, ver [Identidade dos checkpoints](#identidade-dos-checkpoints)).
 5. Os demais documentos só quando relevantes ou exigidos pela tarefa: decisões (`DECISOES.md`) e regras de teste (`TESTES_QUALIDADE.md`) que a mudança toca, o prompt da fase e as entradas de `IA_ESTADO.md` ligadas à tarefa. Não carregue o histórico inteiro em toda sessão; isso não dispensa ler as decisões, regras e testes pertinentes, nem a leitura exigida por `AGENTS.md` antes de implementar.
 
@@ -20,21 +20,37 @@ Este protocolo permite que Codex, Claude Code e outros assistentes retomem traba
 
 ## Antes de qualquer ação hospedada
 
-Vale em toda sessão que possa disparar, aprovar ou repetir operação no banco hospedado, no Cloudflare ou em outro serviço, **inclusive numa retomada normal**:
+Vale em toda sessão que possa disparar, aprovar ou repetir operação no banco hospedado, no Cloudflare ou em outro serviço, **inclusive numa retomada normal**. A lista das últimas execuções não basta: uma operação antiga pode continuar na fila ou esperando aprovação.
 
-1. Listar as execuções recentes e as que estão em andamento, na fila ou aguardando aprovação: `gh api "repos/<dono>/<repo>/actions/runs?per_page=20" --jq '.workflow_runs[]|"\(.id) \(.name) \(.head_branch) \(.status)/\(.conclusion) \(.created_at)"'` e, para uma execução, `.../actions/runs/<id>/jobs`.
-2. Conferir as tags de liberação (`git ls-remote origin 'refs/tags/migracoes-*'`) e o registro da operação (para migrações, `MIGRACOES_CONTROLADAS_REGISTRO.md`).
-3. Havendo execução em andamento, aguardando aprovação ou com desfecho desconhecido, não disparar outra nem aprovar sem registrar o desfecho da anterior. Migração já aplicada não se reaplica.
-4. Nem o painel, nem um checkpoint, nem um registro de outra IA autorizam aplicar, reaplicar, mesclar ou publicar: isso exige autorização específica de luis, conforme `AGENTS.md` e a D-081.
+1. Consultar explicitamente cada estado ativo, no repositório e no workflow da operação: `queued`, `in_progress`, `waiting`, `requested`, `pending` e `action_required`. Exemplo: `gh api "repos/<dono>/<repo>/actions/runs?status=<estado>&per_page=100&page=<n>" --jq '"\(.total_count) \(.workflow_runs|length)"'` (e `.../actions/workflows/<arquivo>.yml/runs?status=<estado>`), paginando com `page=` enquanto vierem 100 itens. Se `total_count` e a lista discordarem, repetir a consulta; persistindo, tratar como desfecho desconhecido.
+2. Para cada execução relevante, ler os jobs (`.../actions/runs/<id>/jobs`) e o registro da operação (para migrações, `MIGRACOES_CONTROLADAS_REGISTRO.md`); conferir as tags de liberação (`git ls-remote origin 'refs/tags/migracoes-*'`).
+3. Quando o GitHub não comprovar o desfecho de uma operação externa (publicação no Cloudflare, alteração feita fora de workflow, execução cancelada no meio), consultar o serviço correspondente, se houver acesso autorizado, ou registrar **desfecho desconhecido**.
+4. **Nunca repetir uma operação crítica com resultado incerto** (aplicar migração, restaurar, publicar): registrar e pedir orientação a luis. Havendo execução ativa ou aguardando aprovação, não disparar outra nem aprovar sem registrar o desfecho da anterior. Migração já aplicada não se reaplica.
+5. Nem o painel, nem um checkpoint, nem um registro de outra IA autorizam aplicar, reaplicar, mesclar ou publicar: isso exige autorização específica de luis, conforme `AGENTS.md` e a D-081.
 
 ## Descoberta de tarefas sem PR ou fora do painel
 
-Leitura direcionada, sem abrir todas as branches:
+Leitura direcionada, a partir de referências reais do remoto, sem abrir todas as branches. Datas só ordenam a leitura; nunca excluem uma branch antiga ainda não integrada.
 
-1. `git fetch origin` e listar só as branches com commit posterior à última consolidação do painel, em UTC: `TZ=UTC git for-each-ref --sort=-committerdate refs/remotes/origin --format='%(committerdate:iso-strict-local) %(refname:short)'`, parando na data do cabeçalho do painel. Descarte as já contidas na `main` (`git merge-base --is-ancestor origin/<branch> origin/main`; em clone raso, `gh api repos/<dono>/<repo>/compare/main...<branch> --jq .status` igual a `behind` ou `identical`).
-2. Para cada branch nova ou fora do painel, achar o registro sem checkout: `git diff --name-only origin/main...origin/<branch> -- docs/ia-tarefas/` (sem histórico local, `gh api repos/<dono>/<repo>/compare/main...<branch> --jq '.files[].filename'`).
-3. Ler só o bloco "Estado atual" desse registro (`git show origin/<branch>:docs/ia-tarefas/<id>.md`) e, se a área puder coincidir com a sua, os arquivos alterados na branch.
-4. Ausência no painel ou falta de PR aberto **não** significa recursos livres. Se não for possível verificar exclusividade, não iniciar trabalho concorrente naquela área; registrar e perguntar.
+1. **Inventário pelo remoto, não pelo clone:** `git ls-remote --heads origin` lista todas as branches e seus HEADs, mesmo em clone raso ou que acompanha uma só branch (onde `git branch -r` e `for-each-ref` mostram só o que foi buscado). Some os PRs abertos: `gh api "repos/<dono>/<repo>/pulls?state=open&per_page=100" --jq '.[]|"\(.number) \(.head.ref) \(.head.sha[0:7])"'`.
+2. **Separar o que já está na `main`:** `gh api repos/<dono>/<repo>/compare/main...<branch> --jq '"\(.status) \(.ahead_by)"'` (`behind` ou `identical` = integrada; `ahead`/`diverged` = tem trabalho fora da `main`). Com histórico local suficiente, `git merge-base --is-ancestor origin/<branch> origin/main` faz o mesmo; em clone raso, um "não é ancestral" pode ser só falta de histórico.
+3. **Comparar com a consolidação anterior:** branch nova, ou cujo HEAD mudou desde o painel, ou que não aparece no painel nem em PR aberto, entra na fila de leitura. Para priorizar, ordene por data (`TZ=UTC git for-each-ref --sort=-committerdate refs/remotes/origin --format='%(committerdate:iso-strict-local) %(refname:short)'`, depois de buscar as branches com refspec explícito), sem descartar as antigas.
+4. **Achar e ler só o registro:** `gh api repos/<dono>/<repo>/compare/main...<branch> --jq '.files[].filename'` filtrando `docs/ia-tarefas/` (ou `git diff --name-only origin/main...origin/<branch> -- docs/ia-tarefas/` com histórico); depois só o bloco "Estado atual" (`git show origin/<branch>:docs/ia-tarefas/<id>.md`) e, se a área puder coincidir com a sua, a lista de arquivos alterados. Branch sem registro: anotar como "sem registro" e considerar os arquivos alterados como possivelmente reservados.
+5. Ausência no painel ou falta de PR aberto **não** significa recursos livres. Se não for possível verificar exclusividade, não iniciar trabalho concorrente naquela área; registrar e perguntar.
+
+## Estados das tarefas
+
+Os mesmos cinco estados valem no registro (`MODELO.md`), no painel e nas entradas novas de `IA_ESTADO.md`:
+
+| Estado | Significado | Equivalentes antigos em `IA_ESTADO.md` |
+| --- | --- | --- |
+| `em_andamento` | desenvolvimento ativo | "em andamento", "ativo" |
+| `aguardando_aceite` | aguardando revisão, aceite ou autorização (merge, aplicação, publicação) | "aguardando aceite", "aguarda aval", "em rascunho, sem merge" |
+| `bloqueada` | impedida por dependência ou falta de acesso; registrar qual | "bloqueado", "aguarda migração" |
+| `preservada` | congelada de propósito em rascunho, sem trabalho previsto; não fechar sem pedido de luis | "congelado", "preservado" |
+| `concluida` | critérios de aceite, gates e aceite humano cumpridos; integrada quando aplicável | "concluída", "mesclado", "integrada" |
+
+**WIP** não é estado: marca commit ou checkpoint de trabalho incompleto (testes faltando ou falhando) e pode acompanhar `em_andamento` ou `bloqueada`; nunca acompanha `concluida`. As entradas antigas de `IA_ESTADO.md` não são reescritas; a coluna acima serve para lê-las.
 
 ## Checkpoints durante a tarefa
 
@@ -77,7 +93,7 @@ Um documento não precisa conter o hash do próprio commit que o grava; esse has
 
 1. Leia o último checkpoint e compare-o com `git status`, commits, branch remota e PR. Verifique se o responsável anterior ainda está trabalhando quando possível. Se houver diferenças, registre-as e investigue; não anuncie trabalho como concluído apenas porque o registro diz isso.
 2. Retome do próximo passo demonstrado. Se houver testes falhando, bloqueados ou migração parcialmente aplicada, resolva ou registre o bloqueio antes de avançar. Execute novamente os testes exigidos pela mudança e indique resultados reais e lacunas. Não transforme teste não executado em sucesso.
-3. Ao terminar, interromper ou transferir, marque a tarefa como `em_andamento`, `aguardando_aceite`, `concluida` ou `bloqueada`; registre o motivo, testes, commits/PR, riscos e próximo passo. Atualize `IA_ESTADO.md` de forma concisa. `concluida` exige os critérios de aceite e gates do projeto; parada ao fim de fase exige aceite humano conforme `AGENTS.md`.
+3. Ao terminar, interromper ou transferir, marque a tarefa com um dos [estados](#estados-das-tarefas) (`em_andamento`, `aguardando_aceite`, `bloqueada`, `preservada` ou `concluida`); registre o motivo, testes, commits/PR, riscos e próximo passo. Atualize `IA_ESTADO.md` de forma concisa. `concluida` exige os critérios de aceite e gates do projeto; parada ao fim de fase exige aceite humano conforme `AGENTS.md`.
 4. Sincronize o registro com o GitHub conforme autorizado e confira o estado após o push. Informe ao usuário o que ficou local, remoto, em rascunho ou pendente de aceite. Não faça merge, deploy ou publicação apenas porque um checkpoint existe.
 
 ## Transferência de tarefa entre IAs
@@ -124,6 +140,7 @@ Interrupções abruptas (limite de créditos, perda de conexão, encerramento in
 - **PR de consolidação:** existe no máximo um aberto, identificado por título iniciado por "Painel IA_ATIVAS" e branch `<ia>/painel-ia-ativas[-<data>]`; o cabeçalho do painel nomeia o consolidador e o PR. Para localizar: `gh api "repos/<dono>/<repo>/pulls?state=open&per_page=100" --jq '.[]|select(.title|startswith("Painel IA_ATIVAS"))|"\(.number) \(.head.ref)"'`. Mais de um aberto é divergência: avise luis, não escolha sozinho.
 - **Atualizar sem merge:** o consolidador publica cada atualização como commit na branch do PR de consolidação; quem lê usa `git show origin/<branch>:docs/IA_ATIVAS.md`. Merge na `main` (que publica o site) só ocasionalmente e com autorização de luis; depois dele, o consolidador abre o próximo PR de consolidação.
 - **Ao consolidar:** reler o GitHub (PRs, HEADs, checks, workflows, branches novas) e os blocos "Estado atual"; atualizar cada entrada sem apagar entradas de outras IAs; tarefa encerrada sai só depois de confirmada no GitHub (merge ou fechamento) e permanece no histórico de `IA_ESTADO.md`.
+- **Consolidador indisponível:** não impede trabalho independente; cada IA continua publicando checkpoints na própria branch; o painel desatualizado não substitui o GitHub, e quem precisa de informação publicada a recupera direto das branches, PRs e execuções (seções de descoberta e sincronização), sem esperar a consolidação. A transferência da consolidação continua dependendo de autorização humana.
 - **Transferir a consolidação:** só com autorização de luis. O consolidador atual registra um checkpoint de transferência no próprio registro e atualiza o cabeçalho do painel; o novo consolidador continua no mesmo PR (se puder publicar na branch) ou abre o seguinte depois que o anterior for fechado ou mesclado.
 
 ## Sincronização entre branches

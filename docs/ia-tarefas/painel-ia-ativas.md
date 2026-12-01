@@ -4,15 +4,15 @@
 
 - **ID:** painel-ia-ativas
 - **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação"); consolidador proposto do painel
-- **Status:** aguardando_aceite (segunda revisão independente, após P1 a P6)
+- **Status:** aguardando_aceite (terceira revisão independente, após a segunda rodada P1 a P6)
 - **Branch / worktree / PR:** `claude/painel-ia-ativas`; worktree de nuvem `/home/user/wt-ia-ativas` (efêmero); [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho
 - **Commit base:** `main` `90e7f5e`
 - **Último commit de código testado:** não se aplica (só documentação; verificações documentais nos checkpoints)
 - **Alterações locais não publicadas:** nenhuma após o push deste checkpoint
-- **Atualizado em:** 01/12/2026 14:45 UTC
+- **Atualizado em:** 01/12/2026 17:20 UTC
 - **Reservados:** `docs/IA_ATIVAS.md`, este registro, `docs/COORDENACAO_IA.md`, `docs/ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md`, a própria entrada em `docs/IA_ESTADO.md`
 - **Dependências:** nenhuma; não altera PRs ativos
-- **Último marco:** ajustes P1 a P6 da revisão de luis
+- **Último marco:** ajustes da segunda revisão de luis (commit auditado `082155e`)
 - **Próxima ação:** nova revisão independente
 - **Bloqueios / autorizações pendentes:** confirmação do consolidador; merge (publica o site) só com autorização de luis
 
@@ -67,3 +67,17 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 
 - Verificador de links locais e âncoras (script no scratchpad da sessão, não versionado) em 7 arquivos: 66 links, 0 problemas. Pela API: 7 PRs citados com estado e HEAD iguais ao painel; 4 execuções citadas `completed/success`; 7 links para registros em outras branches existem. `git diff --check`: sem erro. Contra a `main`, só `AGENTS.md`, `CLAUDE.md` e `docs/` mudam; as 7 linhas removidas são reescritas com o mesmo conteúdo, e nenhum histórico de `IA_ESTADO.md` ou de outro registro foi apagado.
 - Checks: todos os commits do #115 usam `[skip ci]`; nenhuma execução de `Qualidade` nem prévia do Pages rodou, e nada disso conta como aprovado. `format:check` não cobre `docs/`.
+
+### 01/12/2026 17:06 UTC — Claude Code: segunda revisão independente recebida (commit auditado `082155e`)
+
+- luis: estrutura aprovada com ajustes P1 (sequência da D-080 sem dependência circular), P2 (descoberta por referências reais), P3 (estados ativos explícitos e desfecho desconhecido), P4 (estados unificados, `preservada`, WIP separado), P5 (consolidador indisponível) e P6 (reconciliação final). Mesmas restrições: sem merge, deploy, migração, código, workflows ou outros PRs.
+
+### 01/12/2026 17:20 UTC — Claude Code: ajustes da segunda revisão
+
+- **P1:** painel com a sequência restante do #105: autorização de merge → merge → publicação no Cloudflare → homologação funcional → registro definitivo; a homologação deixa de ser condição do merge.
+- **P2:** descoberta reescrita: inventário por `git ls-remote --heads origin` e PRs abertos, separação pelo `compare` com a `main`, datas só para priorizar. Executada agora: 122 branches remotas, 16 fora da `main`; 8 delas não estavam no painel nem em PR aberto (3 com PR fechado sem merge) e entraram numa tabela "sem estado verificado".
+- **P3:** consulta por estado (`queued`, `in_progress`, `waiting`, `requested`, `pending`, `action_required`) no repositório e no workflow de migrações, com paginação; desfecho desconhecido quando o GitHub não comprova; nunca repetir operação crítica incerta. Executada às 17:07 UTC: todas 0. A primeira leitura de `in_progress` devolveu `total_count` 2 com lista vazia; as repetições deram 0/0, e a regra de repetir e tratar discordância como desconhecido foi escrita a partir disso.
+- **P4:** seção "Estados das tarefas" com os cinco estados, `preservada` incluída e a correspondência com os textos antigos de `IA_ESTADO.md`; WIP separado. `MODELO.md` e a entrada própria em `IA_ESTADO.md` atualizados; entradas antigas não reescritas.
+- **P5:** consolidador indisponível não impede trabalho; checkpoints seguem nas branches; o painel velho não substitui o GitHub; transferência só com autorização.
+- **P6:** painel reconciliado às 17:10 UTC (66 linhas): #105 aberto e não mesclado (`58d4513`), #111 `bdef11b`, #112 `b9e8750`, #114 `20b0502`, #115 `082155e` antes deste commit; nenhum mudou desde a consolidação anterior.
+- **Verificação documental neste commit:** 68 links locais e âncoras em 7 arquivos, 0 problemas; pela API, 7 PRs, 4 execuções, 7 registros nas branches de tarefa e 6 registros nas branches antigas existem e batem com o painel; PRs #35, #68 e #70 fechados sem merge; `git diff --check` sem erro; contra a `main`, só `AGENTS.md`, `CLAUDE.md` e `docs/`, com 7 linhas removidas, todas reescritas. Checks do #115 pulados por `[skip ci]`: não executados e não aprovados.

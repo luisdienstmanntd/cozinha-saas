@@ -2,7 +2,7 @@
 
 - **ID:** <id-descritivo>
 - **Responsável / sessão:** <assistente e identificação não sensível>
-- **Estado:** em_andamento | aguardando_aceite | concluida | bloqueada
+- **Estado:** em_andamento | aguardando_aceite | bloqueada | preservada | concluida
 - **Objetivo e aceite:** <comportamento e critérios verificáveis>
 - **Branch / worktree / base:** <referências e commit conhecido; evitar dados sensíveis>
 - **Arquivos e recursos em uso:** <caminhos, tabelas, serviços, ou "a definir">
@@ -13,7 +13,7 @@
 
 <!-- Bloco curto que a própria IA mantém atualizado a cada checkpoint; é a fonte da entrada em IA_ATIVAS.md. -->
 
-- **Status:** em_andamento | aguardando_aceite | concluida | bloqueada (WIP quando incompleto)
+- **Status:** em_andamento | aguardando_aceite | bloqueada | preservada | concluida (ver "Estados das tarefas" em `COORDENACAO_IA.md`); acrescente **WIP** se o trabalho estiver incompleto, que não é estado
 - **Branch / worktree / PR:** <referências>
 - **Commit base:** <hash>
 - **Último commit de código testado:** <hash em que os testes rodaram; "nenhum" se ainda não houve teste>
