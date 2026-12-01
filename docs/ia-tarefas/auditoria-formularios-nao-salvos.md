@@ -7,3 +7,9 @@
 - **Arquivos previstos:** este registro, entrada específica de `IA_ESTADO.md` e documento de auditoria próprio.
 - **Checkpoint inicial:** PRs #75 e #76 já integraram proteção de rascunhos e #77 corrigiu falso positivo; investigar a implementação antes de propor nova infraestrutura. PR #105 toca `BatchPanel`, `CatalogPanel` e `ProductionPanel`; #111 toca `CatalogPanel`; #110 e #112 compartilham documentos de coordenação. Não considerar arquivo compartilhado reservado por este registro.
 - **Próximo passo:** inspecionar código, testes e PRs existentes; documentar comportamento observado versus hipótese, sem executar banco ou CI funcional.
+
+## Checkpoint de auditoria — 01/12/2026
+
+- A main já contém `useUnitDrafts` (#75), com correção de falso aviso #77; a descrição em `BACKLOG.md` é anterior e não representa todos os caminhos atuais. Não criar rastreador paralelo.
+- Base inspecionada `04b6cef`: áreas de recebimento/produção/locais permanecem montadas; Equipe e Conta são montadas condicionalmente, e `MoveContainer` fecha sem marcador de descarte. Revogação e logout não devem ser interceptados. Descobertas são de leitura estática, não execução.
+- PR #105 toca catálogo/recebimento/produção, #111 catálogo/fornecedores, #110 e #112 documentação compartilhada. Próximo: matriz de formulários e navegação, alternativas isoladas, testes e limites.
