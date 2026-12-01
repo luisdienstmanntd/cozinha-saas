@@ -115,16 +115,28 @@ export async function readCatalog(queryFn, schemas) {
   return catalog;
 }
 
-// Textos das restrições CHECK da origem (JSON: esquema, tabela, nome, definição). Ficam SÓ no estado local do
-// executor (nunca vão ao artefato nem ao log): servem para provar, no banco descartável, que uma diferença de
-// impressão é só reescrita do PostgreSQL (ver `normalizeChecks` em ensaio.mjs).
+// Dependências de um objeto de catálogo (funções, operadores, tipos e colunas que a expressão usa), descritas
+// como o PostgreSQL as imprime e resumidas em md5. Duas expressões só são a mesma se resolveram os mesmos
+// objetos. Depende do search_path da sessão: origem e prova usam o MESMO (ver `search_path` no estado).
+export const DEPS_MD5 = (oid) =>
+  `(select md5(coalesce(string_agg(pg_describe_object(d.refclassid, d.refobjid, d.refobjsubid), '|' order by pg_describe_object(d.refclassid, d.refobjid, d.refobjsubid)), ''))
+      from pg_depend d where d.classid = 'pg_constraint'::regclass and d.objid = ${oid})`;
+
+// Evidência para provar que uma CHECK foi só reescrita pelo PostgreSQL (ver `resolveRewrittenChecks` em
+// ensaio.mjs). Por restrição: chave do catálogo (`k`), esquema/tabela/nome (`s`,`t`,`n`), texto (`d`), md5 do texto
+// (`h`, o mesmo valor que o catálogo registra) e md5 das dependências (`r`). Lida na MESMA sessão/snapshot do
+// catálogo. Só existe no estado local do executor do ENSAIO: nunca vai ao artefato, ao log ou à aplicação.
 export function checkTextQuery(schemas) {
   const s = list(schemas);
   return `select c.conrelid::regclass::text || '.' || c.conname,
-                 json_build_object('s', n.nspname, 't', rel.relname, 'n', c.conname, 'd', pg_get_constraintdef(c.oid))::text
+                 json_build_object('k', c.conrelid::regclass::text || '.' || c.conname, 's', n.nspname, 't', rel.relname,
+                                   'n', c.conname, 'd', pg_get_constraintdef(c.oid), 'h', md5(pg_get_constraintdef(c.oid)),
+                                   'r', ${DEPS_MD5('c.oid')})::text
             from pg_constraint c join pg_namespace n on n.oid = c.connamespace join pg_class rel on rel.oid = c.conrelid
            where c.contype = 'c' and c.conrelid <> 0 and n.nspname in (${s}) order by 1`;
 }
+
+export const SEARCH_PATH_SQL = "select current_setting('search_path')";
 
 // Diferenças estruturadas por categoria: ausentes, a mais e alteradas (chaves = nomes de objetos).
 export function diffCatalogs(source, restored) {

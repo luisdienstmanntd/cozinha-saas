@@ -57,3 +57,9 @@
 - **Testes:** `tests/hosted-db/restricoes-equivalencia.test.mjs` (3 testes: equivalência, 6 divergências reais, esquema real das migrações); `tests/ci/hosted-db-lib.test.mjs` 56.
 - **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102, #105 e #111 intocados.
 - **Próximo passo:** revisão independente; depois do merge, nova tag (`-4`) para repetir o ensaio.
+
+### 01/12/2026 — Claude Code (revisão independente P1 a P3 do PR #113)
+
+- **Planejado / feito:** P1 prova de equivalência amarrada à evidência (md5 do texto = catálogo de origem, chave/esquema/tabela/nome coerentes, mesmo `search_path`, mesmas dependências via `pg_depend`, transação com rollback). P2 textos das CHECKs em arquivo próprio 0600, só no ensaio, apagado ao fim e na limpeza do job (única mudança no workflow). P3 extensão indisponível × erro de criação; referência direta bloqueia; sem afirmar recuperação funcional.
+- **Testes:** `restricoes-equivalencia.test.mjs` com 6 testes (inclui estados coerentes de mudança semântica e 17 provas inválidas); mutação confirmou que o teste de dependências falha sem o gate.
+- **Estado do ambiente:** nada no hospedado, sem tag, merge, segredo ou migração; #98, #102, #105 e #111 intocados.

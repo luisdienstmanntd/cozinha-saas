@@ -1341,6 +1341,26 @@ test('catálogo: consulta de textos CHECK só lê restrições CHECK e valida os
   assert.match(sql, /contype = 'c'/);
   assert.match(sql, /pg_get_constraintdef/);
   assert.throws(() => checkTextQuery(["public'; drop table x; --"]));
+  // evidência amarrada ao objeto: chave, esquema, tabela, nome, md5 do texto e das dependências
+  for (const field of ["'k'", "'s'", "'t'", "'n'", "'d'", "'h'", "'r'"])
+    assert.ok(sql.includes(field), field);
+  assert.match(sql, /pg_describe_object/);
+});
+
+test('evidência dos textos das CHECKs: só no ensaio, limpa no fim e fora do artefato', () => {
+  assert.match(ensaioJob, /estado-textos-check\.json/, 'limpeza sempre');
+  const upload = ensaioJob.slice(ensaioJob.indexOf('upload-artifact'));
+  assert.ok(!/estado-/.test(upload.slice(0, 600)), 'não é enviada');
+  const flowSource = readFileSync(
+    new URL('../../scripts/hosted-db/flow.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    flowSource,
+    /ensaio\s*\n?\s*\?\s*\{[\s\S]{0,200}search_path/,
+    'só coleta no ensaio',
+  );
+  assert.match(flowSource, /mode: 0o600/);
 });
 
 test('papéis no dump: lê GRANT, REVOKE, OWNER e DEFAULT PRIVILEGES', () => {

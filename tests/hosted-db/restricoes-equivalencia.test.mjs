@@ -4,7 +4,16 @@
 // (a AND b AND c). Mesma lógica, texto impresso diferente. A correção PROVA a equivalência reanalisando o texto
 // de origem no banco descartável; mudança real continua bloqueando. Dados exclusivamente fictícios.
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import {
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -13,6 +22,7 @@ import {
   ensaioConferir,
   ensaioRestaurar,
 } from '../../scripts/hosted-db/ensaio.mjs';
+import { backupPhase } from '../../scripts/hosted-db/flow.mjs';
 import * as realTools from '../../scripts/hosted-db/tools.mjs';
 import {
   ADMIN,
@@ -74,68 +84,252 @@ test('equivalência: CHECK com BETWEEN e AND/OR aninhados é reescrito pelo rest
   assert.deepEqual(await readdir(ctx.tempRoot), [], 'nada sobra');
 });
 
-test('divergência real continua bloqueando: número, literal, validação, tipo e ausência do texto de origem', async () => {
+const EVIDENCE = 'estado-textos-check.json';
+const md5 = (text) => createHash('md5').update(text, 'utf8').digest('hex');
+
+test('divergência real e prova inválida continuam bloqueando (estados coerentes e incoerentes)', async () => {
   const env = await scratch({ files: SQL, afterSql: FIXTURE });
   const ctx = await conferido(env);
-  const file = join(ctx.backupDir, 'estado-catalogo.json');
-  const original = await readFile(file, 'utf8');
-  const key = Object.keys(JSON.parse(original).catalogo.restricoes).find((k) =>
-    k.endsWith('pessoa_ficticia_nome_check'),
-  );
-  assert.ok(key);
-  const expectDiff = async (change, label) => {
-    const state = JSON.parse(original);
-    change(state);
-    await writeFile(file, JSON.stringify(state));
+  const catalogFile = join(ctx.backupDir, 'estado-catalogo.json');
+  const evidenceFile = join(ctx.backupDir, EVIDENCE);
+  const catalog0 = await readFile(catalogFile, 'utf8');
+  const evidence0 = await readFile(evidenceFile, 'utf8');
+  const keys = Object.keys(JSON.parse(catalog0).catalogo.restricoes);
+  const key = keys.find((k) => k.endsWith('pessoa_ficticia_nome_check'));
+  const other = keys.find((k) => k.endsWith('pessoa_ficticia_nota_check'));
+  assert.ok(key && other);
+  const entryOf = (evidence, k) => JSON.parse(evidence.checks[k]);
+  const put = (evidence, k, entry) => {
+    evidence.checks[k] = JSON.stringify(entry);
+  };
+  // `mutate(catalog, evidence)` recebe o estado verdadeiro e o deixa como a hipótese testada.
+  const attempt = async (label, mutate, count = 1) => {
+    const catalog = JSON.parse(catalog0);
+    const evidence = JSON.parse(evidence0);
+    mutate(catalog, evidence);
+    await writeFile(catalogFile, JSON.stringify(catalog));
+    await writeFile(evidenceFile, JSON.stringify(evidence));
     await expectBlocked(
       ensaioRestaurar(ctx),
       new RegExp(
-        `restricoes: 1 objeto\\(s\\) com definição ou privilégio diferente: ${key.replace(/[.]/g, '\\.')}`,
+        `restricoes: ${count} objeto\\(s\\) com definição ou privilégio diferente: .*pessoa_ficticia_nome_check`,
       ),
       label,
     );
+    assert.ok(!existsSync(evidenceFile), `${label}: evidência removida`);
   };
-  const edit = (state, fn) => {
-    const entry = JSON.parse(state.textos_check[key]);
-    entry.d = fn(entry.d);
-    state.textos_check[key] = JSON.stringify(entry);
+  // Estado COERENTE de uma mudança semântica: texto, md5 do texto e catálogo de origem combinam entre si;
+  // só a prova no PostgreSQL pode (e deve) recusar.
+  const coherent = (change) => (catalog, evidence) => {
+    const entry = entryOf(evidence, key);
+    entry.d = change(entry.d);
+    entry.h = md5(entry.d);
+    put(evidence, key, entry);
+    catalog.catalogo.restricoes[key] = `c,true,${entry.h}`;
   };
-  // 1. a origem tinha OUTRO limite (40 -> 41): lógica diferente, o resumo também difere
-  await expectDiff((s) => {
-    edit(s, (d) => d.replace('<= 40', '<= 41'));
-    s.catalogo.restricoes[key] = 'c,true,' + '0'.repeat(32);
-  }, 'número');
-  // 2. a origem tinha OUTRO literal (sem U+FEFF no fim da lista de caracteres)
-  await expectDiff((s) => {
-    edit(s, (d) => d.replace('﻿', ''));
-    s.catalogo.restricoes[key] = 'c,true,' + '1'.repeat(32);
-  }, 'literal');
-  // 3. a origem tinha OUTRA coluna
-  await expectDiff((s) => {
-    edit(s, (d) => d.replaceAll('nome', 'nota'));
-    s.catalogo.restricoes[key] = 'c,true,' + '2'.repeat(32);
-  }, 'coluna');
-  // 4. a origem estava NÃO validada e a restaurada está validada
-  await expectDiff((s) => {
-    s.catalogo.restricoes[key] = s.catalogo.restricoes[key].replace(
+  await attempt(
+    'número',
+    coherent((d) => d.replace('<= 40', '<= 41')),
+  );
+  await attempt(
+    'literal',
+    coherent((d) => d.replace('﻿', '')),
+  );
+  await attempt(
+    'coluna',
+    coherent((d) => d.replaceAll('nome', 'nota')),
+  );
+  await attempt(
+    'operador',
+    coherent((d) => d.replace('>= 1', '> 1')),
+  );
+  // Evidência incoerente (a prova nem chega ao PostgreSQL):
+  await attempt('texto trocado sem o md5', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.d = entry.d.replace('<= 40', '<= 41');
+    put(e, key, entry);
+  });
+  await attempt('md5 do texto diferente do catálogo de origem', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.d = entry.d.replace('<= 40', '<= 41');
+    entry.h = md5(entry.d);
+    put(e, key, entry);
+  });
+  await attempt('texto de OUTRA restrição na mesma chave', (c, e) => {
+    e.checks[key] = e.checks[other];
+  });
+  await attempt('chave da evidência diferente', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.k = other;
+    put(e, key, entry);
+  });
+  await attempt('nome da restrição de outro objeto', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.n = 'pessoa_ficticia_nota_check';
+    put(e, key, entry);
+  });
+  await attempt('nome inexistente', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.n = 'nao_existe';
+    put(e, key, entry);
+  });
+  await attempt('tabela de outro esquema/objeto', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.t = 'outra_tabela';
+    put(e, key, entry);
+  });
+  await attempt('dependências (funções/operadores) diferentes', (c, e) => {
+    const entry = entryOf(e, key);
+    entry.r = md5('outra funcao');
+    put(e, key, entry);
+  });
+  await attempt('dependências ausentes', (c, e) => {
+    const entry = entryOf(e, key);
+    delete entry.r;
+    put(e, key, entry);
+  });
+  await attempt(
+    'search_path ausente',
+    (c, e) => {
+      delete e.search_path;
+    },
+    2,
+  );
+  await attempt(
+    'search_path com conteúdo inválido',
+    (c, e) => {
+      e.search_path = "public'; drop table x; --";
+    },
+    2,
+  );
+  await attempt(
+    'search_path diferente (a chave resolvida mudaria)',
+    (c, e) => {
+      e.search_path = 'pg_temp, pg_catalog';
+    },
+    2,
+  );
+  await attempt('sem texto de origem', (c, e) => {
+    delete e.checks[key];
+  });
+  await attempt('validação diferente', (c) => {
+    c.catalogo.restricoes[key] = c.catalogo.restricoes[key].replace(
       'c,true',
       'c,false',
     );
-  }, 'validação');
-  // 5. sem o texto de origem não há prova: continua bloqueando (falha fechada)
-  await expectDiff((s) => {
-    delete s.textos_check[key];
-    s.catalogo.restricoes[key] = 'c,true,' + '3'.repeat(32);
-  }, 'sem texto');
-  // 6. não é CHECK (chave estrangeira ou outra): nunca passa por esta prova
-  await expectDiff((s) => {
-    s.catalogo.restricoes[key] = 'f,true,' + '4'.repeat(32);
-  }, 'tipo');
-  // estado verdadeiro volta a passar
-  await writeFile(file, original);
+  });
+  await attempt('não é CHECK', (c) => {
+    c.catalogo.restricoes[key] = c.catalogo.restricoes[key].replace(
+      /^c,/,
+      'f,',
+    );
+  });
+  // O estado verdadeiro volta a passar.
+  await writeFile(catalogFile, catalog0);
+  await writeFile(evidenceFile, evidence0);
   await ensaioRestaurar(ctx);
   assert.match(ctx.report.lines.join('\n'), /Catálogo equivalente/);
+  assert.ok(!existsSync(evidenceFile), 'evidência removida no sucesso');
   assert.deepEqual(await readdir(ctx.tempRoot), []);
+});
+
+test('sem o arquivo de evidência a diferença continua bloqueando', async () => {
+  const env = await scratch({ files: SQL, afterSql: FIXTURE });
+  const ctx = await conferido(env);
+  await rm(join(ctx.backupDir, EVIDENCE));
+  await expectBlocked(
+    ensaioRestaurar(ctx),
+    /restricoes: \d+ objeto\(s\) com definição ou privilégio diferente/,
+  );
+});
+
+test('proteção da evidência local: modo 0600, fora do artefato e do manifesto, ausente na aplicação, sem texto nos logs', async () => {
+  const env = await scratch({ files: SQL, afterSql: FIXTURE });
+  const ctx = await ensaioContext(env);
+  await ensaioBackup(ctx);
+  const file = join(ctx.backupDir, EVIDENCE);
+  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  const names = await readdir(ctx.backupDir);
+  const upload = names.filter(
+    (n) => n.endsWith('.gpg') || n === 'manifesto.json',
+  );
+  assert.ok(!upload.some((n) => n.startsWith('estado-')));
+  const manifest = await readFile(
+    join(ctx.backupDir, 'manifesto.json'),
+    'utf8',
+  );
+  for (const secret of ['btrim', 'length(', 'U&', 'Fulano', EVIDENCE])
+    assert.ok(!manifest.includes(secret), `manifesto: ${secret}`);
+  assert.ok(!ctx.report.lines.join('\n').includes('btrim'), 'relatório');
+  // o catálogo (que também segue só no executor) não guarda definições completas
+  assert.ok(
+    !(
+      await readFile(join(ctx.backupDir, 'estado-catalogo.json'), 'utf8')
+    ).includes('btrim'),
+  );
+  // falha no meio do caminho: a evidência não sobra (a limpeza do restaurar roda sempre)
+  ctx.artifactId = '424242';
+  ctx.deps.github.downloadArtifact = () => uploadSet(ctx.backupDir);
+  await ensaioConferir(ctx);
+  await writeFile(join(ctx.backupDir, 'estado-catalogo.json'), '{}');
+  await expectBlocked(ensaioRestaurar(ctx), /./);
+  assert.ok(!existsSync(file), 'removida também na falha');
+  // a aplicação não coleta os textos
+  const appEnv = await scratch({ files: SQL, afterSql: FIXTURE });
+  const appCtx = await context(appEnv);
+  await backupPhase(appCtx);
+  assert.ok(
+    !existsSync(join(appCtx.backupDir, EVIDENCE)),
+    'aplicação sem textos',
+  );
+});
+
+test('extensões: indisponível é informativo e sem afirmar recuperação; referência direta ou falha de criação bloqueiam', async () => {
+  // extensão indisponível na imagem de teste, sem referência no backup
+  const env = await scratch({ files: SQL, afterSql: FIXTURE });
+  let ctx = await conferido(env);
+  const file = join(ctx.backupDir, 'estado-catalogo.json');
+  const state = JSON.parse(await readFile(file, 'utf8'));
+  state.extensoes = [
+    ...state.extensoes,
+    { name: 'extensao_inexistente_xyz', schema: 'xyzsch' },
+  ];
+  await writeFile(file, JSON.stringify(state));
+  await ensaioRestaurar(ctx);
+  const text = ctx.report.lines.join('\n');
+  assert.match(
+    text,
+    /extensao_inexistente_xyz.*não existe na imagem.*NÃO prova que a extensão funcione/s,
+  );
+  assert.match(text, /Catálogo equivalente/);
+  // referência direta no backup: bloqueia
+  const env2 = await scratch({
+    files: SQL,
+    afterSql: `${FIXTURE} create function public.usa_xyz() returns int language sql as $$ select 1 /* extensao_inexistente_xyz */ $$;`,
+  });
+  ctx = await conferido(env2);
+  const f2 = join(ctx.backupDir, 'estado-catalogo.json');
+  const s2 = JSON.parse(await readFile(f2, 'utf8'));
+  s2.extensoes = [
+    ...s2.extensoes,
+    { name: 'extensao_inexistente_xyz', schema: 'xyzsch' },
+  ];
+  await writeFile(f2, JSON.stringify(s2));
+  await expectBlocked(
+    ensaioRestaurar(ctx),
+    /referencia diretamente a extensão extensao_inexistente_xyz/,
+  );
+  // extensão disponível cuja criação falha: erro inesperado bloqueia (não é "indisponível")
+  const env3 = await scratch({ files: SQL, afterSql: FIXTURE });
+  ctx = await conferido(env3);
+  const f3 = join(ctx.backupDir, 'estado-catalogo.json');
+  const s3 = JSON.parse(await readFile(f3, 'utf8'));
+  s3.extensoes = [...s3.extensoes, { name: 'pgcrypto', schema: 'pg_proibido' }];
+  await writeFile(f3, JSON.stringify(s3));
+  await expectBlocked(
+    ensaioRestaurar(ctx),
+    /está disponível no PostgreSQL de teste, mas não pôde ser criada/,
+  );
 });
 
 test('o esquema real das migrações do repositório restaura e é equivalente (inclui as 14 restrições do primeiro ensaio)', async () => {
