@@ -92,6 +92,7 @@ export function MoveContainer({
         userId,
         ownName,
       );
+      setOwnName('');
       setPeopleVersion((value) => value + 1);
     } catch {
       setError('Não foi possível definir o nome. Tente de novo.');

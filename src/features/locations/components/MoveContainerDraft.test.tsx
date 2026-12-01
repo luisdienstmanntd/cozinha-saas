@@ -169,6 +169,52 @@ describe('rascunho de mudança de local', () => {
       window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
     ).toBe(true);
   });
+  it('nome de exibição salvo não deixa aviso de rascunho', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    let named = false;
+    function NameHarness() {
+      useUnitDrafts();
+      const [open, setOpen] = useState(true);
+      return (
+        <div data-unit-draft-scope={scope.establishmentId}>
+          {open && (
+            <MoveContainer
+              scope={scope}
+              containerId={containerId}
+              userId="pessoa-ficticia"
+              gateway={gateway}
+              loadMembers={() =>
+                Promise.resolve([
+                  {
+                    user_id: 'pessoa-ficticia',
+                    display_name: named ? 'Pessoa' : null,
+                    role: 'owner',
+                  },
+                ])
+              }
+              setDisplayName={async () => {
+                named = true;
+                return 'Pessoa';
+              }}
+              current={undefined}
+              onMoved={() => setOpen(false)}
+              onClose={() => setOpen(false)}
+            />
+          )}
+        </div>
+      );
+    }
+    render(<NameHarness />);
+    await userEvent.type(
+      await screen.findByLabelText(/Seu nome de exibição/),
+      'Pessoa',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Definir nome' }));
+    await screen.findByRole('option', { name: 'Pessoa' });
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('Novo local')).not.toBeInTheDocument();
+  });
   it('falha mantém dados e reenvia a mesma intenção', async () => {
     vi.mocked(gateway.move)
       .mockRejectedValueOnce(new Error('rede'))

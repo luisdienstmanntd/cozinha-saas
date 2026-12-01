@@ -25,3 +25,8 @@
 - `npm run format:check` global falhou em 210 arquivos, fora do escopo; executado também em arquivo extraído da `origin/main` `90e7f5e`, falhou em 211 arquivos, portanto não corrigir em massa nesta tarefa.
 - `npm run test:ci-scripts` falhou no Windows em testes de shell com `ENOENT` para logs temporários; execução Linux independente em andamento, resultado não presumido. `npm ci` reportou advisory crítico `cross-spawn` (`GHSA-ghv9-86vm-4v8m`); atualizar dependências fora do escopo.
 - CI manual [46641359566](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46641359566) no commit `d08ab66812964f49280ec64b47ac4ce067382bf8`, com Supabase descartável do runner; não tocou o Supabase local existente. Sem deploy. Aguarda integração e E2E; nenhum resultado ainda declarado.
+
+## Falso positivo de autoria — 01/12/2026
+
+- TDD: depois de salvar nome de exibição, cancelar sem outra edição produzia aviso indevido; teste específico falhou antes da correção. Após sucesso de `setDisplayName`, limpar somente campo local de nome, mantendo seleção de local e intenção; sem tocar hook ou autenticação.
+- Testes focados: 4 arquivos, 44/44 passaram. CI `46641359566` cobre versão anterior `d08ab66`; será necessária nova CI para o commit que contém esta correção.
