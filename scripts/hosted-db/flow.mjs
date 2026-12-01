@@ -42,13 +42,19 @@ import {
   tablesInToc,
   versionOf,
 } from './lib.mjs';
-import { EXTENSIONS_SQL, readCatalog } from './catalog.mjs';
+import {
+  EXTENSIONS_SQL,
+  checkTextQuery,
+  SEARCH_PATH_SQL,
+  readCatalog,
+} from './catalog.mjs';
 import * as realTools from './tools.mjs';
 
 const MANIFEST = 'manifesto.json';
 const COUNTS = 'estado-contagens.json';
 const PRESERVED = 'estado-preservado.json';
 const CATALOG = 'estado-catalogo.json';
+export const CHECK_TEXTS = 'estado-textos-check.json';
 
 function ident(name) {
   return `"${String(name).replace(/"/g, '""')}"`;
@@ -392,6 +398,15 @@ export async function backupPhase(ctx) {
     // O catálogo cobre os esquemas do aplicativo e, quando existe, o auth (estrutura de contas).
     const catalogSchemas = hasAuth ? [...app, 'auth'] : app;
     const catalog = await readCatalog(snap.query, catalogSchemas);
+    // Textos das CHECKs: só o ENSAIO precisa deles (prova de equivalência na restauração); a aplicação não os coleta.
+    const checkEvidence = ensaio
+      ? {
+          search_path: (await snap.query(SEARCH_PATH_SQL))[0][0],
+          checks: Object.fromEntries(
+            await snap.query(checkTextQuery(catalogSchemas)),
+          ),
+        }
+      : null;
     const extensions = await snap.query(EXTENSIONS_SQL);
     const [[serverVersion]] = await snap.query(
       "select current_setting('server_version_num')",
@@ -526,6 +541,15 @@ export async function backupPhase(ctx) {
         servidor: serverVersion,
       }),
     );
+    if (checkEvidence)
+      // Só o dono lê (0600); fica no executor, fora do artefato (o upload só leva *.gpg e o manifesto).
+      await writeFile(
+        join(ctx.backupDir, CHECK_TEXTS),
+        JSON.stringify(checkEvidence),
+        {
+          mode: 0o600,
+        },
+      );
     report.line(
       '- ✅ Backup criptografado (AES-256) e decifrado de volta para conferência; o arquivo aberto foi apagado. Falta preservar (upload) e conferir o artefato antes de seguir.',
     );

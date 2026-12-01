@@ -50,3 +50,16 @@
 - **Testes ajustados:** em `flow.test.mjs`, a expectativa do erro de `pg_dump` deixou de esperar o texto bruto do stderr (agora espera o diagnóstico controlado) e a falha simulada de criptografia passou a lançar `Safe` (como o código real). Nenhuma expectativa foi enfraquecida.
 - **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102 e #105 intocados.
 - **Próximo passo:** nova revisão independente.
+
+### 30/11/2026 ~23:00 UTC — Claude Code (primeiro ensaio real: 14 restrições CHECK)
+
+- **Planejado / feito:** primeiro ensaio real (tag `-3`, execução 46523591797) passou até o catálogo e bloqueou em 14 CHECKs. Causa: AND aninhado do BETWEEN reescrito pelo parser no restore (mesma lógica). Reproduzido localmente com o esquema real. Correção em `claude/equivalencia-restricoes-d081`: equivalência provada reanalisando o texto de origem no banco descartável; mudança real continua bloqueando. Aviso do Vault virou informativo. Evidência parcial registrada no PR #110 (sem merge).
+- **Testes:** `tests/hosted-db/restricoes-equivalencia.test.mjs` (3 testes: equivalência, 6 divergências reais, esquema real das migrações); `tests/ci/hosted-db-lib.test.mjs` 56.
+- **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102, #105 e #111 intocados.
+- **Próximo passo:** revisão independente; depois do merge, nova tag (`-4`) para repetir o ensaio.
+
+### 01/12/2026 — Claude Code (revisão independente P1 a P3 do PR #113)
+
+- **Planejado / feito:** P1 prova de equivalência amarrada à evidência (md5 do texto = catálogo de origem, chave/esquema/tabela/nome coerentes, mesmo `search_path`, mesmas dependências via `pg_depend`, transação com rollback). P2 textos das CHECKs em arquivo próprio 0600, só no ensaio, apagado ao fim e na limpeza do job (única mudança no workflow). P3 extensão indisponível × erro de criação; referência direta bloqueia; sem afirmar recuperação funcional.
+- **Testes:** `restricoes-equivalencia.test.mjs` com 6 testes (inclui estados coerentes de mudança semântica e 17 provas inválidas); mutação confirmou que o teste de dependências falha sem o gate.
+- **Estado do ambiente:** nada no hospedado, sem tag, merge, segredo ou migração; #98, #102, #105 e #111 intocados.

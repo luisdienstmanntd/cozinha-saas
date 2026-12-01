@@ -322,6 +322,6 @@ jobs:
       - name: Apagar cópias abertas e o banco descartável
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP"/backup-ensaio/*.dump
+          rm -f "$RUNNER_TEMP"/backup-ensaio/*.dump "$RUNNER_TEMP"/backup-ensaio/estado-textos-check.json
           rm -rf "$RUNNER_TEMP"/ensaio-*
           docker ps -aq --filter "name=ensaio-restauracao-" | xargs -r docker rm -f
