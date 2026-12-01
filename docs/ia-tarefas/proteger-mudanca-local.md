@@ -30,3 +30,10 @@
 
 - TDD: depois de salvar nome de exibição, cancelar sem outra edição produzia aviso indevido; teste específico falhou antes da correção. Após sucesso de `setDisplayName`, limpar somente campo local de nome, mantendo seleção de local e intenção; sem tocar hook ou autenticação.
 - Testes focados: 4 arquivos, 44/44 passaram. CI `46641359566` cobre versão anterior `d08ab66`; será necessária nova CI para o commit que contém esta correção.
+
+## Revisão independente — 01/12/2026
+
+- PR #114 `50bd43b` aprovado preliminarmente; usuário solicita investigar formatação em checkouts limpos, concorrência de cancelamento e dependência `cross-spawn` sem modificar lockfile. Não alterar outros PRs, autenticação, infraestrutura global, hospedado ou workflows.
+- Git: `core.autocrlf=true` em configuração de sistema, `core.eol` não definido; `git ls-files --eol` mostra arquivos da base `i/lf w/crlf` e arquivo alterado `i/lf w/lf`. Diagnóstico ainda requer comparação limpa.
+- `npm explain` e `npm ls`: ESLint 10.14.0 usa `cross-spawn@7.0.6` por `^7.0.6`; `npm audit --json` relata GHSA-ghv9-86vm-4v8m crítica. Proposta separada, sem alterar dependências.
+- Próximo: testes TDD com Promise controlada para cancelamento e resposta tardia; comparação de formato com checkouts limpos de base e HEAD e versões iguais.
