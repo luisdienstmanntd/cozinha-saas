@@ -12,3 +12,9 @@
 - Teste `MoveContainerDraft.test.tsx` monta `MoveContainer` no escopo com o `useUnitDrafts` real; selecionar local e cancelar desmonta o formulário. `npm test -- --maxWorkers=1 src/features/locations/components/MoveContainerDraft.test.tsx`: **falhou como esperado**, confirmação esperada 1 vez e chamada 0 vezes. Nenhuma transferência foi solicitada.
 - `npm ci` concluiu; npm relatou uma vulnerabilidade crítica na auditoria, não corrigida nesta tarefa (investigar sem atualizar dependências). Node do sistema é 22, abaixo do requisito 24; testes usarão runtime local Node 24.22.3.
 - Próximo: associar chave por recipiente/escopo, limpar com sucesso e cancelamento, testar carregamento assíncrono e caminhos que desmontam inesperadamente; interromper se exigir hook global.
+
+## Correção inicial e testes focados — 01/12/2026
+
+- `MoveContainer`: chave de rascunho por recipiente, limpeza no sucesso e desmontagem, cancelamento pelo detector existente e opção estável para autor durante carregamento. Sem mudança em hook global ou arquivos proibidos.
+- Testes: reprodução antes falhou como esperado; depois passou. Componente próprio cobre intacto, recusa, confirmação, retorno inicial, sucesso, rede e mesma intenção, desmontagem e outro recipiente; `locations`, `IdentityDrafts`, `IdentitySession` e componente: 43/43 passaram (execução anterior ao último acréscimo; componente próprio 7/7 após acréscimo). E2E recebeu percurso de recusar/aceitar em `locations.spec.mjs`, ainda não executado.
+- Ambiente: Docker Desktop ligado, mas `supabase_db_cozinha-saas` usa portas padrão 54321/54322; propriedade e caráter descartável não confirmados. Não executar reset, integração ou E2E contra essa instância. Gates gerais e alternativa de ambiente isolado ainda pendentes.

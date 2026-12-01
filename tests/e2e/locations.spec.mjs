@@ -100,6 +100,23 @@ test('criar locais e mudar o recipiente de local, sem alterar saldo nem validade
     await form
       .getByLabel('Novo local')
       .selectOption({ label: 'Despensa — Ambiente' });
+    // Recusar o descarte preserva o local selecionado; aceitar fecha sem transferir.
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await form.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(form.getByLabel('Novo local')).toHaveValue(
+      await form
+        .getByLabel('Novo local')
+        .locator('option', { hasText: 'Despensa' })
+        .getAttribute('value'),
+    );
+    page.once('dialog', (dialog) => dialog.accept());
+    await form.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(row.getByText('Local', { exact: true })).toHaveCount(0);
+    await row.getByRole('button', { name: 'Mudar de local' }).click();
+    await form
+      .getByLabel('Novo local')
+      .selectOption({ label: 'Despensa — Ambiente' });
     await form.getByRole('button', { name: 'Registrar local' }).click();
     // V4 (M10): o formulário fecha sozinho e a confirmação fica no cartão, com o foco.
     const moved = row

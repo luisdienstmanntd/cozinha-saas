@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { markUnitDraftKeyClean } from '../../identity/application/unitDrafts';
 import type { CatalogScope } from '../../catalog/domain/catalog';
 import { storageLabels } from '../../catalog/domain/catalog';
 import type { Member } from '../../handling/domain/family';
@@ -49,6 +50,13 @@ export function MoveContainer({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const intent = useRef(crypto.randomUUID());
+  const draftScope = useRef<HTMLElement | null>(null);
+  const draftKey = `move-container-${containerId}`;
+
+  useEffect(
+    () => () => markUnitDraftKeyClean(draftKey, draftScope.current),
+    [draftKey],
+  );
 
   const { organizationId, establishmentId } = scope;
   useEffect(() => {
@@ -103,6 +111,7 @@ export function MoveContainer({
         confirmMismatch: confirm,
         intentId: intent.current,
       });
+      markUnitDraftKeyClean(draftKey, draftScope.current);
       setDone(true);
       onMoved();
     } catch (cause) {
@@ -132,6 +141,10 @@ export function MoveContainer({
   );
   return (
     <form
+      ref={(form) => {
+        if (form) draftScope.current = form.closest('[data-unit-draft-scope]');
+      }}
+      data-unit-draft-key={draftKey}
       onSubmit={(event) => void submit(false, event)}
       aria-label="Mudar de local"
     >
@@ -166,6 +179,11 @@ export function MoveContainer({
           value={handledBy}
           onChange={(event) => setHandledBy(event.target.value)}
         >
+          {!members.some((person) => person.user_id === userId) && (
+            <option value={userId} hidden>
+              Pessoa atual
+            </option>
+          )}
           {members.map((person) => (
             <option key={person.user_id} value={person.user_id}>
               {person.display_name}
@@ -205,7 +223,12 @@ export function MoveContainer({
           Registrar local
         </button>
       )}{' '}
-      <button className="secondary" type="button" onClick={onClose}>
+      <button
+        className="secondary"
+        type="button"
+        data-draft-discard={draftKey}
+        onClick={onClose}
+      >
         Cancelar
       </button>
     </form>
