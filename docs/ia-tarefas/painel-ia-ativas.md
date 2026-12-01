@@ -3,18 +3,18 @@
 ## Estado atual
 
 - **ID:** painel-ia-ativas
-- **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação"); consolidador proposto do painel
-- **Status:** aguardando_aceite (terceira revisão independente, após a segunda rodada P1 a P6)
+- **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação"); consolidador inicial do painel, designado por luis em 01/12/2026 17:15 UTC
+- **Status:** aguardando_aceite (aceite documental dado; falta o merge autorizado, condicionado à CI)
 - **Branch / worktree / PR:** `claude/painel-ia-ativas`; worktree de nuvem `/home/user/wt-ia-ativas` (efêmero); [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho
 - **Commit base:** `main` `90e7f5e`
 - **Último commit de código testado:** não se aplica (só documentação; verificações documentais nos checkpoints)
 - **Alterações locais não publicadas:** nenhuma após o push deste checkpoint
-- **Atualizado em:** 01/12/2026 17:20 UTC
+- **Atualizado em:** 01/12/2026 17:40 UTC
 - **Reservados:** `docs/IA_ATIVAS.md`, este registro, `docs/COORDENACAO_IA.md`, `docs/ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md`, a própria entrada em `docs/IA_ESTADO.md`
 - **Dependências:** nenhuma; não altera PRs ativos
 - **Último marco:** ajustes da segunda revisão de luis (commit auditado `082155e`)
 - **Próxima ação:** nova revisão independente
-- **Bloqueios / autorizações pendentes:** confirmação do consolidador; merge (publica o site) só com autorização de luis
+- **Bloqueios / autorizações pendentes:** nenhum; merge autorizado por luis se a CI deste HEAD ficar verde e o diff contra `48148e3` tiver só estes registros
 
 ## Objetivo e aceite
 
@@ -81,3 +81,9 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **P5:** consolidador indisponível não impede trabalho; checkpoints seguem nas branches; o painel velho não substitui o GitHub; transferência só com autorização.
 - **P6:** painel reconciliado às 17:10 UTC (66 linhas): #105 aberto e não mesclado (`58d4513`), #111 `bdef11b`, #112 `b9e8750`, #114 `20b0502`, #115 `082155e` antes deste commit; nenhum mudou desde a consolidação anterior.
 - **Verificação documental neste commit:** 68 links locais e âncoras em 7 arquivos, 0 problemas; pela API, 7 PRs, 4 execuções, 7 registros nas branches de tarefa e 6 registros nas branches antigas existem e batem com o painel; PRs #35, #68 e #70 fechados sem merge; `git diff --check` sem erro; contra a `main`, só `AGENTS.md`, `CLAUDE.md` e `docs/`, com 7 linhas removidas, todas reescritas. Checks do #115 pulados por `[skip ci]`: não executados e não aprovados.
+
+### 01/12/2026 17:40 UTC — Claude Code: aceite e designação do consolidador
+
+- **Aceite:** luis (17:15 UTC) informou que a revisão independente aprovou os ajustes no commit `48148e373df531c2b97095a74107fa5ff705c57c`, sem novos bloqueios documentais; designou Claude Code como consolidador inicial do painel (transferência futura só com autorização dele) e autorizou o merge só do #115.
+- **Tentativa de merge do `48148e3`:** CI disparada manualmente sobre ele ([46701091040](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46701091040): `quality` e `banco-api-e2e` verdes), mas a regra da `main` recusou ("2 of 2 required status checks are expected"). Sem contornar a proteção.
+- **Decisão de luis (17:35 UTC):** opção A, este commit só de registro, sem `[skip ci]`, CI normal do PR; merge do novo HEAD autorizado se a diferença para `48148e3` for só este registro e todos os checks obrigatórios estiverem verdes.

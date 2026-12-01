@@ -3,7 +3,7 @@
 Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não autoriza nada**, em especial aplicar ou reaplicar migração, mesclar ou publicar. O Git e o GitHub prevalecem; painel desatualizado não substitui o GitHub. Ordem de leitura e regras: [protocolo](COORDENACAO_IA.md). Detalhes ficam no registro de cada tarefa, na branch dela; histórico encerrado em [IA_ESTADO.md](IA_ESTADO.md).
 
 - **Consolidado em:** 01/12/2026 17:10 UTC, pela API do GitHub; `main` `90e7f5e`; 122 branches remotas (`git ls-remote --heads origin`).
-- **Consolidador designado:** Claude Code, pelo PR de consolidação [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) (proposto; vale após confirmação de luis). Só ele edita este arquivo; se estiver indisponível, ninguém precisa esperá-lo ([§ Consolidação](COORDENACAO_IA.md#consolidação-do-painel)).
+- **Consolidador designado:** Claude Code, pelo PR de consolidação [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) (designado por luis em 01/12/2026 17:15 UTC; transferência futura só com autorização dele). Só ele edita este arquivo; se estiver indisponível, ninguém precisa esperá-lo ([§ Consolidação](COORDENACAO_IA.md#consolidação-do-painel)).
 - **Tarefas fora do painel:** ausência aqui não libera recursos ([§ Descoberta](COORDENACAO_IA.md#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)).
 - **Estados:** `em_andamento`, `aguardando_aceite`, `bloqueada`, `preservada`, `concluida` ([correspondência](COORDENACAO_IA.md#estados-das-tarefas)); **WIP** marca trabalho incompleto, não é estado. "Declarado" = só no registro, não verificável daqui.
 
@@ -33,7 +33,7 @@ Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não auto
 - **Registro:** [`proteger-mudanca-local.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/proteger-mudanca-local-20261201/docs/ia-tarefas/proteger-mudanca-local.md)
 
 ### painel-ia-ativas: este painel e o protocolo de retomada
-- **Claude Code · `aguardando_aceite`** (terceira revisão independente) · **PR** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho · `claude/painel-ia-ativas` · base `90e7f5e` · HEAD remoto: ver o PR
+- **Claude Code · `aguardando_aceite`** (aceito por luis em 01/12 sobre `48148e3`; merge autorizado após CI verde) · **PR** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho · `claude/painel-ia-ativas` · base `90e7f5e` · HEAD remoto: ver o PR
 - **Último commit testado:** não se aplica (só documentação; checks pulados por `[skip ci]`, não aprovados)
 - **Reservados:** este arquivo, `COORDENACAO_IA.md`, `ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md` · **Registro:** [`painel-ia-ativas.md`](ia-tarefas/painel-ia-ativas.md)
 
