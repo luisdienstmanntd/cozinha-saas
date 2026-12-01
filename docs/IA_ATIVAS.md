@@ -2,8 +2,8 @@
 
 Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não autoriza nada**, em especial aplicar ou reaplicar migração, mesclar ou publicar. O Git e o GitHub prevalecem; painel desatualizado não substitui o GitHub. Ordem de leitura e regras: [protocolo](COORDENACAO_IA.md). Detalhes ficam no registro de cada tarefa, na branch dela; histórico encerrado em [IA_ESTADO.md](IA_ESTADO.md).
 
-- **Consolidado em:** 01/12/2026 17:10 UTC, pela API do GitHub; `main` `90e7f5e`; 122 branches remotas (`git ls-remote --heads origin`).
-- **Consolidador designado:** Claude Code, pelo PR de consolidação [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) (designado por luis em 01/12/2026 17:15 UTC; transferência futura só com autorização dele). Só ele edita este arquivo; se estiver indisponível, ninguém precisa esperá-lo ([§ Consolidação](COORDENACAO_IA.md#consolidação-do-painel)).
+- **Consolidado em:** 01/12/2026 18:20 UTC, pela API do GitHub; `main` `ff403e0`; 122 branches remotas (`git ls-remote --heads origin`).
+- **Consolidador designado:** Claude Code, pelo PR de consolidação aberto com título "Painel IA_ATIVAS" (designado por luis em 01/12/2026 17:15 UTC; transferência futura só com autorização dele). Só ele edita este arquivo; se estiver indisponível, ninguém precisa esperá-lo ([§ Consolidação](COORDENACAO_IA.md#consolidação-do-painel)).
 - **Tarefas fora do painel:** ausência aqui não libera recursos ([§ Descoberta](COORDENACAO_IA.md#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)).
 - **Estados:** `em_andamento`, `aguardando_aceite`, `bloqueada`, `preservada`, `concluida` ([correspondência](COORDENACAO_IA.md#estados-das-tarefas)); **WIP** marca trabalho incompleto, não é estado. "Declarado" = só no registro, não verificável daqui.
 
@@ -32,11 +32,6 @@ Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não auto
 - **Próxima ação (registro):** gates e CI do novo commit; o CI já passou, o registro ainda não diz · **Autorizações:** merge
 - **Registro:** [`proteger-mudanca-local.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/proteger-mudanca-local-20261201/docs/ia-tarefas/proteger-mudanca-local.md)
 
-### painel-ia-ativas: este painel e o protocolo de retomada
-- **Claude Code · `aguardando_aceite`** (aceito por luis em 01/12 sobre `48148e3`; merge autorizado após CI verde) · **PR** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho · `claude/painel-ia-ativas` · base `90e7f5e` · HEAD remoto: ver o PR
-- **Último commit testado:** não se aplica (só documentação; checks pulados por `[skip ci]`, não aprovados)
-- **Reservados:** este arquivo, `COORDENACAO_IA.md`, `ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md` · **Registro:** [`painel-ia-ativas.md`](ia-tarefas/painel-ia-ativas.md)
-
 ## Bloqueadas, preservadas e concluídas
 
 | Tarefa | IA · estado | Situação verificada | Registro |
@@ -44,6 +39,7 @@ Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não auto
 | Fornecedores completo | Codex · `bloqueada` (registro: aguardando revisão) | [#111](https://github.com/luisdienstmanntd/cozinha-saas/pull/111), HEAD `bdef11b` (CI verde), 11 atrás da `main`. Depende do merge do #105; migrações `20991230…_provisorio` precisam de versão posterior a `20261129000000` e nunca vão ao hospedado como estão | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/gestao-fornecedores-20261130/docs/ia-tarefas/gestao-fornecedores-paralelo.md) |
 | Anulação de recebimentos (E.0) | Codex · `aguardando_aceite` | [#112](https://github.com/luisdienstmanntd/cozinha-saas/pull/112), HEAD `b9e8750`, sem checks (`[skip ci]`). E.0 encerrada no papel; E.1+E.2 exigem autorização e dependem do #105 mesclado e de fornecedores | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/plano-anulacao-recebimento/docs/ia-tarefas/planejamento-anulacao-recebimento.md) |
 | Auditoria de formulários | Codex · `aguardando_aceite` (declarado) | branch sem PR, HEAD `61502e3`; o #114 a cita como aceita (**divergência**) | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/auditoria-formularios-nao-salvos-20261201/docs/ia-tarefas/auditoria-formularios-nao-salvos.md) |
+| Painel IA_ATIVAS e protocolo | Claude Code · `concluida` | [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) mesclado em `ff403e0` (01/12 18:08 UTC); CI da `main` e Cloudflare verdes; consolidação segue neste PR de consolidação | [registro](ia-tarefas/painel-ia-ativas.md) |
 | Migrações controladas (D-081) | Claude Code · `concluida` (camadas 1–3) | aplicação homologada em 46664703550; recuperação integral de um projeto Supabase é pendência pré-piloto, sem tarefa aberta | [registro](ia-tarefas/migracoes-controladas.md) |
 | Fornecedores: só contatos | Claude/Codex · `preservada` (registro: bloqueada) | [#102](https://github.com/luisdienstmanntd/cozinha-saas/pull/102), `9763507`, 45 atrás; conteúdo recuperado no #111 | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/claude/fornecedor-contatos-so/docs/ia-tarefas/fornecedor-contatos.md) |
 | Fornecedores: edição e exclusão | Codex · `preservada` (registro: em_andamento) | [#98](https://github.com/luisdienstmanntd/cozinha-saas/pull/98), `24f885c`, 49 atrás, `banco-api-e2e` vermelho; recuperado no #111 | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/fornecedor-contatos/docs/ia-tarefas/fornecedor-acoes.md) |
