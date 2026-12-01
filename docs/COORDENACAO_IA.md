@@ -1,13 +1,21 @@
 # Coordenação entre assistentes
 
-Este protocolo permite que Codex, Claude Code e outros assistentes retomem trabalho com contexto verificável. `IA_ESTADO.md` é o índice resumido; `docs/ia-tarefas/` contém um arquivo por tarefa, criado a partir do modelo. Os registros são evidências datadas, não garantem que uma sessão continue ativa nem substituem o estado real do Git.
+Este protocolo permite que Codex, Claude Code e outros assistentes retomem trabalho com contexto verificável. [`IA_ATIVAS.md`](IA_ATIVAS.md) é o painel operacional resumido das tarefas atuais; [`IA_ESTADO.md`](IA_ESTADO.md) continua como índice histórico; `docs/ia-tarefas/` contém um arquivo por tarefa, criado a partir do [modelo](ia-tarefas/MODELO.md). Os registros são evidências datadas, não garantem que uma sessão continue ativa nem substituem o estado real do Git.
+
+## Ordem de leitura em toda sessão
+
+1. Regras permanentes: `AGENTS.md` (e `CLAUDE.md` para Claude Code) e este protocolo.
+2. [`IA_ATIVAS.md`](IA_ATIVAS.md): quem trabalha em quê, recursos reservados e autorizações pendentes. Se houver PR de consolidação do painel aberto, leia também a versão dele (`git show origin/<branch>:docs/IA_ATIVAS.md`), que é mais recente que a da `main`.
+3. Git local e remoto, branches e PRs (passo 2 da seção seguinte). O GitHub prevalece sobre o painel.
+4. O registro da tarefa selecionada, na branch dela, a partir do bloco "Estado atual" e do último checkpoint; depois o diff desde o commit desse checkpoint (`git diff <commit>..origin/<branch>`).
+5. Os demais documentos só quando relevantes ou exigidos pela tarefa: decisões (`DECISOES.md`) e regras de teste (`TESTES_QUALIDADE.md`) que a mudança toca, o prompt da fase e as entradas de `IA_ESTADO.md` ligadas à tarefa. Não carregue o histórico inteiro em toda sessão; isso não dispensa ler as decisões, regras e testes pertinentes, nem a leitura exigida por `AGENTS.md` antes de implementar.
 
 ## Antes de alterar qualquer coisa
 
-1. Leia `AGENTS.md`, este protocolo, `docs/IA_ESTADO.md`, os registros das tarefas relacionados e a documentação exigida pela fase. Claude Code também lê `CLAUDE.md`. Se o usuário nomear uma tarefa anterior, localize sua branch, PR e último checkpoint.
+1. Siga a ordem de leitura acima: `AGENTS.md`, este protocolo, `IA_ATIVAS.md`, os registros das tarefas relacionados e a documentação exigida pela fase; consulte em `IA_ESTADO.md` as entradas ligadas à tarefa. Claude Code também lê `CLAUDE.md`. Se o usuário nomear uma tarefa anterior, localize sua branch, PR e último checkpoint.
 2. Consulte `git status --short --branch`, `git worktree list`, `git log` e `git stash list`; preserve alterações e stashes existentes. Confira o remoto com `git fetch origin`, `git branch -r` e, quando disponível, `gh pr list --state open`. Uma branch ou um PR pode conter trabalho ausente da `main`. Compare commits e arquivos relevantes antes de agir; não presuma que um documento ou conversa está atualizado.
 3. Identifique tarefas que possam tocar os mesmos arquivos, banco, migrações, ambiente ou testes. Se houver proprietário ativo, intenção conflitante, resultado incerto ou estado impossível de reconciliar, não sobrescreva nem continue a mesma parte em paralelo. Coordene com o responsável ou peça orientação ao usuário; trabalho comprovadamente independente pode continuar. Não trate silêncio ou um registro antigo como liberação automática.
-4. Divida a tarefa em incrementos pequenos e verificáveis. Anote objetivo, critérios, riscos, responsável/sessão identificável sem dados sensíveis, branch/worktree, base, arquivos previstos, dependências e próximo passo. Crie `docs/ia-tarefas/<id-descritivo>.md` antes da primeira mudança funcional e registre o início em `IA_ESTADO.md`. Se a tarefa já existir, acrescente uma entrada datada em vez de apagar o histórico. Quando aplicável, indique também decisões e prompt da fase.
+4. Divida a tarefa em incrementos pequenos e verificáveis. Anote objetivo, critérios, riscos, responsável/sessão identificável sem dados sensíveis, branch/worktree, base, arquivos previstos, dependências e próximo passo. Crie `docs/ia-tarefas/<id-descritivo>.md` antes da primeira mudança funcional, com o bloco "Estado atual" do modelo, e registre o início em `IA_ESTADO.md`. A entrada no painel `IA_ATIVAS.md` é feita pela consolidação (seção própria abaixo). Se a tarefa já existir, acrescente uma entrada datada em vez de apagar o histórico. Quando aplicável, indique também decisões e prompt da fase.
 5. Para trabalho em paralelo, prefira branches e worktrees separados; comunique a reserva dos arquivos e recursos antes de editar. Em máquinas diferentes, publique o checkpoint em uma branch de trabalho e confira novamente o remoto antes de começar. Um arquivo versionado ou um `git fetch` **não é um bloqueio distribuído**: duas IAs podem iniciar ao mesmo tempo. Se não for possível confirmar exclusividade, não trabalhem simultaneamente na mesma área.
 
 ## Checkpoints durante a tarefa
@@ -17,6 +25,21 @@ Este protocolo permite que Codex, Claude Code e outros assistentes retomem traba
 - Quando precisar compartilhar progresso entre máquinas, faça commit e push da branch de trabalho depois de verificar seu conteúdo. Se o trabalho estiver incompleto, identifique o checkpoint como **WIP**, informe testes que falham ou não foram executados e não o apresente como pronto. Não integre WIP à `main` nem avance a fase com testes falhando ou bloqueados. Preserve a política do usuário sobre commit/push e não inclua segredos, tokens, dados reais ou saída de ferramentas que os contenha.
 - Se não for possível publicar por falta de conexão ou permissão, deixe o registro e as alterações locais preservados, informe explicitamente que outra máquina ainda não os verá e forneça branch/worktree e próximo passo. Não use `git reset`, `checkout`, `clean`, `stash drop`, force-push ou exclusão de worktree para apagar trabalho de outra sessão.
 
+### Quando registrar checkpoint
+
+Registre um checkpoint, e atualize o bloco "Estado atual" do registro, nestes momentos:
+
+1. antes da primeira alteração;
+2. após cada incremento verificável;
+3. após reproduzir uma falha (com o comando e a saída que a demonstra);
+4. após implementação relevante;
+5. após resultados de testes, aprovados ou reprovados;
+6. antes de operações demoradas ou de risco (suíte completa, workflow, aplicação de migração, merge autorizado);
+7. antes de transferir a responsabilidade;
+8. ao notar sinal de que o limite de créditos ou de contexto pode estar próximo.
+
+O item 8 depende de sinais que nem sempre existem: nenhuma IA consegue detectar ou antecipar todos os limites, por isso os itens 1 a 7 não podem esperar por ele. Sempre que autorizado, faça commit e push da branch de trabalho logo após o checkpoint; trabalho incompleto leva **WIP** na mensagem do commit e no registro. Não espere o fim da tarefa para registrar progresso. Checkpoints só documentais podem usar `[skip ci]` quando o usuário não quiser execução automática; checks pulados não contam como aprovados.
+
 ## Ao retomar ou encerrar
 
 1. Leia o último checkpoint e compare-o com `git status`, commits, branch remota e PR. Verifique se o responsável anterior ainda está trabalhando quando possível. Se houver diferenças, registre-as e investigue; não anuncie trabalho como concluído apenas porque o registro diz isso.
@@ -24,8 +47,59 @@ Este protocolo permite que Codex, Claude Code e outros assistentes retomem traba
 3. Ao terminar, interromper ou transferir, marque a tarefa como `em_andamento`, `aguardando_aceite`, `concluida` ou `bloqueada`; registre o motivo, testes, commits/PR, riscos e próximo passo. Atualize `IA_ESTADO.md` de forma concisa. `concluida` exige os critérios de aceite e gates do projeto; parada ao fim de fase exige aceite humano conforme `AGENTS.md`.
 4. Sincronize o registro com o GitHub conforme autorizado e confira o estado após o push. Informe ao usuário o que ficou local, remoto, em rascunho ou pendente de aceite. Não faça merge, deploy ou publicação apenas porque um checkpoint existe.
 
+## Transferência de tarefa entre IAs
+
+Quando uma IA precisa parar e outra pode assumir, a IA que sai registra um checkpoint de transferência (modelo em [`MODELO.md`](ia-tarefas/MODELO.md#transferência)) com:
+
+- último estado comprovado (commit, CI, comandos e resultados);
+- alterações locais e remotas, inclusive o que não foi enviado e onde está;
+- testes aprovados, reprovados e não executados, com o motivo;
+- operações eventualmente em andamento (workflow, migração, CI, suíte longa) e como verificar o desfecho;
+- recursos ainda reservados (arquivos, banco local, ambientes, tags);
+- riscos conhecidos;
+- próxima ação concreta;
+- novo responsável, **somente depois da autorização de luis**.
+
+A IA sucessora confronta o checkpoint com o Git real (passos de recuperação abaixo) antes de continuar, e registra as divergências. Silêncio, interrupção ou ausência de atualização **não** autorizam assumir a tarefa de outra IA: sem a autorização, registre o que observou e pergunte.
+
+## Recuperação após interrupção
+
+1. Ler o bloco "Estado atual" e o último checkpoint do registro na branch remota (`git fetch origin <branch>` e `git show origin/<branch>:docs/ia-tarefas/<id>.md`).
+2. Comparar com o real: `git log origin/<branch> -5`, `git status` do worktree (se acessível), checks do último commit e estado do PR. Um commit mais novo que o checkpoint indica trabalho não registrado: leia o diff desde o commit do checkpoint antes de qualquer outra coisa.
+3. Conferir operações que podiam estar em andamento (execução de workflow, CI, migração) pelo GitHub antes de repetir qualquer uma; não reaplique nem redispare sem confirmar o desfecho anterior.
+4. Registrar um checkpoint de retomada com as divergências encontradas e só então seguir a próxima ação, refazendo os testes exigidos pela mudança.
+
+## Concorrência e consolidação do painel
+
+- Cada IA modifica somente o próprio registro de tarefa (bloco "Estado atual" e checkpoints) na própria branch. O registro é a "entrada própria"; o painel é uma cópia resumida dele.
+- `IA_ATIVAS.md` é editado por **um consolidador por vez**: a IA que abre o PR de consolidação (título começando por "Painel IA_ATIVAS"). Antes de abrir, confira se já há um aberto; se houver, não abra outro, atualize-o só se for o responsável dele, ou avise. Uma tarefa nova pode entrar no painel no mesmo PR que cria seu registro apenas se nenhum PR de consolidação estiver aberto.
+- O consolidador relê o GitHub (PRs abertos, pontas, checks, registros nas branches) e concilia: atualiza a entrada de cada tarefa a partir do registro dela, sem apagar entradas de outras IAs; tarefa encerrada sai do painel só depois de confirmada no GitHub (merge ou fechamento) e fica no histórico de `IA_ESTADO.md`.
+- O painel guarda referências (branch, PR, caminho do registro, commit) e poucos campos; não copie relatórios. Isso evita sincronização duplicada: o detalhe vive em um lugar só.
+- O painel **não é mecanismo de bloqueio distribuído**: duas IAs podem ler a mesma versão ao mesmo tempo. A reserva de arquivos é um aviso, que precisa ser confirmado nos PRs abertos.
+- Se o painel divergir do GitHub, vale o GitHub: registre a divergência e reconcilie na próxima consolidação.
+
+## Sincronização entre branches
+
+As branches de trabalho podem ficar dias fora da `main`, e o merge publica o site, por isso o checkpoint mais recente quase nunca está na `main`. Para encontrá-lo sem merge:
+
+- `git fetch origin` e `git for-each-ref --sort=-committerdate refs/remotes/origin --format='%(committerdate:iso) %(refname:short)'` listam as branches mais recentes;
+- `git log -1 origin/<branch> -- docs/ia-tarefas/<id>.md` mostra quando o registro mudou pela última vez;
+- `git show origin/<branch>:docs/ia-tarefas/<id>.md` lê o registro sem checkout; sem clone, `gh api repos/<dono>/<repo>/contents/docs/ia-tarefas/<id>.md?ref=<branch>` faz o mesmo;
+- o painel aponta para o registro na branch, não para uma cópia na `main`.
+
 ## Economia de contexto e créditos
 
 Leia primeiro o índice e apenas os registros, diffs e arquivos relevantes; agrupe consultas independentes, evite repetir exploração e use subagentes conforme as regras do projeto. Prefira mudanças pequenas, testes significativos e documentação objetiva. Não reduza segurança, revisão ou gates para economizar tokens.
 
 Antes de iniciar uma etapa grande, avalie se é divisível em um marco que possa ser testado e registrado; se houver indicação de limite próximo, conclua ou registre um checkpoint seguro antes de iniciar outra parte. Nem todas as ferramentas expõem créditos ou tokens restantes e uma interrupção pode ser inesperada: não invente orçamento disponível nem prometa impedir toda interrupção. Se a capacidade restante for desconhecida, use incrementos menores e checkpoints frequentes.
+
+Para economizar tokens sem perder qualidade:
+
+- leitura direcionada: comece pelo painel e pelo registro da tarefa, não pelo histórico inteiro;
+- resumos incrementais: cada checkpoint diz o que mudou desde o anterior, sem repetir relatórios;
+- referências em vez de cópias: aponte para arquivos, PRs, execuções de CI e commits;
+- reaproveite evidências já registradas (comandos, resultados, execuções) e não repita investigações concluídas, salvo se o código mudou desde então;
+- analise o diff desde o último checkpoint em vez de reler arquivos inteiros;
+- não repita relatórios extensos em cada conversa.
+
+Nunca reduza testes, segurança ou qualidade para economizar tokens.
