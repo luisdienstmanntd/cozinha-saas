@@ -1210,7 +1210,10 @@ test('cliente GitHub: liberação, regra de tags e download do artefato (só lei
 // ---- Ensaio de backup e restauração (extensão da D-081) ----
 import {
   catalogQueries,
+  checkTextQuery,
   compareCatalogs,
+  describeDiffs,
+  diffCatalogs,
   rolesInDumpSql,
 } from '../../scripts/hosted-db/catalog.mjs';
 import {
@@ -1310,6 +1313,54 @@ test('catálogo: compara por categoria e nome, sem mostrar definições', () => 
   assert.ok(diff.some((d) => /politicas: 1 .*a mais.*public\.t\.q/.test(d)));
   assert.ok(diff.some((d) => /politicas: 1 .*diferente.*public\.t\.p/.test(d)));
   assert.ok(!diff.join('\n').includes('h2'), 'hash não é exibido');
+});
+
+test('catálogo: diffCatalogs separa ausente, a mais e diferente; describeDiffs só mostra nomes', () => {
+  const a = {
+    restricoes: { 'public.t.c1': 'c,true,aa', 'public.t.c2': 'c,true,bb' },
+  };
+  const b = {
+    restricoes: { 'public.t.c1': 'c,true,zz', 'public.t.c3': 'c,true,cc' },
+  };
+  const diffs = diffCatalogs(a, b);
+  assert.deepEqual(diffs, [
+    {
+      category: 'restricoes',
+      missing: ['public.t.c2'],
+      extra: ['public.t.c3'],
+      changed: ['public.t.c1'],
+    },
+  ]);
+  assert.deepEqual(describeDiffs(diffs), compareCatalogs(a, b));
+  assert.deepEqual(diffCatalogs(a, a), []);
+  assert.ok(!describeDiffs(diffs).join('\n').match(/aa|zz/));
+});
+
+test('catálogo: consulta de textos CHECK só lê restrições CHECK e valida os esquemas', () => {
+  const sql = checkTextQuery(['public']);
+  assert.match(sql, /contype = 'c'/);
+  assert.match(sql, /pg_get_constraintdef/);
+  assert.throws(() => checkTextQuery(["public'; drop table x; --"]));
+  // evidência amarrada ao objeto: chave, esquema, tabela, nome, md5 do texto e das dependências
+  for (const field of ["'k'", "'s'", "'t'", "'n'", "'d'", "'h'", "'r'"])
+    assert.ok(sql.includes(field), field);
+  assert.match(sql, /pg_describe_object/);
+});
+
+test('evidência dos textos das CHECKs: só no ensaio, limpa no fim e fora do artefato', () => {
+  assert.match(ensaioJob, /estado-textos-check\.json/, 'limpeza sempre');
+  const upload = ensaioJob.slice(ensaioJob.indexOf('upload-artifact'));
+  assert.ok(!/estado-/.test(upload.slice(0, 600)), 'não é enviada');
+  const flowSource = readFileSync(
+    new URL('../../scripts/hosted-db/flow.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    flowSource,
+    /ensaio\s*\n?\s*\?\s*\{[\s\S]{0,200}search_path/,
+    'só coleta no ensaio',
+  );
+  assert.match(flowSource, /mode: 0o600/);
 });
 
 test('papéis no dump: lê GRANT, REVOKE, OWNER e DEFAULT PRIVILEGES', () => {

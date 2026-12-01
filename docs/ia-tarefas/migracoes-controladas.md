@@ -56,3 +56,16 @@
 - **Planejado / feito:** revisão independente aprovou o commit `94e0a38` (CI run 46452247878). Com autorização de luis: HEAD e checks conferidos, descrição do PR atualizada, PR #109 integrado na `main` (`43503b4184b08646aa653392ff08fd218b0aaff6`). Registro com as instruções de homologação na seção 6.2 do registro.
 - **Estado do ambiente:** nenhuma tag criada por mim, workflow não executado, nada aplicado, hospedado intocado; #98, #102 e #105 intocados.
 - **Próximo passo:** luis cria a tag `migracoes-2026-11-30-3` e roda `ensaio-backup` (aprovação do ambiente).
+
+### 30/11/2026 ~23:00 UTC — Claude Code (primeiro ensaio real: 14 restrições CHECK)
+
+- **Planejado / feito:** primeiro ensaio real (tag `-3`, execução 46523591797) passou até o catálogo e bloqueou em 14 CHECKs. Causa: AND aninhado do BETWEEN reescrito pelo parser no restore (mesma lógica). Reproduzido localmente com o esquema real. Correção em `claude/equivalencia-restricoes-d081`: equivalência provada reanalisando o texto de origem no banco descartável; mudança real continua bloqueando. Aviso do Vault virou informativo. Evidência parcial registrada no PR #110 (sem merge).
+- **Testes:** `tests/hosted-db/restricoes-equivalencia.test.mjs` (primeira versão: equivalência, divergências reais, esquema real das migrações); `tests/ci/hosted-db-lib.test.mjs` 56.
+- **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102, #105 e #111 intocados.
+- **Próximo passo:** revisão independente; depois do merge, nova tag (`-4`) para repetir o ensaio.
+
+### 01/12/2026 — Claude Code (revisão independente P1 a P3 do PR #113)
+
+- **Planejado / feito:** P1 prova de equivalência amarrada à evidência (md5 do texto = catálogo de origem, chave/esquema/tabela/nome coerentes, mesmo `search_path`, mesmas dependências via `pg_depend`, transação com rollback). P2 textos das CHECKs em arquivo próprio 0600, só no ensaio, apagado ao fim e na limpeza do job (única mudança no workflow). P3 extensão indisponível × erro de criação; referência direta bloqueia; sem afirmar recuperação funcional.
+- **Testes:** `restricoes-equivalencia.test.mjs` com 6 testes (17 hipóteses: 4 mudanças semânticas coerentes e 13 provas inválidas); mutação confirmou que o teste de dependências falha sem o gate.
+- **Estado do ambiente:** nada no hospedado, sem tag, merge, segredo ou migração; #98, #102, #105 e #111 intocados.

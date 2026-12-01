@@ -3,6 +3,7 @@
 // funcionam; o backup é gerado de um snapshot consistente, criptografado, enviado, baixado e conferido; e o
 // backup restaura num PostgreSQL DESCARTÁVEL (sem rede) equivalente à origem.
 // Este módulo é o único caminho do ensaio. Ele NÃO importa a etapa de aplicação nem usa a CLI do Supabase.
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,12 +16,14 @@ import {
   diagnose,
 } from './lib.mjs';
 import {
+  DEPS_MD5,
   EXTENSIONS_SQL,
-  compareCatalogs,
+  describeDiffs,
+  diffCatalogs,
   readCatalog,
   rolesInDumpSql,
 } from './catalog.mjs';
-import { backupPhase, verifyPreserved } from './flow.mjs';
+import { CHECK_TEXTS, backupPhase, verifyPreserved } from './flow.mjs';
 import * as realTools from './tools.mjs';
 
 const MANIFEST = 'manifesto.json';
@@ -175,6 +178,7 @@ async function restaurar(ctx) {
 
     // Papéis citados nas permissões e extensões instaladas na origem existem no banco descartável.
     const roles = new Set();
+    const dumpSql = [];
     for (const dump of dumps) {
       const sql = await scratch.exec('pg_restore', [
         '--schema-only',
@@ -186,22 +190,51 @@ async function restaurar(ctx) {
         throw new Blocked(
           `O PostgreSQL de teste não consegue ler ${dump}: ${diagnose(sql.stderr)}`,
         );
+      dumpSql.push(sql.stdout);
       for (const role of rolesInDumpSql(sql.stdout)) roles.add(role);
     }
     for (const role of roles)
       await scratch.query(
         `do $$ begin if not exists (select 1 from pg_roles where rolname = ${literal(role)}) then create role ${quote(role)} nologin; end if; end $$`,
       );
+    // Extensões da origem: indisponível na imagem de teste (informativo, com limite explícito) é diferente de
+    // erro ao criar uma extensão disponível (bloqueia). Dependência direta de uma extensão indisponível no
+    // dump também bloqueia.
+    const dumpText = dumpSql.join('\n');
+    const unavailable = [];
     for (const { name, schema } of catalog.extensoes ?? []) {
+      const [[available]] = await scratch.query(
+        `select count(*) from pg_available_extensions where name = ${literal(name)}`,
+      );
+      if (available === '0') {
+        unavailable.push({ name, schema });
+        continue;
+      }
       try {
         await scratch.query(
           `create schema if not exists ${quote(schema)}; create extension if not exists ${quote(name)} schema ${quote(schema)}`,
         );
-      } catch {
-        report.line(
-          `- ⚠️ A extensão ${name} não existe no PostgreSQL de teste; se o backup depender dela, a restauração acusará.`,
+      } catch (error) {
+        throw new Blocked(
+          `A extensão ${name} está disponível no PostgreSQL de teste, mas não pôde ser criada: ${describeError(error, ctx.secrets)}`,
         );
       }
+    }
+    for (const { name, schema } of unavailable) {
+      const sharedSchema = ['public', 'extensions', 'pg_catalog'].includes(
+        schema,
+      );
+      const refs = [
+        new RegExp(`\\b${name}\\b`, 'i'),
+        ...(sharedSchema ? [] : [new RegExp(`\\b${schema}\\.`, 'i')]),
+      ];
+      if (refs.some((re) => re.test(dumpText)))
+        throw new Blocked(
+          `O backup referencia diretamente a extensão ${name}, que não existe no PostgreSQL de teste: a restauração dependeria dela. Nada foi aplicado.`,
+        );
+      report.line(
+        `- ℹ️ A extensão ${name} (instalada na origem) não existe na imagem do PostgreSQL de teste. Não há referência direta a ela (nome${sharedSchema ? '' : ` ou esquema ${schema}`}) no backup; objetos de extensões ficam fora do catálogo. Isto NÃO prova que a extensão funcione depois da restauração: o funcionamento dela não é recuperado nem verificado.`,
+      );
     }
 
     // O banco descartável já nasce com o esquema `public` (com as permissões padrão do PostgreSQL): o dump não o recria.
@@ -255,7 +288,17 @@ async function restaurar(ctx) {
       (sql) => scratch.query(sql),
       catalog.esquemas,
     );
-    const diffs = compareCatalogs(catalog.catalogo, restoredCatalog);
+    const structural = diffCatalogs(catalog.catalogo, restoredCatalog);
+    const rewritten = await resolveRewrittenChecks(scratch, structural, {
+      catalog: catalog.catalogo,
+      evidence: await readCheckEvidence(ctx),
+      restored: restoredCatalog,
+    });
+    if (rewritten.length)
+      report.line(
+        `- ℹ️ ${rewritten.length} restrição(ões) CHECK foram reescritas pelo PostgreSQL ao restaurar (mesma lógica, agrupamento de AND/OR diferente no texto impresso). Equivalência provada reanalisando o texto de origem no PostgreSQL de teste: ${rewritten.slice(0, 5).join('; ')}${rewritten.length > 5 ? ` (+${rewritten.length - 5})` : ''}.`,
+      );
+    const diffs = describeDiffs(structural);
     if (diffs.length)
       throw new Blocked(
         `O banco restaurado difere da origem: ${diffs.join(' | ')}`,
@@ -279,8 +322,105 @@ async function restaurar(ctx) {
     );
   } finally {
     await rm(plainDir, { recursive: true, force: true });
+    // Os textos das CHECKs (evidência local) saem do disco ao fim da restauração, com ou sem sucesso.
+    await rm(join(ctx.backupDir, CHECK_TEXTS), { force: true });
     if (scratch) await scratch.stop();
   }
+}
+
+async function readCheckEvidence(ctx) {
+  try {
+    return JSON.parse(await readFile(join(ctx.backupDir, CHECK_TEXTS), 'utf8'));
+  } catch {
+    return null; // sem evidência: nenhuma diferença de CHECK pode ser aceita (falha fechada)
+  }
+}
+
+const md5 = (text) =>
+  createHash('md5').update(String(text), 'utf8').digest('hex');
+const SEARCH_PATH_OK = /^[A-Za-z0-9_",.$\\ -]{1,200}$/;
+
+// Uma restrição CHECK pode ser impressa de outro jeito depois do dump/restore sem mudar de lógica: o parser do
+// PostgreSQL junta `(a AND b) AND c` em `a AND b AND c`, enquanto a origem guarda a árvore aninhada que o
+// `BETWEEN ... AND ...` produz. Para NÃO enfraquecer a comparação, a equivalência é PROVADA, nunca presumida:
+//  1. a evidência da restrição (texto de origem) é do mesmo objeto: chave, esquema, tabela e nome coerentes, e o
+//     md5 do texto é exatamente o que o catálogo de origem registrou para ela;
+//  2. numa transação descartada (rollback), com o MESMO search_path da origem, o texto é reanalisado como
+//     restrição temporária da própria tabela restaurada;
+//  3. a impressão da temporária é idêntica à da restaurada, E as duas resolveram os mesmos objetos (funções,
+//     operadores, tipos, colunas) que a origem registrou; a restaurada é a restrição CHECK do mesmo objeto.
+// Qualquer evidência ausente, inconsistente ou de outro objeto deixa a diferença como está (bloqueia). Sem
+// normalizador textual. Só CHECK de tabela; nunca imprime texto.
+async function resolveRewrittenChecks(
+  scratch,
+  structural,
+  { catalog, evidence, restored },
+) {
+  const group = structural.find((d) => d.category === 'restricoes');
+  if (!group) return [];
+  const searchPath = String(evidence?.search_path ?? '');
+  if (!SEARCH_PATH_OK.test(searchPath)) return [];
+  const equivalent = [];
+  for (const key of [...group.changed]) {
+    let entry;
+    try {
+      entry = JSON.parse(evidence.checks?.[key]);
+    } catch {
+      continue;
+    }
+    const source = String(catalog.restricoes[key]).split(',');
+    const actual = String(restored.restricoes[key]).split(',');
+    const text = String(entry?.d);
+    if (
+      source[0] !== 'c' ||
+      actual[0] !== 'c' ||
+      source[1] !== actual[1] ||
+      !/^CHECK \(/.test(text) ||
+      entry.k !== key || // a evidência é da restrição com esta chave
+      !entry.s ||
+      !entry.t ||
+      !entry.n ||
+      entry.h !== source[2] || // o md5 do texto é o registrado no catálogo de origem
+      md5(text) !== entry.h || // e o texto guardado produz esse md5
+      !/^[0-9a-f]{32}$/.test(String(entry.r))
+    )
+      continue;
+    const table = `${quote(entry.s)}.${quote(entry.t)}`;
+    const tmp = `__ensaio_prova_${randomBytes(6).toString('hex')}`;
+    const rel = `${literal(table)}::regclass`;
+    const own = `where conrelid = ${rel} and conname = ${literal(entry.n)} and contype = 'c'`;
+    let rows;
+    try {
+      rows = await scratch.query(
+        `begin;
+         select set_config('search_path', ${literal(searchPath)}, true);
+         alter table ${table} add constraint ${quote(tmp)} ${text};
+         select (select md5(pg_get_constraintdef(oid)) from pg_constraint where conrelid = ${rel} and conname = ${literal(tmp)}),
+                (select md5(pg_get_constraintdef(oid)) from pg_constraint ${own}),
+                (select ${DEPS_MD5('oid')} from pg_constraint where conrelid = ${rel} and conname = ${literal(tmp)}),
+                (select ${DEPS_MD5('oid')} from pg_constraint ${own}),
+                (select conrelid::regclass::text || '.' || conname from pg_constraint ${own}),
+                (select count(*) from pg_constraint ${own});
+         rollback;`,
+      );
+    } catch {
+      continue; // o texto não é reanalisado como CHECK desta tabela: continua bloqueando
+    }
+    const [tmpDef, restoredDef, tmpDeps, restoredDeps, restoredKey, count] =
+      rows.at(-1) ?? [];
+    if (
+      count === '1' &&
+      restoredKey === key && // mesma identidade (resolvida no mesmo search_path da origem)
+      tmpDef &&
+      tmpDef === restoredDef && // mesma expressão depois de reanalisada
+      tmpDeps === restoredDeps &&
+      restoredDeps === entry.r // e as mesmas funções/operadores/tipos/colunas da origem
+    ) {
+      group.changed.splice(group.changed.indexOf(key), 1);
+      equivalent.push(key);
+    }
+  }
+  return equivalent;
 }
 
 function quote(name) {

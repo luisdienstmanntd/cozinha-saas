@@ -115,18 +115,51 @@ export async function readCatalog(queryFn, schemas) {
   return catalog;
 }
 
-// Diferenças como mensagens curtas (categoria + nome). Vazio = o restaurado é equivalente.
-export function compareCatalogs(source, restored) {
-  const problems = [];
+// Dependências de um objeto de catálogo (funções, operadores, tipos e colunas que a expressão usa), descritas
+// como o PostgreSQL as imprime e resumidas em md5. Duas expressões só são a mesma se resolveram os mesmos
+// objetos. Depende do search_path da sessão: origem e prova usam o MESMO (ver `search_path` no estado).
+export const DEPS_MD5 = (oid) =>
+  `(select md5(coalesce(string_agg(pg_describe_object(d.refclassid, d.refobjid, d.refobjsubid), '|' order by pg_describe_object(d.refclassid, d.refobjid, d.refobjsubid)), ''))
+      from pg_depend d where d.classid = 'pg_constraint'::regclass and d.objid = ${oid})`;
+
+// Evidência para provar que uma CHECK foi só reescrita pelo PostgreSQL (ver `resolveRewrittenChecks` em
+// ensaio.mjs). Por restrição: chave do catálogo (`k`), esquema/tabela/nome (`s`,`t`,`n`), texto (`d`), md5 do texto
+// (`h`, o mesmo valor que o catálogo registra) e md5 das dependências (`r`). Lida na MESMA sessão/snapshot do
+// catálogo. Só existe no estado local do executor do ENSAIO: nunca vai ao artefato, ao log ou à aplicação.
+export function checkTextQuery(schemas) {
+  const s = list(schemas);
+  return `select c.conrelid::regclass::text || '.' || c.conname,
+                 json_build_object('k', c.conrelid::regclass::text || '.' || c.conname, 's', n.nspname, 't', rel.relname,
+                                   'n', c.conname, 'd', pg_get_constraintdef(c.oid), 'h', md5(pg_get_constraintdef(c.oid)),
+                                   'r', ${DEPS_MD5('c.oid')})::text
+            from pg_constraint c join pg_namespace n on n.oid = c.connamespace join pg_class rel on rel.oid = c.conrelid
+           where c.contype = 'c' and c.conrelid <> 0 and n.nspname in (${s}) order by 1`;
+}
+
+export const SEARCH_PATH_SQL = "select current_setting('search_path')";
+
+// Diferenças estruturadas por categoria: ausentes, a mais e alteradas (chaves = nomes de objetos).
+export function diffCatalogs(source, restored) {
+  const out = [];
   for (const category of Object.keys(source)) {
     const a = source[category] ?? {};
     const b = restored[category] ?? {};
     const missing = Object.keys(a).filter((k) => !(k in b));
     const extra = Object.keys(b).filter((k) => !(k in a));
     const changed = Object.keys(a).filter((k) => k in b && a[k] !== b[k]);
-    const show = (items) =>
-      items.slice(0, 5).join('; ') +
-      (items.length > 5 ? ` (+${items.length - 5})` : '');
+    if (missing.length || extra.length || changed.length)
+      out.push({ category, missing, extra, changed });
+  }
+  return out;
+}
+
+// Mensagens curtas (categoria + nomes de objetos, nunca definições).
+export function describeDiffs(diffs) {
+  const show = (items) =>
+    items.slice(0, 5).join('; ') +
+    (items.length > 5 ? ` (+${items.length - 5})` : '');
+  const problems = [];
+  for (const { category, missing, extra, changed } of diffs) {
     if (missing.length)
       problems.push(
         `${category}: ${missing.length} objeto(s) do banco de origem ausente(s) na restauração: ${show(missing)}`,
@@ -141,6 +174,11 @@ export function compareCatalogs(source, restored) {
       );
   }
   return problems;
+}
+
+// Diferenças como mensagens curtas (categoria + nome). Vazio = o restaurado é equivalente.
+export function compareCatalogs(source, restored) {
+  return describeDiffs(diffCatalogs(source, restored));
 }
 
 // Papéis citados em permissões e donos do dump (pg_restore -f -): o banco descartável os cria vazios (sem
