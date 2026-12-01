@@ -54,7 +54,7 @@ Fotografia consolidada, **não é bloqueio** nem fonte de verdade: o Git e o Git
 - **Registro:** [`gestao-fornecedores-paralelo.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/gestao-fornecedores-20261130/docs/ia-tarefas/gestao-fornecedores-paralelo.md)
 
 ### painel-ia-ativas: este painel e o protocolo de retomada
-- **IA / status:** Claude Code · em_andamento (WIP) · **Branch:** `claude/painel-ia-ativas` · **PR:** a abrir em rascunho · **base** `90e7f5e`
+- **IA / status:** Claude Code · em_andamento (WIP) · **Branch:** `claude/painel-ia-ativas` · **PR:** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho · **base** `90e7f5e`
 - **Reservados:** este arquivo, `COORDENACAO_IA.md`, `ia-tarefas/MODELO.md`, seção de coordenação de `AGENTS.md`, `CLAUDE.md`
 - **Próxima ação:** revisão independente · **Autorizações pendentes:** merge (publica o site)
 - **Registro:** [`painel-ia-ativas.md`](ia-tarefas/painel-ia-ativas.md)

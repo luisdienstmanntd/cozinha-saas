@@ -6,7 +6,7 @@
 - **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação")
 - **Estado:** aguardando_aceite (revisão independente)
 - **Branch / worktree:** `claude/painel-ia-ativas`; worktree de nuvem `/home/user/wt-ia-ativas` (efêmero)
-- **PR:** rascunho (link no corpo do PR e em `IA_ATIVAS.md` após a consolidação)
+- **PR:** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho
 - **Commit base:** `main` `90e7f5e`
 - **Último commit confirmado:** ver `git log origin/claude/painel-ia-ativas -1`
 - **Último checkpoint:** 01/12/2026 13:20 UTC
