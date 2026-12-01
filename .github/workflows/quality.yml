@@ -54,6 +54,8 @@ jobs:
       - run: npm run test:db
       - run: npx supabase db advisors --type security --level warn --fail-on warn
       - run: npm run test:integration
+      - name: Migrações controladas (D-081) em bancos descartáveis com dados fictícios
+        run: npm run test:hosted-db
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
       - name: Guardar o resultado dos testes de navegador (só se falhar)

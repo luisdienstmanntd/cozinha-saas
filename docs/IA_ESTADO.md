@@ -2,7 +2,6 @@
 
 Leia `COORDENACAO_IA.md` antes de alterar o projeto. Este índice é uma fotografia, não um bloqueio nem garantia de atualidade. Confira sempre o Git e o GitHub; cada tarefa mantém detalhes e checkpoints próprios em `ia-tarefas/`. Para evitar conflitos, edite apenas a linha da tarefa e o resumo necessários, preservando registros de outras sessões.
 
-
 ## Equipe e segurança de senhas — 27/11/2026
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
@@ -228,3 +227,9 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 ## Corrigir cadastro de produto (D-080) — 29/11/2026
 
 - Claude Code, branch `claude/corrigir-cadastro-produto`, base `main` `b930ed9`. Fatia D da auditoria: renomear, arquivar e reativar produto e preparação, com migração `20261129000000_product_corrections.sql` (não aplicada no hospedado). PR em rascunho aguardando aceite de luis; migração antes do merge, cada passo com autorização. [Registro](ia-tarefas/corrigir-cadastro-produto.md), [detalhes](FASE_CORRIGIR_CADASTRO.md).
+
+## Migrações controladas do banco hospedado (D-081) — 29/11/2026
+
+- Claude Code, branch `claude/migracoes-controladas` (mesclada, #106, `10fcbee`), base `main` `b930ed9`. Workflow manual do GitHub Actions com pré-validação somente leitura, aprovação obrigatória por ambiente, backup verificado e validação posterior; revisão técnica de 29/11 feita (tag de liberação, TLS verificado, backup preservado antes de aplicar; parecer na seção 10 do documento). **Estado em 30/11:** (1) **infraestrutura ativada** por luis: ambientes, revisor, regra de tags, certificado e TLS verificado, segredos de leitura, escrita e backup, variável de ativação e tag `migracoes-2026-11-30-1`; (2) **leitura validada**: primeira pré-validação real com sucesso, só leitura; (3) **NÃO homologados**: conexão de escrita, backup, envio do artefato, restauração, aplicação e validação posterior; **nenhuma migração aplicada**. Em 29/11, antes da configuração, estava desligado e sem segredos ou ambientes (histórico). PRs #98, #102 e #105 intocados. [Registro de ativação](MIGRACOES_CONTROLADAS_REGISTRO.md), [tarefa](ia-tarefas/migracoes-controladas.md), [documento](MIGRACOES_CONTROLADAS.md). **30/11 (tarde):** segunda pré-validação real com sucesso (execução 46431569818); PR #109 (branch `claude/ensaio-backup-d081`) implementa a operação `ensaio-backup` e foi **mesclado na `main` (`43503b4`)** após duas revisões independentes (backup consistente por snapshot, restauração num PostgreSQL descartável, sem aplicar migração), ainda sem rodar no hospedado (precisa da tag `migracoes-2026-11-30-3`, criada por luis); complemento da D-081, sem D nova. Próximo D livre: D-082.
+
+- **Estado em 01/12/2026 (quatro camadas):** (1) infraestrutura e pré-validação **homologadas**; (2) backup e restauração **homologados** pelo `ensaio-backup` (tag `migracoes-2026-12-01-4`, execução 46571722755, `main` `04b6cef`, 51 tabelas, catálogo de 1569 objetos; correção das 14 CHECKs no #113 mesclado); (3) aplicação de migração e validação posterior **NÃO homologadas**, nenhuma migração aplicada, D-080 pendente (#105 sem atualizar; plano na seção 7 de `MIGRACOES_CONTROLADAS_REGISTRO.md`); (4) recuperação completa de um projeto Supabase **pendência pré-piloto distinta**. Registro no #110 (rascunho, sem merge).
