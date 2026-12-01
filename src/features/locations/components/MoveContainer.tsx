@@ -51,12 +51,16 @@ export function MoveContainer({
   const [done, setDone] = useState(false);
   const intent = useRef(crypto.randomUUID());
   const draftScope = useRef<HTMLElement | null>(null);
+  const mounted = useRef(false);
   const draftKey = `move-container-${containerId}`;
 
-  useEffect(
-    () => () => markUnitDraftKeyClean(draftKey, draftScope.current),
-    [draftKey],
-  );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      markUnitDraftKeyClean(draftKey, draftScope.current);
+    };
+  }, [draftKey]);
 
   const { organizationId, establishmentId } = scope;
   useEffect(() => {
@@ -112,10 +116,12 @@ export function MoveContainer({
         confirmMismatch: confirm,
         intentId: intent.current,
       });
+      if (!mounted.current) return;
       markUnitDraftKeyClean(draftKey, draftScope.current);
       setDone(true);
       onMoved();
     } catch (cause) {
+      if (!mounted.current) return;
       if (cause instanceof LocationRejected) {
         setNeedsConfirmation(cause.needsConfirmation);
         setError(cause.message);
@@ -124,7 +130,7 @@ export function MoveContainer({
           cause instanceof Error ? cause.message : 'Não foi possível concluir.',
         );
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
 
@@ -228,6 +234,7 @@ export function MoveContainer({
         className="secondary"
         type="button"
         data-draft-discard={draftKey}
+        disabled={busy}
         onClick={onClose}
       >
         Cancelar

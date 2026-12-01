@@ -37,3 +37,14 @@
 - Git: `core.autocrlf=true` em configuração de sistema, `core.eol` não definido; `git ls-files --eol` mostra arquivos da base `i/lf w/crlf` e arquivo alterado `i/lf w/lf`. Diagnóstico ainda requer comparação limpa.
 - `npm explain` e `npm ls`: ESLint 10.14.0 usa `cross-spawn@7.0.6` por `^7.0.6`; `npm audit --json` relata GHSA-ghv9-86vm-4v8m crítica. Proposta separada, sem alterar dependências.
 - Próximo: testes TDD com Promise controlada para cancelamento e resposta tardia; comparação de formato com checkouts limpos de base e HEAD e versões iguais.
+
+### P2 — reprodução antes da correção
+
+- Teste com Promise controlada falhou em dois pontos: Cancelar não ficava desabilitado durante envio e resposta após desmontagem chamava `onMoved` do formulário anterior, podendo limpar chave igual à de nova instância. A correção será local, mantendo recuperação da intenção pelo gateway existente.
+
+### P1–P3 — evidências e correção local
+
+- Checkouts limpos separados de base `90e7f5e` e PR `50bd43b`, com `git -c core.autocrlf=false worktree add --detach`, `git ls-files --eol` = `i/lf w/lf`; mesmos Node 24.22.3, npm 10.9.2 e Prettier 3.9.10. `npm run format:check` passou em ambos. Checkout original mostra `core.autocrlf=true` em Git de sistema e `core.eol` não definido; 210 avisos eram finais de linha CRLF no checkout, não dívida real demonstrada. Sem alteração de configuração global ou reformatar. A CI não roda `format:check`.
+- P2: com Promise controlada ambos testes falharam antes; depois Cancelar fica desabilitado durante requisição e retorno após desmontagem não chama callback nem limpa rascunho da nova instância. Resultado incerto conserva intenção no gateway existente; testes de reenvio e pending mantidos. Testes focados 46/46 antes da última asserção; 21/21 após.
+- P3: `npm explain`/`npm ls`: única cadeia `eslint@10.14.0 -> cross-spawn@7.0.6`, dependência de desenvolvimento; `npm ls --omit=dev` vazia. `npm audit --json`: GHSA-ghv9-86vm-4v8m, crítica, correção disponível. `npm view cross-spawn@7.1.0` confirma versão existente e Node >=8; proposta futura em PR separado: atualizar somente lockfile para 7.1.0 dentro de `^7.0.6`, verificar diff, `npm ci`, audit e gates, coordenar D-080. Não alterar package ou lockfile neste PR.
+- Próximo: executar gates e CI do novo commit; PR #114 permanece rascunho, sem merge ou deploy.

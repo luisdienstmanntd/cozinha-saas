@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUnitDrafts } from '../../identity/application/useUnitDrafts';
@@ -214,6 +214,90 @@ describe('rascunho de mudança de local', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(confirm).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Novo local')).not.toBeInTheDocument();
+  });
+  it('não permite cancelar enquanto a transferência está pendente', async () => {
+    let finish!: (value: string) => void;
+    vi.mocked(gateway.move).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<Harness />);
+    await screen.findByRole('option', { name: /Câmara/ });
+    await userEvent.selectOptions(
+      screen.getByLabelText('Novo local'),
+      locationId,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Registrar local' }),
+    );
+    const cancel = screen.getByRole('button', { name: 'Cancelar' });
+    expect(cancel).toBeDisabled();
+    await userEvent.click(cancel);
+    expect(screen.getByLabelText('Novo local')).toHaveValue(locationId);
+    expect(gateway.move).toHaveBeenCalledOnce();
+    await act(async () => finish('movimento-ficticio'));
+  });
+  it('resposta após desmontagem não limpa rascunho novo nem chama retorno antigo', async () => {
+    let finish!: (value: string) => void;
+    vi.mocked(gateway.move).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const moved = vi.fn();
+    function Switch() {
+      useUnitDrafts();
+      const [generation, setGeneration] = useState(0);
+      return (
+        <div data-unit-draft-scope={scope.establishmentId}>
+          <button onClick={() => setGeneration((v) => v + 1)}>
+            Trocar formulário
+          </button>
+          <MoveContainer
+            key={generation}
+            scope={scope}
+            containerId={containerId}
+            userId="pessoa-ficticia"
+            gateway={gateway}
+            loadMembers={() =>
+              Promise.resolve([
+                {
+                  user_id: 'pessoa-ficticia',
+                  display_name: 'Pessoa',
+                  role: 'owner',
+                },
+              ])
+            }
+            current={undefined}
+            onMoved={moved}
+            onClose={() => {}}
+          />
+        </div>
+      );
+    }
+    render(<Switch />);
+    await screen.findByRole('option', { name: /Câmara/ });
+    await userEvent.selectOptions(
+      screen.getByLabelText('Novo local'),
+      locationId,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Registrar local' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Trocar formulário' }),
+    );
+    await screen.findByRole('option', { name: /Câmara/ });
+    await userEvent.selectOptions(
+      screen.getByLabelText('Novo local'),
+      locationId,
+    );
+    await act(async () => finish('movimento-ficticio'));
+    expect(moved).not.toHaveBeenCalled();
+    expect(
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+    ).toBe(false);
   });
   it('falha mantém dados e reenvia a mesma intenção', async () => {
     vi.mocked(gateway.move)
