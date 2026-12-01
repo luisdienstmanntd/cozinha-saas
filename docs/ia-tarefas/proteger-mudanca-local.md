@@ -18,3 +18,10 @@
 - `MoveContainer`: chave de rascunho por recipiente, limpeza no sucesso e desmontagem, cancelamento pelo detector existente e opção estável para autor durante carregamento. Sem mudança em hook global ou arquivos proibidos.
 - Testes: reprodução antes falhou como esperado; depois passou. Componente próprio cobre intacto, recusa, confirmação, retorno inicial, sucesso, rede e mesma intenção, desmontagem e outro recipiente; `locations`, `IdentityDrafts`, `IdentitySession` e componente: 43/43 passaram (execução anterior ao último acréscimo; componente próprio 7/7 após acréscimo). E2E recebeu percurso de recusar/aceitar em `locations.spec.mjs`, ainda não executado.
 - Ambiente: Docker Desktop ligado, mas `supabase_db_cozinha-saas` usa portas padrão 54321/54322; propriedade e caráter descartável não confirmados. Não executar reset, integração ou E2E contra essa instância. Gates gerais e alternativa de ambiente isolado ainda pendentes.
+
+## Gates e CI em andamento — 01/12/2026
+
+- Node 24.22.3: lint e typecheck passaram; Vitest completo 850/850 em 75 arquivos; build passou com avisos de Vite/chunks. Prettier direcionado nos três arquivos alterados passou.
+- `npm run format:check` global falhou em 210 arquivos, fora do escopo; executado também em arquivo extraído da `origin/main` `90e7f5e`, falhou em 211 arquivos, portanto não corrigir em massa nesta tarefa.
+- `npm run test:ci-scripts` falhou no Windows em testes de shell com `ENOENT` para logs temporários; execução Linux independente em andamento, resultado não presumido. `npm ci` reportou advisory crítico `cross-spawn` (`GHSA-ghv9-86vm-4v8m`); atualizar dependências fora do escopo.
+- CI manual [46641359566](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46641359566) no commit `d08ab66812964f49280ec64b47ac4ce067382bf8`, com Supabase descartável do runner; não tocou o Supabase local existente. Sem deploy. Aguarda integração e E2E; nenhum resultado ainda declarado.
