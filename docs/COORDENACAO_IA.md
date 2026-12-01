@@ -5,9 +5,9 @@ Este protocolo permite que Codex, Claude Code e outros assistentes retomem traba
 ## Ordem de leitura em toda sessão
 
 1. Regras permanentes: `AGENTS.md` (e `CLAUDE.md` para Claude Code) e este protocolo.
-2. [`IA_ATIVAS.md`](IA_ATIVAS.md): quem trabalha em quê, recursos reservados e autorizações pendentes. Se houver PR de consolidação do painel aberto, leia também a versão dele (`git show origin/<branch>:docs/IA_ATIVAS.md`), que é mais recente que a da `main`.
-3. Git local e remoto, branches e PRs (passo 2 da seção seguinte). O GitHub prevalece sobre o painel.
-4. O registro da tarefa selecionada, na branch dela, a partir do bloco "Estado atual" e do último checkpoint; depois o diff desde o commit desse checkpoint (`git diff <commit>..origin/<branch>`).
+2. [`IA_ATIVAS.md`](IA_ATIVAS.md): quem trabalha em quê, recursos reservados e autorizações pendentes. Leia a versão do PR de consolidação aberto, quando existir (seção [Consolidação do painel](#consolidação-do-painel)); senão, a da `main`. O painel não autoriza nenhuma ação.
+3. Git local e remoto, branches e PRs (passo 2 da seção seguinte), branches novas fora do painel ([Descoberta](#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)) e, se a tarefa puder tocar o banco hospedado ou outro serviço, os workflows recentes ([Operações hospedadas](#antes-de-qualquer-ação-hospedada)). O GitHub prevalece sobre o painel.
+4. O registro da tarefa selecionada, na branch dela, a partir do bloco "Estado atual" e do último checkpoint publicado; depois o diff desde esse checkpoint (`git diff <commit do checkpoint>..origin/<branch>`; o commit vem do Git, ver [Identidade dos checkpoints](#identidade-dos-checkpoints)).
 5. Os demais documentos só quando relevantes ou exigidos pela tarefa: decisões (`DECISOES.md`) e regras de teste (`TESTES_QUALIDADE.md`) que a mudança toca, o prompt da fase e as entradas de `IA_ESTADO.md` ligadas à tarefa. Não carregue o histórico inteiro em toda sessão; isso não dispensa ler as decisões, regras e testes pertinentes, nem a leitura exigida por `AGENTS.md` antes de implementar.
 
 ## Antes de alterar qualquer coisa
@@ -17,6 +17,24 @@ Este protocolo permite que Codex, Claude Code e outros assistentes retomem traba
 3. Identifique tarefas que possam tocar os mesmos arquivos, banco, migrações, ambiente ou testes. Se houver proprietário ativo, intenção conflitante, resultado incerto ou estado impossível de reconciliar, não sobrescreva nem continue a mesma parte em paralelo. Coordene com o responsável ou peça orientação ao usuário; trabalho comprovadamente independente pode continuar. Não trate silêncio ou um registro antigo como liberação automática.
 4. Divida a tarefa em incrementos pequenos e verificáveis. Anote objetivo, critérios, riscos, responsável/sessão identificável sem dados sensíveis, branch/worktree, base, arquivos previstos, dependências e próximo passo. Crie `docs/ia-tarefas/<id-descritivo>.md` antes da primeira mudança funcional, com o bloco "Estado atual" do modelo, e registre o início em `IA_ESTADO.md`. A entrada no painel `IA_ATIVAS.md` é feita pela consolidação (seção própria abaixo). Se a tarefa já existir, acrescente uma entrada datada em vez de apagar o histórico. Quando aplicável, indique também decisões e prompt da fase.
 5. Para trabalho em paralelo, prefira branches e worktrees separados; comunique a reserva dos arquivos e recursos antes de editar. Em máquinas diferentes, publique o checkpoint em uma branch de trabalho e confira novamente o remoto antes de começar. Um arquivo versionado ou um `git fetch` **não é um bloqueio distribuído**: duas IAs podem iniciar ao mesmo tempo. Se não for possível confirmar exclusividade, não trabalhem simultaneamente na mesma área.
+
+## Antes de qualquer ação hospedada
+
+Vale em toda sessão que possa disparar, aprovar ou repetir operação no banco hospedado, no Cloudflare ou em outro serviço, **inclusive numa retomada normal**:
+
+1. Listar as execuções recentes e as que estão em andamento, na fila ou aguardando aprovação: `gh api "repos/<dono>/<repo>/actions/runs?per_page=20" --jq '.workflow_runs[]|"\(.id) \(.name) \(.head_branch) \(.status)/\(.conclusion) \(.created_at)"'` e, para uma execução, `.../actions/runs/<id>/jobs`.
+2. Conferir as tags de liberação (`git ls-remote origin 'refs/tags/migracoes-*'`) e o registro da operação (para migrações, `MIGRACOES_CONTROLADAS_REGISTRO.md`).
+3. Havendo execução em andamento, aguardando aprovação ou com desfecho desconhecido, não disparar outra nem aprovar sem registrar o desfecho da anterior. Migração já aplicada não se reaplica.
+4. Nem o painel, nem um checkpoint, nem um registro de outra IA autorizam aplicar, reaplicar, mesclar ou publicar: isso exige autorização específica de luis, conforme `AGENTS.md` e a D-081.
+
+## Descoberta de tarefas sem PR ou fora do painel
+
+Leitura direcionada, sem abrir todas as branches:
+
+1. `git fetch origin` e listar só as branches com commit posterior à última consolidação do painel, em UTC: `TZ=UTC git for-each-ref --sort=-committerdate refs/remotes/origin --format='%(committerdate:iso-strict-local) %(refname:short)'`, parando na data do cabeçalho do painel. Descarte as já contidas na `main` (`git merge-base --is-ancestor origin/<branch> origin/main`; em clone raso, `gh api repos/<dono>/<repo>/compare/main...<branch> --jq .status` igual a `behind` ou `identical`).
+2. Para cada branch nova ou fora do painel, achar o registro sem checkout: `git diff --name-only origin/main...origin/<branch> -- docs/ia-tarefas/` (sem histórico local, `gh api repos/<dono>/<repo>/compare/main...<branch> --jq '.files[].filename'`).
+3. Ler só o bloco "Estado atual" desse registro (`git show origin/<branch>:docs/ia-tarefas/<id>.md`) e, se a área puder coincidir com a sua, os arquivos alterados na branch.
+4. Ausência no painel ou falta de PR aberto **não** significa recursos livres. Se não for possível verificar exclusividade, não iniciar trabalho concorrente naquela área; registrar e perguntar.
 
 ## Checkpoints durante a tarefa
 
@@ -39,6 +57,21 @@ Registre um checkpoint, e atualize o bloco "Estado atual" do registro, nestes mo
 8. ao notar sinal de que o limite de créditos ou de contexto pode estar próximo.
 
 O item 8 depende de sinais que nem sempre existem: nenhuma IA consegue detectar ou antecipar todos os limites, por isso os itens 1 a 7 não podem esperar por ele. Sempre que autorizado, faça commit e push da branch de trabalho logo após o checkpoint; trabalho incompleto leva **WIP** na mensagem do commit e no registro. Não espere o fim da tarefa para registrar progresso. Checkpoints só documentais podem usar `[skip ci]` quando o usuário não quiser execução automática; checks pulados não contam como aprovados.
+
+### Identidade dos checkpoints
+
+Cada checkpoint distingue, sem misturar:
+
+| Campo | Como obter |
+| --- | --- |
+| Commit base | `git merge-base origin/main origin/<branch>` ou o registrado na criação |
+| Último commit de código efetivamente testado | hash em que os testes rodaram; toda evidência de teste cita esse hash |
+| Último checkpoint publicado | pelo Git, não pelo documento: `git log -1 --format='%h %cI' origin/<branch> -- docs/ia-tarefas/<id>.md` |
+| HEAD remoto | `git ls-remote origin refs/heads/<branch>` |
+| Alterações locais não publicadas | `git status --short` e `git log origin/<branch>..HEAD`; declarar "nenhuma" ou o que ficou só local |
+| Data e hora | sempre com fuso (ex.: `01/12/2026 14:25 UTC`) |
+
+Um documento não precisa conter o hash do próprio commit que o grava; esse hash é obtido do Git. Resultados de teste nunca são atribuídos a um commit diferente do testado.
 
 ## Ao retomar ou encerrar
 
@@ -66,23 +99,38 @@ A IA sucessora confronta o checkpoint com o Git real (passos de recuperação ab
 
 1. Ler o bloco "Estado atual" e o último checkpoint do registro na branch remota (`git fetch origin <branch>` e `git show origin/<branch>:docs/ia-tarefas/<id>.md`).
 2. Comparar com o real: `git log origin/<branch> -5`, `git status` do worktree (se acessível), checks do último commit e estado do PR. Um commit mais novo que o checkpoint indica trabalho não registrado: leia o diff desde o commit do checkpoint antes de qualquer outra coisa.
-3. Conferir operações que podiam estar em andamento (execução de workflow, CI, migração) pelo GitHub antes de repetir qualquer uma; não reaplique nem redispare sem confirmar o desfecho anterior.
+3. Conferir operações que podiam estar em andamento (execução de workflow, CI, migração) pelo GitHub, como em [Antes de qualquer ação hospedada](#antes-de-qualquer-ação-hospedada), antes de repetir qualquer uma; não reaplique nem redispare sem confirmar o desfecho anterior.
 4. Registrar um checkpoint de retomada com as divergências encontradas e só então seguir a próxima ação, refazendo os testes exigidos pela mudança.
 
-## Concorrência e consolidação do painel
+### Recuperação sem registro de transferência
 
-- Cada IA modifica somente o próprio registro de tarefa (bloco "Estado atual" e checkpoints) na própria branch. O registro é a "entrada própria"; o painel é uma cópia resumida dele.
-- `IA_ATIVAS.md` é editado por **um consolidador por vez**: a IA que abre o PR de consolidação (título começando por "Painel IA_ATIVAS"). Antes de abrir, confira se já há um aberto; se houver, não abra outro, atualize-o só se for o responsável dele, ou avise. Uma tarefa nova pode entrar no painel no mesmo PR que cria seu registro apenas se nenhum PR de consolidação estiver aberto.
-- O consolidador relê o GitHub (PRs abertos, pontas, checks, registros nas branches) e concilia: atualiza a entrada de cada tarefa a partir do registro dela, sem apagar entradas de outras IAs; tarefa encerrada sai do painel só depois de confirmada no GitHub (merge ou fechamento) e fica no histórico de `IA_ESTADO.md`.
-- O painel guarda referências (branch, PR, caminho do registro, commit) e poucos campos; não copie relatórios. Isso evita sincronização duplicada: o detalhe vive em um lugar só.
-- O painel **não é mecanismo de bloqueio distribuído**: duas IAs podem ler a mesma versão ao mesmo tempo. A reserva de arquivos é um aviso, que precisa ser confirmado nos PRs abertos.
-- Se o painel divergir do GitHub, vale o GitHub: registre a divergência e reconcilie na próxima consolidação.
+Interrupções abruptas (limite de créditos, perda de conexão, encerramento inesperado) deixam a tarefa sem checkpoint de transferência. Nesse caso:
+
+1. Só com autorização de luis a IA sucessora assume e reconstrói um **checkpoint de recuperação** a partir de Git (branch, HEAD remoto, commits desde o último checkpoint), arquivos disponíveis, PRs, resultados de teste e execuções de workflow.
+2. Operações interrompidas não são presumidas concluídas nem bem-sucedidas: confirme o desfecho de cada uma no GitHub ou no serviço; se não for possível, registre "desfecho desconhecido" e não repita a operação sem autorização.
+3. Trabalho local alheio (worktree, stash, arquivos não publicados em outra máquina) não é modificado nem descartado; se não estiver acessível, registre que não foi recuperado.
+4. O checkpoint de recuperação lista explicitamente o que **não** pôde ser recuperado ou verificado e registra a transferência (antigo responsável, novo responsável, autorização de luis com data).
+
+## Concorrência entre IAs
+
+- Cada IA modifica somente o próprio registro de tarefa (bloco "Estado atual" e checkpoints) na própria branch, e a própria entrada em `IA_ESTADO.md`. O registro é a "entrada própria"; o painel é uma cópia resumida dele.
+- O painel guarda referências (branch, PR, caminho do registro, commits) e poucos campos; não copie relatórios. O detalhe vive em um lugar só, o que evita sincronização duplicada.
+- O painel **não é mecanismo de bloqueio distribuído**: duas IAs podem ler a mesma versão ao mesmo tempo. A reserva de arquivos é um aviso, que precisa ser confirmado nos PRs abertos e na descoberta de branches.
+- Se o painel divergir do GitHub, vale o GitHub: registre a divergência no próprio registro e o consolidador reconcilia.
+
+## Consolidação do painel
+
+- **Só o consolidador designado edita `IA_ATIVAS.md`.** PRs de tarefa não alteram o painel, nem para incluir a própria tarefa: o consolidador a encontra pela descoberta de branches.
+- **PR de consolidação:** existe no máximo um aberto, identificado por título iniciado por "Painel IA_ATIVAS" e branch `<ia>/painel-ia-ativas[-<data>]`; o cabeçalho do painel nomeia o consolidador e o PR. Para localizar: `gh api "repos/<dono>/<repo>/pulls?state=open&per_page=100" --jq '.[]|select(.title|startswith("Painel IA_ATIVAS"))|"\(.number) \(.head.ref)"'`. Mais de um aberto é divergência: avise luis, não escolha sozinho.
+- **Atualizar sem merge:** o consolidador publica cada atualização como commit na branch do PR de consolidação; quem lê usa `git show origin/<branch>:docs/IA_ATIVAS.md`. Merge na `main` (que publica o site) só ocasionalmente e com autorização de luis; depois dele, o consolidador abre o próximo PR de consolidação.
+- **Ao consolidar:** reler o GitHub (PRs, HEADs, checks, workflows, branches novas) e os blocos "Estado atual"; atualizar cada entrada sem apagar entradas de outras IAs; tarefa encerrada sai só depois de confirmada no GitHub (merge ou fechamento) e permanece no histórico de `IA_ESTADO.md`.
+- **Transferir a consolidação:** só com autorização de luis. O consolidador atual registra um checkpoint de transferência no próprio registro e atualiza o cabeçalho do painel; o novo consolidador continua no mesmo PR (se puder publicar na branch) ou abre o seguinte depois que o anterior for fechado ou mesclado.
 
 ## Sincronização entre branches
 
 As branches de trabalho podem ficar dias fora da `main`, e o merge publica o site, por isso o checkpoint mais recente quase nunca está na `main`. Para encontrá-lo sem merge:
 
-- `git fetch origin` e `git for-each-ref --sort=-committerdate refs/remotes/origin --format='%(committerdate:iso) %(refname:short)'` listam as branches mais recentes;
+- a [descoberta de tarefas](#descoberta-de-tarefas-sem-pr-ou-fora-do-painel) lista as branches mais recentes ainda fora da `main`;
 - `git log -1 origin/<branch> -- docs/ia-tarefas/<id>.md` mostra quando o registro mudou pela última vez;
 - `git show origin/<branch>:docs/ia-tarefas/<id>.md` lê o registro sem checkout; sem clone, `gh api repos/<dono>/<repo>/contents/docs/ia-tarefas/<id>.md?ref=<branch>` faz o mesmo;
 - o painel aponta para o registro na branch, não para uma cópia na `main`.

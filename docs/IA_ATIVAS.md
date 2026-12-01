@@ -1,71 +1,54 @@
 # Painel de tarefas ativas entre IAs
 
-Fotografia consolidada, **não é bloqueio** nem fonte de verdade: o Git e o GitHub prevalecem. Leia depois das regras permanentes e antes de escolher uma tarefa ([protocolo](COORDENACAO_IA.md)). Cada entrada traz só referências e o mínimo para decidir; detalhes ficam no registro da tarefa, na branch dela. Histórico encerrado: [IA_ESTADO.md](IA_ESTADO.md).
+Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não autoriza nada**, em especial aplicar ou reaplicar migração, mesclar ou publicar. O Git e o GitHub prevalecem. Ordem de leitura e regras: [protocolo](COORDENACAO_IA.md). Detalhes ficam no registro de cada tarefa, na branch dela; histórico encerrado em [IA_ESTADO.md](IA_ESTADO.md).
 
-- **Consolidado por:** Claude Code, 01/12/2026 13:05 UTC, a partir da API do GitHub; `main` em `90e7f5e`.
-- **Como atualizar:** só o consolidador da vez edita este arquivo ([§ Concorrência](COORDENACAO_IA.md#concorrência-e-consolidação-do-painel)). As demais IAs atualizam o bloco "Estado atual" do próprio registro, na própria branch.
-- **Ler o registro remoto mais recente sem merge:** `git fetch origin <branch>` e `git show origin/<branch>:docs/ia-tarefas/<id>.md`.
-- Campos não verificáveis daqui aparecem como "não registrado" ou "declarado no registro"; nada foi presumido.
+- **Consolidado em:** 01/12/2026 14:25 UTC, pela API do GitHub; `main` `90e7f5e`.
+- **Consolidador designado:** Claude Code, pelo PR de consolidação [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) (proposto; vale após confirmação de luis). Só ele edita este arquivo; transferência só com autorização de luis ([§ Consolidação](COORDENACAO_IA.md#consolidação-do-painel)).
+- **Tarefas fora do painel:** a ausência aqui não libera recursos; procure branches novas ([§ Descoberta](COORDENACAO_IA.md#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)).
+- Status usados: **ativo** (desenvolvimento), **aguardando** (revisão ou autorização), **bloqueado** (dependência), **preservado** (rascunho parado), **concluído**. "Declarado" = consta só no registro, não verificável daqui.
 
-## Ativas
+## Operações hospedadas (conferir de novo antes de qualquer ação)
 
-### proteger-mudanca-local: proteger rascunho da mudança de local
-- **IA / status:** Codex · em_andamento (revisão independente do próprio PR iniciada em 01/12)
-- **Branch / worktree:** `codex/proteger-mudanca-local-20261201` · `D:/codex-proteger-mudanca-local-20261201` (declarado no registro)
-- **PR:** [#114](https://github.com/luisdienstmanntd/cozinha-saas/pull/114) rascunho · **base** `90e7f5e` · **último commit** `20b0502` (01/12 12:22 UTC; checks `quality` e `banco-api-e2e` verdes nesse commit)
-- **Último checkpoint:** 01/12/2026, hora não registrada (seção "P1–P3")
-- **Reservados:** `src/features/locations/components/MoveContainer.tsx`, `MoveContainerDraft.test.tsx`, `tests/e2e/locations.spec.mjs`
-- **Depende de:** auditoria `61502e3` (abaixo) · **Último marco:** correção local de cancelamento e resposta tardia, com reprodução prévia
-- **Próxima ação:** executar gates e CI do novo commit · **Bloqueios:** nenhum registrado
-- **Autorizações pendentes:** merge (publica o site); proposta separada de `cross-spawn` só no lockfile
-- **Registro:** [`proteger-mudanca-local.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/proteger-mudanca-local-20261201/docs/ia-tarefas/proteger-mudanca-local.md)
+- Última aplicação: [46664703550](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46664703550) `prevalidar-e-aplicar` da D-080, tag `migracoes-2026-12-01-5` (`90e7f5e`), 14:12 UTC, **sucesso**; pré-validação [46663910491](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46663910491), 14:08 UTC, sucesso.
+- Às 14:23 UTC nenhuma execução de workflow em andamento ou na fila. A D-080 **já está aplicada: não reaplicar**.
+- Segundo a revisão independente de luis (01/12): 32 migrações aplicadas, nenhuma pendente no conjunto aprovado, contagens iguais nas 51 tabelas, nenhuma tabela nova sem RLS, nenhum advisor novo, backup cifrado preservado. Daqui foram verificados só o estado e o resultado das execuções.
 
-### corrigir-cadastro-produto: renomear, arquivar e reativar produto (D-080)
-- **IA / status:** Claude Code · aguardando_aceite
-- **Branch / worktree:** `claude/corrigir-cadastro-produto` · worktree de nuvem, não persistente
-- **PR:** [#105](https://github.com/luisdienstmanntd/cozinha-saas/pull/105) rascunho · **base** `b930ed9`, `main` `90e7f5e` mesclada · **último commit** `58d4513` (01/12 12:37 UTC; CI e Cloudflare verdes)
-- **Último checkpoint:** registro em 29/11/2026; atualização de 01/12 está só no corpo do PR (divergência a reconciliar no registro)
-- **Reservados:** `supabase/migrations/20261129000000_product_corrections.sql`, `src/features/catalog/*`, `BatchPanel.tsx`, `ProductionPanel.tsx`, `history.ts`, D-080
-- **Depende de:** fluxo D-081 (aplicação não homologada) · **Último marco:** branch atualizada com a `main`, migração idêntica (pacote `49b1a487…`)
-- **Próxima ação:** aplicar a migração pelo fluxo D-081 (`prevalidar-e-aplicar`); só então merge
-- **Bloqueios:** aplicação de migração ainda não homologada
-- **Autorizações pendentes:** aplicação no hospedado; merge (publica o site), nessa ordem
+## Ativas e aguardando
+
+### corrigir-cadastro-produto (D-080): renomear, arquivar e reativar produto
+- **Claude Code · aguardando:** merge autorizado e homologação funcional; migração aplicada (acima)
+- **PR** [#105](https://github.com/luisdienstmanntd/cozinha-saas/pull/105) · `claude/corrigir-cadastro-produto` · base `b930ed9` (+ `main` `90e7f5e` mesclada) · HEAD remoto `58d4513`
+- **Último commit testado:** `58d4513` (CI [46648031521](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46648031521) verde; bateria local descrita no PR)
+- **Último checkpoint publicado:** registro alterado pela última vez em 29/11; a atualização de 01/12 está só no corpo do PR e a aplicação ainda não foi registrada (**divergência**)
+- **Reservados:** `src/features/catalog/*`, `BatchPanel.tsx`, `ProductionPanel.tsx`, `history.ts`, migração `20261129000000`
+- **Próxima ação:** registrar a aplicação no registro e no PR; aguardar homologação funcional e autorização de merge (publica o site)
 - **Registro:** [`corrigir-cadastro-produto.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/claude/corrigir-cadastro-produto/docs/ia-tarefas/corrigir-cadastro-produto.md)
 
-### migracoes-controladas: fluxo D-081 (aplicação ainda não homologada)
-- **IA / status:** Claude Code · "mesclada (#106)" no cabeçalho do registro; pela entrada de 01/12 em `IA_ESTADO.md`, infraestrutura, pré-validação e backup/restauração homologados, aplicação não
-- **Branch / PR:** sem PR aberto; última integração [#110](https://github.com/luisdienstmanntd/cozinha-saas/pull/110) em `90e7f5e` · **base** `main`
-- **Último checkpoint:** 01/12/2026, hora não registrada ("segundo ensaio homologado e plano da D-080")
-- **Reservados:** `.github/workflows/migracoes-hospedado.yml`, `scripts/hosted-db/`, ambientes `banco-testes-*`, tags `migracoes-*`
-- **Último marco:** `ensaio-backup` homologado (tag `migracoes-2026-12-01-4`)
-- **Próxima ação:** primeira aplicação real com a D-080, conforme [§7 do registro](MIGRACOES_CONTROLADAS_REGISTRO.md#7-retomada-da-d-080-pr-105-plano-ainda-não-executado)
-- **Bloqueios:** nenhum técnico registrado · **Autorizações pendentes:** tag nova e aprovação do ambiente por luis
-- **Registro:** [`migracoes-controladas.md`](ia-tarefas/migracoes-controladas.md)
-
-### gestao-fornecedores-paralelo: contatos, edição e exclusão auditada
-- **IA / status:** Codex · aguardando revisão humana; "congelado" segundo o registro do #112
-- **Branch / worktree:** `codex/gestao-fornecedores-20261130` · `D:/codex-fornecedores-20261130` (declarado)
-- **PR:** [#111](https://github.com/luisdienstmanntd/cozinha-saas/pull/111) rascunho · **base** `0c9e364` declarada, merge-base atual `43503b4` (11 atrás da `main`) · **último commit** `bdef11b` (30/11 16:31 UTC; CI e Cloudflare verdes)
-- **Último checkpoint:** 30/11/2026 ("Resultado para revisão")
-- **Reservados:** `src/features/catalog/*`, `src/shared/ui/IconButton.tsx`, migrações provisórias `20991230000001/2_*_provisorio.sql`, testes de fornecedor e `validate-isolation`
-- **Depende de:** D-080 (#105) e D-081 · **Último marco:** gates locais e CI verdes
-- **Próxima ação:** após D-080 integrada, renumerar migrações e conciliar `catalog`/isolamento
-- **Bloqueios:** versões provisórias nunca podem ir ao hospedado · **Autorizações pendentes:** revisão; aplicação; merge
-- **Registro:** [`gestao-fornecedores-paralelo.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/gestao-fornecedores-20261130/docs/ia-tarefas/gestao-fornecedores-paralelo.md)
+### proteger-mudanca-local: proteger rascunho da mudança de local
+- **Codex · ativo** segundo o registro (revisão independente do próprio PR iniciada); sem commit novo desde 12:22 UTC
+- **PR** [#114](https://github.com/luisdienstmanntd/cozinha-saas/pull/114) · `codex/proteger-mudanca-local-20261201` · worktree `D:/codex-proteger-mudanca-local-20261201` (declarado) · base `90e7f5e` · HEAD remoto `20b0502`
+- **Último commit testado:** `20b0502` (CI manual [46645431867](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46645431867) verde, 12:41 UTC)
+- **Último checkpoint publicado:** registro no commit `20b0502` (seção "P1–P3", 01/12)
+- **Reservados:** `src/features/locations/components/MoveContainer.tsx`, `MoveContainerDraft.test.tsx`, `tests/e2e/locations.spec.mjs`
+- **Próxima ação (do registro):** gates e CI do novo commit; o CI já passou, falta o registro dizer isso · **Autorizações:** merge
+- **Registro:** [`proteger-mudanca-local.md`](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/proteger-mudanca-local-20261201/docs/ia-tarefas/proteger-mudanca-local.md)
 
 ### painel-ia-ativas: este painel e o protocolo de retomada
-- **IA / status:** Claude Code · em_andamento (WIP) · **Branch:** `claude/painel-ia-ativas` · **PR:** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho · **base** `90e7f5e`
-- **Reservados:** este arquivo, `COORDENACAO_IA.md`, `ia-tarefas/MODELO.md`, seção de coordenação de `AGENTS.md`, `CLAUDE.md`
-- **Próxima ação:** revisão independente · **Autorizações pendentes:** merge (publica o site)
-- **Registro:** [`painel-ia-ativas.md`](ia-tarefas/painel-ia-ativas.md)
+- **Claude Code · aguardando** nova revisão independente após os ajustes P1 a P6
+- **PR** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) · `claude/painel-ia-ativas` · base `90e7f5e` · HEAD remoto: ver o PR
+- **Último commit testado:** não se aplica (só documentação; verificações documentais no registro)
+- **Reservados:** este arquivo, `COORDENACAO_IA.md`, `ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md`
+- **Próxima ação:** revisão; merge só com autorização (publica o site) · **Registro:** [`painel-ia-ativas.md`](ia-tarefas/painel-ia-ativas.md)
 
-## Bloqueadas ou preservadas em rascunho
+## Bloqueadas, preservadas e concluídas
 
-| Tarefa | IA | Situação verificada | Registro |
+| Tarefa | IA · status | Situação verificada | Registro |
 | --- | --- | --- | --- |
-| Plano de anulação de recebimentos (E.0) | Codex | [#112](https://github.com/luisdienstmanntd/cozinha-saas/pull/112) rascunho, `b9e8750`; E.0 encerrada no papel; E.1+E.2 aguardam D-080, D-081, fornecedores e autorização | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/plano-anulacao-recebimento/docs/ia-tarefas/planejamento-anulacao-recebimento.md) |
-| Auditoria de formulários não salvos | Codex | branch sem PR, `61502e3`; registro diz aguardando_aceite, mas o #114 a cita como aceita | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/auditoria-formularios-nao-salvos-20261201/docs/ia-tarefas/auditoria-formularios-nao-salvos.md) |
-| Fornecedores: só contatos | Claude/Codex | [#102](https://github.com/luisdienstmanntd/cozinha-saas/pull/102) rascunho, `9763507`, 45 atrás; registro diz bloqueada; conteúdo recuperado no #111 | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/claude/fornecedor-contatos-so/docs/ia-tarefas/fornecedor-contatos.md) |
-| Fornecedores: contatos, edição e exclusão | Codex | [#98](https://github.com/luisdienstmanntd/cozinha-saas/pull/98) rascunho, `24f885c`, 49 atrás, `banco-api-e2e` vermelho; recuperado no #111 | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/fornecedor-contatos/docs/ia-tarefas/fornecedor-acoes.md) |
+| Fornecedores completo | Codex · **bloqueado** | [#111](https://github.com/luisdienstmanntd/cozinha-saas/pull/111), HEAD `bdef11b` (CI verde), 11 atrás da `main`. Depende do merge do #105; migrações `20991230…_provisorio` precisam de versão posterior a `20261129000000` e nunca podem ir ao hospedado como estão | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/gestao-fornecedores-20261130/docs/ia-tarefas/gestao-fornecedores-paralelo.md) |
+| Anulação de recebimentos (E.0) | Codex · **aguardando** | [#112](https://github.com/luisdienstmanntd/cozinha-saas/pull/112), HEAD `b9e8750`, sem checks (`[skip ci]`). E.0 encerrada no papel; E.1+E.2 exigem autorização e estão **bloqueadas** por D-080 (merge), fornecedores | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/plano-anulacao-recebimento/docs/ia-tarefas/planejamento-anulacao-recebimento.md) |
+| Auditoria de formulários | Codex · **aguardando** (declarado) | branch sem PR, HEAD `61502e3`; o #114 a cita como aceita (**divergência**) | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/auditoria-formularios-nao-salvos-20261201/docs/ia-tarefas/auditoria-formularios-nao-salvos.md) |
+| Migrações controladas (D-081) | Claude Code · **concluído** (camadas 1–3) | aplicação homologada em 46664703550; recuperação integral de um projeto Supabase é pendência pré-piloto, sem tarefa aberta | [registro](ia-tarefas/migracoes-controladas.md) |
+| Fornecedores: só contatos | Claude/Codex · **preservado** | [#102](https://github.com/luisdienstmanntd/cozinha-saas/pull/102), `9763507`, 45 atrás; conteúdo recuperado no #111 | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/claude/fornecedor-contatos-so/docs/ia-tarefas/fornecedor-contatos.md) |
+| Fornecedores: edição e exclusão | Codex · **preservado** | [#98](https://github.com/luisdienstmanntd/cozinha-saas/pull/98), `24f885c`, 49 atrás, `banco-api-e2e` vermelho; recuperado no #111 | [registro](https://github.com/luisdienstmanntd/cozinha-saas/blob/codex/fornecedor-contatos/docs/ia-tarefas/fornecedor-acoes.md) |
 
-Não feche nem altere essas branches sem pedido de luis: são preservadas como histórico.
+Não feche nem altere essas branches sem pedido de luis.

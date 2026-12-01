@@ -3,19 +3,18 @@
 ## Estado atual
 
 - **ID:** painel-ia-ativas
-- **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação")
-- **Estado:** aguardando_aceite (revisão independente)
-- **Branch / worktree:** `claude/painel-ia-ativas`; worktree de nuvem `/home/user/wt-ia-ativas` (efêmero)
-- **PR:** [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho
+- **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação"); consolidador proposto do painel
+- **Status:** aguardando_aceite (segunda revisão independente, após P1 a P6)
+- **Branch / worktree / PR:** `claude/painel-ia-ativas`; worktree de nuvem `/home/user/wt-ia-ativas` (efêmero); [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho
 - **Commit base:** `main` `90e7f5e`
-- **Último commit confirmado:** ver `git log origin/claude/painel-ia-ativas -1`
-- **Último checkpoint:** 01/12/2026 13:20 UTC
-- **Arquivos reservados:** `docs/IA_ATIVAS.md` (novo), este registro, `docs/COORDENACAO_IA.md`, `docs/ia-tarefas/MODELO.md`, `AGENTS.md` (só a seção de coordenação), `CLAUDE.md`, uma entrada nova em `docs/IA_ESTADO.md`
+- **Último commit de código testado:** não se aplica (só documentação; verificações documentais nos checkpoints)
+- **Alterações locais não publicadas:** nenhuma após o push deste checkpoint
+- **Atualizado em:** 01/12/2026 14:45 UTC
+- **Reservados:** `docs/IA_ATIVAS.md`, este registro, `docs/COORDENACAO_IA.md`, `docs/ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md`, a própria entrada em `docs/IA_ESTADO.md`
 - **Dependências:** nenhuma; não altera PRs ativos
-- **Último marco:** painel e protocolo escritos; links e consistência verificados
-- **Próxima ação:** revisão independente; corrigir o que ela apontar
-- **Bloqueios:** nenhum
-- **Autorizações pendentes:** revisão independente; merge (publica o site) só com autorização de luis
+- **Último marco:** ajustes P1 a P6 da revisão de luis
+- **Próxima ação:** nova revisão independente
+- **Bloqueios / autorizações pendentes:** confirmação do consolidador; merge (publica o site) só com autorização de luis
 
 ## Objetivo e aceite
 
@@ -40,3 +39,25 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **Testes (documental):** verificador de links locais e âncoras em 5 arquivos: 60 links, 0 problemas. 7 links para registros em outras branches conferidos pela API (todos existem); 7 PRs citados conferidos (estado e ponta iguais ao painel). `git diff --check origin/main`: sem erro. Diff só em `AGENTS.md`, `CLAUDE.md` e `docs/`. `format:check` não cobre `docs/` (só `docs/FASE_1.md`), então não se aplica. Testes de produto, banco e E2E não executados: nenhum código mudou.
 - **Commits:** checkpoints com `[skip ci]` para não disparar banco de CI nem prévia do Pages; checks pulados não contam como aprovados.
 - **Próximo passo:** revisão independente; merge só com autorização de luis (publica o site).
+
+### 01/12/2026 14:22 UTC — Claude Code: revisão independente recebida (commit revisado `ac53509`)
+
+- luis (revisão do ChatGPT): estrutura aprovada com ajustes P1 a P6. D-080 aplicada no hospedado após a criação do painel (execuções 46663910491 e 46664703550). Restrições: sem merge do #115 nem do #105, sem migração, banco hospedado, código, workflows ou outros PRs.
+
+### 01/12/2026 14:45 UTC — Claude Code: ajustes P1 a P6
+
+- **P1:** painel reconsultado no GitHub às 14:23 UTC; seção "Operações hospedadas" com as duas execuções (ambas `completed/success`, verificado pela API; jobs "Pré-validar" e "Aplicar" com sucesso), nenhuma execução em andamento ou aguardando, aviso de não reaplicar. O painel diz que não autoriza nada. Protocolo: "Antes de qualquer ação hospedada", também na retomada normal; `AGENTS.md` resume.
+- **P2:** seção "Descoberta de tarefas sem PR ou fora do painel" (branches posteriores à consolidação, descarte das já na `main`, registro achado pelo diff, leitura só do "Estado atual"; ausência não libera recursos).
+- **P3:** exceção removida; só o consolidador designado edita o painel; PR de consolidação localizado pelo título "Painel IA_ATIVAS"; atualização por commit na branch do PR, sem exigir merge; transferência só com autorização.
+- **P4:** "Identidade dos checkpoints" no protocolo e no `MODELO.md` (base, último commit testado, último checkpoint publicado e HEAD remoto pelo Git, alterações locais, data com fuso); o documento não guarda o hash do próprio commit. Este registro deixou de ter "último commit confirmado".
+- **P5:** "Recuperação sem registro de transferência" no protocolo e modelo correspondente no `MODELO.md`.
+- **P6:** estados de #105, #114, #111, #112 e #115 refeitos com as cinco categorias; D-081 passou a concluída (camadas 1–3), com a camada 4 como pendência. Painel com 54 linhas.
+
+### 01/12/2026 14:45 UTC — Claude Code: cenários de retomada executados (comandos reais, saída resumida)
+
+- **A, retomada normal do #105:** `git log -1 --format='%h %cI' origin/claude/corrigir-cadastro-produto -- docs/ia-tarefas/corrigir-cadastro-produto.md` → `360cab8 2026-11-29T21:11:33+00:00`; `git ls-remote` → HEAD `58d4513`. Checkpoint publicado mais velho que o HEAD: `git diff --stat 360cab8..origin/claude/corrigir-cadastro-produto -- src supabase` vazio, ou seja, sem código novo desde o checkpoint; a divergência (registro sem 01/12 e sem a aplicação) fica anotada no painel.
+- **B, descoberta sem PR:** `TZ=UTC git for-each-ref ...` desde 30/11 12:00 UTC, descartando as contidas na `main`, devolveu 6 branches; a única sem PR, `codex/auditoria-formularios-nao-salvos-20261201`, teve o registro achado por `git diff --name-only origin/main...origin/<branch> -- docs/ia-tarefas/`. Sem o filtro UTC, datas em `-03:00` saíam fora de ordem para o `awk`; o comando do protocolo já usa UTC.
+- **C, antes de ação hospedada:** execuções não concluídas: 0; aguardando aprovação: 0; tags `migracoes-*` até `-5` (`90e7f5e`).
+- **D, consolidação:** busca por título "Painel IA_ATIVAS" devolve só `115 claude/painel-ia-ativas`.
+- **E, interrupção antes do push (este próprio trabalho):** `git status --short` listava 5 arquivos alterados e `git log origin/claude/painel-ia-ativas..HEAD` 0 commits: uma sucessora veria só o HEAD remoto `ac53509` e teria de registrar essas alterações locais como "não recuperadas", pois estão num worktree de nuvem efêmero.
+- **Testes:** só verificações documentais (próximo checkpoint); nenhum teste de produto, banco ou E2E, pois nada de código mudou.

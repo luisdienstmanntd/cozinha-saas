@@ -15,8 +15,12 @@
 
 - **Status:** em_andamento | aguardando_aceite | concluida | bloqueada (WIP quando incompleto)
 - **Branch / worktree / PR:** <referências>
-- **Commit base / último commit confirmado:** <hashes; "não enviado" se só local>
-- **Último checkpoint:** <data e hora com fuso>
+- **Commit base:** <hash>
+- **Último commit de código testado:** <hash em que os testes rodaram; "nenhum" se ainda não houve teste>
+- **Alterações locais não publicadas:** <"nenhuma" ou o que ficou só local e onde>
+- **Atualizado em:** <data e hora com fuso>
+<!-- Não escreva o hash do commit que grava este arquivo. Último checkpoint publicado e HEAD remoto vêm do Git:
+     git log -1 --format='%h %cI' origin/<branch> -- docs/ia-tarefas/<id>.md   e   git ls-remote origin refs/heads/<branch> -->
 - **Arquivos e recursos reservados:** <caminhos, banco local, ambientes, tags>
 - **Dependências:** <tarefas e PRs>
 - **Último marco concluído:** <uma linha>
@@ -28,7 +32,7 @@
 ### <data e hora com fuso, quando conhecida> — <assistente>
 - **Planejado / feito:** <resumo objetivo, distinção entre intenção e execução>
 - **Alterações e commits:** <arquivos, migrações, branch, hash e estado de push>
-- **Testes:** <comando, resultado real; não executados e motivo>
+- **Testes:** <comando, resultado real e commit testado; não executados e motivo>
 - **Estado do ambiente:** <somente o necessário para retomada, sem segredos>
 - **Pendências / riscos:** <incluindo falhas, conflito, WIP, aceite e dependências>
 - **Próximo passo:** <ação exata que outro assistente pode executar>
@@ -46,3 +50,14 @@
 - **Riscos conhecidos:** <…>
 - **Próxima ação:** <ação exata>
 - **Novo responsável:** <somente após autorização de luis; caso contrário "a definir">
+
+## Recuperação sem transferência
+
+<!-- Usar quando a tarefa foi interrompida sem checkpoint de transferência; assumir só com autorização de luis. -->
+
+### <data e hora com fuso> — <assistente sucessor>: checkpoint de recuperação
+- **Autorização de luis:** <data e onde>; antigo responsável <…>; novo responsável <…>
+- **Reconstruído a partir de:** <HEAD remoto, commits desde o último checkpoint publicado, PR, checks, workflows, arquivos acessíveis>
+- **Operações interrompidas:** <cada uma com desfecho confirmado ou "desconhecido"; nada presumido>
+- **Não recuperado / não verificado:** <alterações locais de outra máquina, stashes, resultados sem evidência>
+- **Próxima ação:** <ação exata>
