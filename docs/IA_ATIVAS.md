@@ -2,7 +2,7 @@
 
 Fotografia consolidada: **não é bloqueio, não é fonte de verdade e não autoriza nada**, em especial aplicar ou reaplicar migração, mesclar ou publicar. O Git e o GitHub prevalecem; painel desatualizado não substitui o GitHub. Ordem de leitura e regras: [protocolo](COORDENACAO_IA.md). Detalhes ficam no registro de cada tarefa, na branch dela; histórico encerrado em [IA_ESTADO.md](IA_ESTADO.md).
 
-- **Consolidado em:** 02/12/2026 12:50 UTC, pela API do GitHub; `main` `ff403e0` (sem merge desde 01/12 18:08); 129 branches remotas (`git ls-remote --heads origin`). Atualização pedida por luis no #116 (registro da correção UTF-8).
+- **Consolidado em:** 02/12/2026 13:12 UTC, pela API do GitHub; `main` `ff403e0` (sem merge desde 01/12 18:08); 129 branches remotas (`git ls-remote --heads origin`). Atualização pedida por luis no #116 (registro da correção UTF-8). As linhas do #105 e do #119 foram atualizadas às 13:03 pela sessão que cuida deles (commit `0fe5ae8`) e conferidas pelo consolidador no GitHub às 13:12.
 - **Consolidador designado:** Claude Code, pelo PR de consolidação aberto com título "Painel IA_ATIVAS" (designado por luis em 01/12/2026 17:15 UTC; transferência futura só com autorização dele). Só ele edita este arquivo; se estiver indisponível, ninguém precisa esperá-lo ([§ Consolidação](COORDENACAO_IA.md#consolidação-do-painel)).
 - **Tarefas fora do painel:** ausência aqui não libera recursos ([§ Descoberta](COORDENACAO_IA.md#descoberta-de-tarefas-sem-pr-ou-fora-do-painel)).
 - **Estados:** `em_andamento`, `aguardando_aceite`, `bloqueada`, `preservada`, `concluida` ([correspondência](COORDENACAO_IA.md#estados-das-tarefas)); **WIP** marca trabalho incompleto, não é estado. "Declarado" = só no registro, não verificável daqui.

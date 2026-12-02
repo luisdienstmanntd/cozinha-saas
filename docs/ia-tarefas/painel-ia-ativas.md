@@ -102,3 +102,11 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **Divergências anotadas, sem corrigir nos PRs alheios:** #119 sem registro de tarefa na branch; registro do #105 sem checkpoint desde 29/11; auditoria de formulários ainda `aguardando_aceite` no próprio registro.
 - **Fora do escopo:** #105 e #119 pertencem a outra sessão Claude e não foram tocados; nada alterado no código, nos workflows, no banco nem em outros PRs.
 - **Verificação documental:** links locais e âncoras: 0 problemas (7); os PRs, execuções e branches citados foram lidos pela API nesta consolidação; `git diff --check` abaixo. Este commit não usa a marca de pular CI.
+
+### 02/12/2026 13:12 UTC — Claude Code: edição de outra sessão na branch do painel
+
+- **Fato:** às 13:03 UTC a sessão Claude que cuida do #105 e do #119 publicou `0fe5ae8` direto na branch do #116, alterando 3 linhas de `docs/IA_ATIVAS.md`. A regra diz que só o consolidador edita o painel; a edição não foi combinada comigo.
+- **Conferência no GitHub (13:12 UTC):** #105 com HEAD `260f055` (registro, `quality` e Cloudflare ok, `banco-api-e2e` vermelho), merge da `main` em `cbfab77` e teste 52 corrigido em `a035606`; #119 com `quality`, `banco-api-e2e` e Cloudflare verdes em `ce06e47` (execução 46883682379), ainda aberto e em rascunho. Tudo bate; a frase do painel sobre "só `container_balance`" no `banco-api-e2e` do #105 é declarada pela outra sessão e não conferi no log.
+- **Decisão:** mantive a edição (exata), fiz fast-forward da minha branch sobre ela e registrei a origem no painel. Sem nova rodada de regras: a regra existente cobre o caso, e o aviso fica registrado aqui. Sem push em outros PRs.
+- **CI do #116:** `6d053e6` ficou vermelho no `banco-api-e2e` por `container_balance` com validade fixa (comentário no PR). Com o #119 verde, a CI deste PR deve passar depois que ele entrar na `main` e a branch receber a `main`.
+
