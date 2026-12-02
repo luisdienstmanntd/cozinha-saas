@@ -226,7 +226,7 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 ## Corrigir cadastro de produto (D-080) — 29/11/2026
 
-- Claude Code, branch `claude/corrigir-cadastro-produto`, base `main` `b930ed9`. Fatia D da auditoria: renomear, arquivar e reativar produto e preparação, com migração `20261129000000_product_corrections.sql`. **Atualização de 02/12/2026:** migração aplicada no hospedado em 01/12 (execução 46664703550, não reaplicar); PR #105 mesclado em `aa10ff1` com autorização de luis, após #119 (`5c4235a`) corrigir as datas fixas do `container_balance`; o teste 52 de `product_corrections` foi tornado determinístico (`a035606`). Aguarda homologação funcional por luis ([roteiro](HOMOLOGACAO_D080.md)). [Registro](ia-tarefas/corrigir-cadastro-produto.md), [detalhes](FASE_CORRIGIR_CADASTRO.md).
+- Claude Code, branch `claude/corrigir-cadastro-produto`, base `main` `b930ed9`. Fatia D da auditoria: renomear, arquivar e reativar produto e preparação, com migração `20261129000000_product_corrections.sql`. **Atualização de 02/12/2026:** migração aplicada no hospedado em 01/12 (execução 46664703550, não reaplicar); PR #105 mesclado em `aa10ff1` com autorização de luis, após #119 (`5c4235a`) corrigir as datas fixas do `container_balance`; o teste 52 de `product_corrections` foi tornado determinístico (`a035606`). **Homologação funcional concluída por luis em 02/12/2026 e aceite definitivo: D-080 concluída** ([roteiro e resultado](HOMOLOGACAO_D080.md)). Sem declaração de conformidade sanitária nem de homologação integral do piloto. [Registro](ia-tarefas/corrigir-cadastro-produto.md), [detalhes](FASE_CORRIGIR_CADASTRO.md).
 
 ## Migrações controladas do banco hospedado (D-081) — 29/11/2026
 

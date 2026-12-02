@@ -2,12 +2,12 @@
 
 - **ID:** corrigir-cadastro-produto
 - **Responsável / sessão:** Claude Code (thread do projeto)
-- **Estado:** aguardando_aceite
+- **Estado:** concluida (aceite definitivo de luis em 02/12/2026)
 - **Objetivo e aceite:** fatia D da auditoria (#79): o proprietário corrige o nome e arquiva/reativa produto e preparação própria, com regra e auditoria no banco. Pedido de luis em 29/11/2026 ("prossiga com o recomendado, implementando testes, sem causar regressões").
 - **Branch / worktree / base:** `claude/corrigir-cadastro-produto`, base `main` `b930ed9`
 - **Arquivos e recursos em uso:** `supabase/migrations/20261129000000_product_corrections.sql`, `supabase/tests/product_corrections.test.sql`, `src/features/catalog/*`, `src/features/batches/components/BatchPanel.tsx` e `data/supabaseBatches.ts`, `src/features/production/components/ProductionPanel.tsx` e `domain/production.ts`, `src/features/history/domain/history.ts`, `tests/integration/product-corrections.test.mjs`, `tests/e2e/product-corrections.spec.mjs`, `docs/FASE_CORRIGIR_CADASTRO.md`, `docs/DECISOES.md` (D-080), `docs/IA_ESTADO.md`. Supabase local descartável usado só para testar.
 - **Dependências e riscos:** #102 e #98 (fornecedores) tocam `src/features/catalog/*`, `DECISOES.md` e `IA_ESTADO.md`: conflito provável nesses arquivos, sem sobreposição de regra (esta fatia não mexe em fornecedor). Migração do #81 (Equipe) ainda pendente no hospedado: o `db push` deve listar as duas.
-- **Próximo passo (02/12/2026):** homologação funcional por luis com o [roteiro](../HOMOLOGACAO_D080.md); depois o aceite definitivo (estado `concluida`).
+- **Próximo passo:** nenhum para a D-080. Melhorias futuras no `BACKLOG.md`, sem tarefa aberta.
 
 ## Checkpoints
 
@@ -34,3 +34,10 @@
 - **Integridade da migração (inalterada):** arquivo sha256 `af749fdefe661c29ca52a6642e1aaf005c3740dd5c339f29f7d6bad3ec5308f4`; pacote `49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`. Nada reaplicado, nenhuma tag criada, banco hospedado não acessado.
 - **Documentação:** roteiro `HOMOLOGACAO_D080.md`; `FASE_CORRIGIR_CADASTRO.md`, D-080/D-081 em `DECISOES.md` e `IA_ESTADO.md` corrigidos (migração aplicada, camada 3 do D-081 homologada); backlog das datas fixas dos demais testes pgTAP.
 - **Pendente:** homologação funcional por luis; aceite definitivo; revisão preventiva das datas fixas (backlog, sem tarefa aberta); `restricoes-equivalencia` fica para outra tarefa.
+
+### 02/12/2026 (noite) — Claude Code (aceite definitivo)
+
+- **Homologação funcional concluída por luis** no aplicativo publicado (contas e dados fictícios), acompanhada pelo ChatGPT por capturas e relatos; **aceite definitivo da D-080**, estado `concluida`. O [resultado](../HOMOLOGACAO_D080.md) separa o que foi demonstrado por capturas (cadastro, recebimento, produção, correção de nomes, arquivamento, reativação, duplicidade, conservação de saldo, etiquetas, histórico, ocorrências, permissões do colaborador, proteção das rotas, isolamento entre empresas, recusa de recebimento de arquivado em duas abas) do que luis confirmou em bloco ("testes restantes"). Capturas não publicadas no repositório; esta sessão não as viu.
+- **Não declarado:** conformidade sanitária, homologação integral do piloto, impressão física de etiqueta/QR em papel, recuperação completa de um projeto Supabase.
+- **Backlog (não implementado):** alinhar botões de correção e arquivamento na lista de produtos; melhorar a distribuição dos textos nas etiquetas; convite de colaborador por e-mail.
+- **Não feito:** migração reaplicada, tag, alteração de código funcional, mudança em PR do Codex.

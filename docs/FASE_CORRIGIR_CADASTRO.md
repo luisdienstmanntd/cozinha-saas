@@ -1,6 +1,6 @@
 # Corrigir cadastro de produto (D-080, fatia D da auditoria)
 
-Status (02/12/2026): **mesclada na `main`** (PR #105, `aa10ff1`) e publicada pelo Cloudflare Pages; migração `20261129000000` **já aplicada** no hospedado em 01/12/2026 (execução 46664703550, fluxo D-081). **Aguarda homologação funcional por luis** ([roteiro](HOMOLOGACAO_D080.md)). Histórico da entrega: branch `claude/corrigir-cadastro-produto` (base `main` `b930ed9`). Pedido de luis em 29/11/2026 ("prossiga com o recomendado"): pela ordem da auditoria (#79, seção 5), a fatia seguinte às já entregues (A, B, C e F) é a **D**.
+Status (02/12/2026): **mesclada na `main`** (PR #105, `aa10ff1`) e publicada pelo Cloudflare Pages; migração `20261129000000` **já aplicada** no hospedado em 01/12/2026 (execução 46664703550, fluxo D-081). **Homologada funcionalmente por luis em 02/12/2026 e aceita em definitivo** ([roteiro e resultado](HOMOLOGACAO_D080.md)); isso não declara conformidade sanitária nem homologação integral do piloto. Histórico da entrega: branch `claude/corrigir-cadastro-produto` (base `main` `b930ed9`). Pedido de luis em 29/11/2026 ("prossiga com o recomendado"): pela ordem da auditoria (#79, seção 5), a fatia seguinte às já entregues (A, B, C e F) é a **D**.
 
 ## 1. Problema
 

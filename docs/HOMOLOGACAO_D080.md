@@ -1,6 +1,6 @@
 # Roteiro de homologação funcional da D-080 (corrigir cadastro de produto)
 
-Para luis executar no site publicado (https://cozinha-saas.pages.dev), **só com dados fictícios** e as empresas de teste (`CozziGo Teste A` e `CozziGo Teste B`). Nada aqui toca o banco por SQL, workflow ou tag: a migração `20261129000000` já está aplicada e **não deve ser reaplicada**. Não use nome, foto ou texto de cliente real; este repositório é público. Os resultados abaixo são preenchidos por quem executa; este roteiro **não declara conformidade sanitária**.
+Executado por luis em 02/12/2026 (resultado abaixo), no site publicado (https://cozinha-saas.pages.dev), **só com dados fictícios** e as empresas de teste (`CozziGo Teste A` e `CozziGo Teste B`). Nada aqui toca o banco por SQL, workflow ou tag: a migração `20261129000000` já está aplicada e **não deve ser reaplicada**. Não use nome, foto ou texto de cliente real; este repositório é público. Os resultados abaixo são preenchidos por quem executa; este roteiro **não declara conformidade sanitária**.
 
 ## Contas e dados
 
@@ -36,6 +36,20 @@ Nomes de apoio (todos fictícios): produto `HOM Arroz tipo 1` (kg), segundo prod
 - Colaborador, outra empresa ou pessoa sem sessão nunca consegue renomear ou arquivar.
 - Unidade de medida, tipo (produto/preparação) e conservação não são editáveis.
 
+## Resultado da homologação (02/12/2026)
+
+Executada por luis no aplicativo publicado, com contas e dados fictícios. **Resultado: aprovada; luis deu o aceite definitivo da D-080.** O registro separa duas origens de evidência. As capturas de tela **não estão neste repositório** (público; podem conter e-mails, identificadores ou dados de fornecedores) e quem escreve este registro não as viu: ele reproduz o relato de luis.
+
+| Origem da evidência | O que cobre | Passos do roteiro |
+| --- | --- | --- |
+| **Demonstrado por capturas de tela e relatos** (acompanhado pelo ChatGPT durante os testes) | cadastro, recebimento, produção, correção de nomes, arquivamento, reativação, duplicidade de nome, conservação de saldo, etiquetas, histórico, ocorrências, permissões do colaborador, proteção das rotas e isolamento entre empresas na interface; o teste de duas abas confirmou a **recusa de recebimento de produto arquivado** | 1 a 11 (mapeamento aproximado pelos assuntos citados) |
+| **Confirmado por luis, sem captura citada** | "a conclusão dos testes restantes" do roteiro, em bloco, sem lista por passo | o que não consta na linha acima (por exemplo 12 e 13: celular/tablet e CSV) e qualquer detalhe não itemizado |
+
+O que **não** foi dito e não se deve inferir: que cada passo tenha captura própria; que haja homologação de impressão física de etiqueta ou leitura de QR em papel (pendência do piloto); que o piloto, a conformidade sanitária ou a recuperação completa de um projeto Supabase estejam homologados.
+
+Melhorias observadas na homologação, **não implementadas** (estão em `BACKLOG.md`): alinhar os botões Corrigir nome e Arquivar na lista de produtos; melhorar a distribuição dos textos nas etiquetas; fluxo de convite de colaborador por e-mail.
+
 ## Registro do resultado
+
 
 Preencha a coluna "OK? / obs." e registre em `docs/ia-tarefas/corrigir-cadastro-produto.md` (checkpoint) e na decisão D-080. Falha em qualquer linha: **pare**, anote o passo, a conta e a mensagem, e não corrija dados à mão no banco. A reversão da migração só é considerada antes de uso real e exige autorização própria de luis (bloco "Reversão" no fim do SQL).
