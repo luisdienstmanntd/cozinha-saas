@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CatalogGateway } from '../application/catalogGateway';
 import {
+  isActive,
   parseCatalogInput,
+  parseProductName,
   parseStorageCondition,
   storageConditions,
   storageLabels,
@@ -249,6 +251,151 @@ function PreparationWindow({
   );
 }
 
+// Fatia D (D-080): corrigir o nome e arquivar/reativar. Arquivar não apaga nada: o que já está na
+// cozinha continua; o item só sai do recebimento e da produção novos. Tudo é auditado no banco.
+function ProductCorrection({
+  item,
+  kind,
+  onRename,
+  onArchive,
+}: {
+  item: CatalogItem;
+  kind: CatalogKind;
+  onRename: (name: string) => Promise<void>;
+  onArchive: (archived: boolean) => Promise<void>;
+}) {
+  const [mode, setMode] = useState<'closed' | 'rename' | 'archive'>('closed');
+  const [value, setValue] = useState(item.name);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const archived = !isActive(item);
+  const noun = kind === 'preparations' ? 'A preparação' : 'O produto';
+  function run(action: () => Promise<void>, fallback: string) {
+    setBusy(true);
+    setError('');
+    void action()
+      .then(() => setMode('closed'))
+      .catch((cause: unknown) => setError(message(cause, fallback)))
+      .finally(() => setBusy(false));
+  }
+  if (mode === 'rename')
+    return (
+      <form
+        className="mesa-panel-message"
+        aria-label={`Corrigir nome de ${item.name}`}
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(async () => {
+            await onRename(parseProductName(value));
+          }, 'Não foi possível corrigir o nome.');
+        }}
+      >
+        <p>
+          <label>
+            Novo nome de {item.name}{' '}
+            <input
+              maxLength={120}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+          </label>
+        </p>
+        <p>
+          O nome novo aparece nas telas, no histórico e nas próximas etiquetas.
+          O nome anterior fica guardado no Histórico.
+        </p>
+        <div className="mesa-action-row">
+          <button disabled={busy}>Salvar nome</button>
+          <button
+            className="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => setMode('closed')}
+          >
+            Cancelar
+          </button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </form>
+    );
+  if (mode === 'archive')
+    return (
+      <div className="mesa-panel-message">
+        <p role="status">
+          Arquivar {item.name}? {noun} sai da lista de{' '}
+          {kind === 'preparations' ? 'produção' : 'recebimento'} e não aceita
+          lote novo. O que já está na cozinha continua: saldo, etiquetas, QR e
+          histórico não mudam. Dá para reativar depois.
+        </p>
+        <div className="mesa-action-row">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              run(() => onArchive(true), 'Não foi possível arquivar.')
+            }
+          >
+            Confirmar arquivamento de {item.name}
+          </button>
+          <button
+            className="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => setMode('closed')}
+          >
+            Cancelar
+          </button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </div>
+    );
+  return (
+    <span className="mesa-catalog-actions">
+      {' '}
+      <button
+        className="secondary"
+        type="button"
+        aria-label={`Corrigir nome de ${item.name}`}
+        disabled={busy}
+        onClick={() => {
+          setValue(item.name);
+          setError('');
+          setMode('rename');
+        }}
+      >
+        Corrigir nome
+      </button>{' '}
+      {archived ? (
+        <button
+          className="secondary"
+          type="button"
+          aria-label={`Reativar ${item.name}`}
+          disabled={busy}
+          onClick={() =>
+            run(() => onArchive(false), 'Não foi possível reativar.')
+          }
+        >
+          Reativar
+        </button>
+      ) : (
+        <button
+          className="secondary"
+          type="button"
+          aria-label={`Arquivar ${item.name}`}
+          disabled={busy}
+          onClick={() => {
+            setError('');
+            setMode('archive');
+          }}
+        >
+          Arquivar
+        </button>
+      )}
+      {error && <span role="alert"> {error}</span>}
+    </span>
+  );
+}
+
 function CatalogSection({
   gateway,
   scope: { organizationId, establishmentId },
@@ -277,6 +424,8 @@ function CatalogSection({
   const [search, setSearch] = useState('');
   const [condition, setCondition] = useState('');
   const [pageNumber, setPageNumber] = useState(0);
+  // Fatia D (D-080): arquivados ficam fora da lista até a pessoa pedir para vê-los.
+  const [showArchived, setShowArchived] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const headingId = useId();
@@ -294,9 +443,28 @@ function CatalogSection({
             item.name
               .toLocaleLowerCase('pt-BR')
               .includes(search.trim().toLocaleLowerCase('pt-BR')) &&
-            (!condition || (item.storage_condition ?? 'pending') === condition),
+            (!condition ||
+              (item.storage_condition ?? 'pending') === condition) &&
+            (showArchived || isActive(item)),
         )
       : [];
+  const archivedCount =
+    list.status === 'ready'
+      ? list.items.filter((item) => !isActive(item)).length
+      : 0;
+  function replaceItem(id: string, patch: Partial<CatalogItem>) {
+    setList((previous) =>
+      previous.status === 'ready'
+        ? {
+            status: 'ready',
+            items: previous.items.map((row) =>
+              row.id === id ? { ...row, ...patch } : row,
+            ),
+          }
+        : previous,
+    );
+    onCreated?.();
+  }
   const visibleItems = standalone
     ? filtered.slice(pageNumber * pageSize, (pageNumber + 1) * pageSize)
     : filtered;
@@ -531,6 +699,22 @@ function CatalogSection({
           )}
         </div>
       )}
+      {product && list.status === 'ready' && archivedCount > 0 && (
+        <p>
+          <label>
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(event) => {
+                setShowArchived(event.target.checked);
+                setPageNumber(0);
+              }}
+            />{' '}
+            Mostrar {kind === 'preparations' ? 'arquivadas' : 'arquivados'} (
+            {archivedCount})
+          </label>
+        </p>
+      )}
       {list.status === 'loading' && (
         <p role="status">Carregando {title.toLowerCase()}…</p>
       )}
@@ -575,6 +759,9 @@ function CatalogSection({
                     (item.storage_condition
                       ? ` — ${storageLabels[item.storage_condition]}`
                       : ' — conservação não definida')}
+                  {product &&
+                    !isActive(item) &&
+                    (kind === 'preparations' ? ' — arquivada' : ' — arquivado')}
                   {kind === 'preparations' && (
                     <span>
                       {item.production_window_minutes
@@ -610,6 +797,36 @@ function CatalogSection({
                               : previous,
                           );
                           onCreated?.();
+                        }}
+                      />
+                    )}
+                  {product &&
+                    canCreate &&
+                    gateway.rename &&
+                    gateway.setArchived && (
+                      <ProductCorrection
+                        key={`${item.id}:${item.name}:${item.archived_at ?? ''}`}
+                        item={item}
+                        kind={kind}
+                        onRename={async (name) => {
+                          const saved = await gateway.rename!(
+                            { organizationId, establishmentId },
+                            item.id,
+                            name,
+                          );
+                          replaceItem(item.id, { name: saved });
+                          setNotice(`Nome corrigido para ${saved}.`);
+                        }}
+                        onArchive={async (archive) => {
+                          const saved = await gateway.setArchived!(
+                            { organizationId, establishmentId },
+                            item.id,
+                            archive,
+                          );
+                          replaceItem(item.id, { archived_at: saved });
+                          setNotice(
+                            `${item.name} ${archive ? 'arquivad' : 'reativad'}${kind === 'preparations' ? 'a' : 'o'}.`,
+                          );
                         }}
                       />
                     )}

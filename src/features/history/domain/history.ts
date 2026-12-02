@@ -76,6 +76,7 @@ const fieldLabels: Record<string, string> = {
   production_window_minutes: 'janela de registro da produção',
   unlabeled_limit_minutes: 'tempo máximo sem etiqueta',
   portion_expiry_rule: 'validade da porção',
+  status: 'situação',
 };
 const valueLabels: Record<string, Record<string, string>> = {
   storage_condition: {
@@ -87,6 +88,8 @@ const valueLabels: Record<string, Record<string, string>> = {
     owner: 'Só o proprietário',
     member: 'Cada colaborador registra a própria produção',
   },
+  // Fatia D (D-080): produto arquivado ou reativado.
+  status: { active: 'Ativo', archived: 'Arquivado' },
   portion_expiry_rule: {
     equal: 'Igual à validade do lote',
     equal_or_less: 'Igual ou menor que a validade do lote',

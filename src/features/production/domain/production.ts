@@ -122,6 +122,8 @@ export const PRODUCTION_MESSAGES = [
   'Produção anulada: não há temperatura a registrar.',
   'O horário da medição não pode estar no futuro.',
   'O horário da medição não pode ser anterior à produção.',
+  // Fatia D (D-080): a preparação foi arquivada enquanto a tela estava aberta.
+  'Este produto está arquivado e não aceita recebimento nem produção novos. Reative-o em Cadastros.',
   'Defina o nome de exibição de quem registra a temperatura antes de registrar.',
   'Informe o motivo da anulação.',
   'Esta produção já foi anulada.',

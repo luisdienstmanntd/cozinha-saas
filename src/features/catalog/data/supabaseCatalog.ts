@@ -5,13 +5,19 @@ import {
   catalogRow,
   productRow,
   parseCatalogInput,
+  parseProductName,
   parseStorageCondition,
   storageConditionSchema,
 } from '../domain/catalog';
 import { z } from 'zod';
 
-const PRODUCT_COLUMNS =
+const BASE_PRODUCT_COLUMNS =
   'id,name,unit,storage_condition,production_window_minutes';
+// Fatia D (D-080): `archived_at` só existe depois da migração 20261129000000. Se o site novo for
+// publicado antes dela no banco hospedado, a lista continua funcionando sem a situação (tudo ativo) em vez
+// de derrubar Cadastros e Recebimentos; só corrigir/arquivar falha, com mensagem.
+const PRODUCT_COLUMNS = `${BASE_PRODUCT_COLUMNS},archived_at`;
+const UNDEFINED_COLUMN = '42703';
 
 async function assertEstablishmentAccess(
   client: SupabaseClient,
@@ -33,18 +39,23 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
   return {
     async list(kind, scope) {
       const product = kind !== 'suppliers';
-      let query = client
-        .from(product ? 'products' : 'suppliers')
-        .select(product ? PRODUCT_COLUMNS : 'id,name')
-        .eq('organization_id', scope.organizationId)
-        .eq('establishment_id', scope.establishmentId);
-      // Fatia 7.1/7.3: preparações próprias (D-049) não entram no recebimento; têm lista própria.
-      if (product)
-        query = query.eq(
-          'kind',
-          kind === 'preparations' ? 'preparation' : 'product',
-        );
-      const { data, error } = await query.order('name');
+      const run = (columns: string) => {
+        let query = client
+          .from(product ? 'products' : 'suppliers')
+          .select(columns)
+          .eq('organization_id', scope.organizationId)
+          .eq('establishment_id', scope.establishmentId);
+        // Fatia 7.1/7.3: preparações próprias (D-049) não entram no recebimento; têm lista própria.
+        if (product)
+          query = query.eq(
+            'kind',
+            kind === 'preparations' ? 'preparation' : 'product',
+          );
+        return query.order('name');
+      };
+      let { data, error } = await run(product ? PRODUCT_COLUMNS : 'id,name');
+      if (product && error?.code === UNDEFINED_COLUMN)
+        ({ data, error } = await run(BASE_PRODUCT_COLUMNS));
       if (error)
         throw new Error(
           'Não foi possível consultar o catálogo. Confira seu acesso e tente novamente.',
@@ -65,7 +76,8 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
           organization_id: scope.organizationId,
           establishment_id: scope.establishmentId,
         })
-        .select(product ? PRODUCT_COLUMNS : 'id,name')
+        // Cadastro novo nasce ativo; sem `archived_at` aqui, o cadastro não depende da migração da D-080.
+        .select(product ? BASE_PRODUCT_COLUMNS : 'id,name')
         .single();
       if (error?.code === '23505')
         throw new Error('Esse nome já está cadastrado neste estabelecimento.');
@@ -120,6 +132,44 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
           'Não foi possível salvar a janela. Atualize a lista e confira.',
         );
       return z.number().int().nullable().parse(data);
+    },
+    async rename(scope, productId, name) {
+      const { data, error } = await client.rpc('rename_product', {
+        p_organization_id: scope.organizationId,
+        p_establishment_id: scope.establishmentId,
+        p_product_id: z.uuid().parse(productId),
+        p_name: parseProductName(name),
+      });
+      if (error?.code === '23505')
+        throw new Error(
+          'Já existe um cadastro com esse nome nesta unidade (inclusive entre os arquivados).',
+        );
+      if (error?.code === '22023')
+        throw new Error('Informe um nome de 1 a 120 caracteres.');
+      if (error?.code === '42501')
+        throw new Error('Somente o proprietário corrige o cadastro.');
+      if (error)
+        throw new Error(
+          'Não foi possível corrigir o nome. Atualize a lista e confira.',
+        );
+      return z.string().parse(data);
+    },
+    async setArchived(scope, productId, archived) {
+      const { data, error } = await client.rpc('set_product_archived', {
+        p_organization_id: scope.organizationId,
+        p_establishment_id: scope.establishmentId,
+        p_product_id: z.uuid().parse(productId),
+        p_archived: z.boolean().parse(archived),
+      });
+      if (error?.code === '42501')
+        throw new Error('Somente o proprietário arquiva ou reativa cadastros.');
+      if (error)
+        throw new Error(
+          archived
+            ? 'Não foi possível arquivar. Atualize a lista e confira.'
+            : 'Não foi possível reativar. Atualize a lista e confira.',
+        );
+      return z.string().nullable().parse(data);
     },
   };
 }

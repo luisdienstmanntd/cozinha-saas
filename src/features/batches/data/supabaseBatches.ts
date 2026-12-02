@@ -4,6 +4,9 @@ import { BatchRejected } from '../application/batchGateway';
 import type { BatchGateway } from '../application/batchGateway';
 import { batchInputSchema, batchRowSchema } from '../domain/batch';
 
+const ARCHIVED_PRODUCT =
+  'Este produto está arquivado e não aceita recebimento nem produção novos. Reative-o em Cadastros.';
+
 export function createBatchGateway(client: SupabaseClient): BatchGateway {
   return {
     async list(scope) {
@@ -89,6 +92,11 @@ export function createBatchGateway(client: SupabaseClient): BatchGateway {
       )
         throw new BatchRejected(
           'A conservação do recebimento precisa ser a definida no produto. Atualize a lista de produtos.',
+        );
+      // Fatia D (D-080): o produto foi arquivado enquanto a tela estava aberta.
+      if (error?.code === '22023' && error.message === ARCHIVED_PRODUCT)
+        throw new BatchRejected(
+          'Este produto foi arquivado e não aceita recebimento novo. Atualize a lista de produtos ou reative-o em Cadastros.',
         );
       if (error) {
         const message =
