@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import process from 'node:process';
+import { setImmediate } from 'node:timers';
 import { test } from 'node:test';
 import { PassThrough, Readable } from 'node:stream';
 import { EventEmitter } from 'node:events';
@@ -133,7 +136,7 @@ test('snapshot e contagem tratam stderr fragmentado sem expor dados', async () =
     child.stdin = new PassThrough();
     child.kill = () => {};
     spawned = child;
-    queueMicrotask(() => {
+    process.nextTick(() => {
       const bytes = Buffer.from(
         'permission denied; dado-fictício; senha-fictícia',
       );

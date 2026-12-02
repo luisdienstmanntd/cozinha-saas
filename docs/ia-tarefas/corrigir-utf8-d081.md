@@ -19,3 +19,8 @@
 - `tools.mjs`: `setEncoding('utf8')` em stdout textual e stderr de `run`, e stderr de `openSnapshot` e `countRowsInDump`; `stdoutFile` mantém pipeline binário. Hash binário de `decryptedSha256` mantido; stdout dos dois outros caminhos já usava decodificação contínua. Nenhuma comparação, SQL, workflow, dependência ou regra alterada.
 - Depois: `node --test tests/ci/hosted-db-streams.test.mjs` passou 6/6; inclui fragmentação forçada por byte (2/3/4 bytes), inválido/incompleto/EOF, histórico igual e mudança bloqueada, arquivo binário, stdin/exit, sanitização e subprocessos simulados para erros dos dois fluxos. Antes, 3/5 falharam conforme checkpoint. Correção inicial de script de edição gerou AssertionError antes de gravar arquivo; corrigido e repetido sem ocultar falha.
 - Próximo: npm ci e gates; CI com banco descartável, sem Supabase local compartilhado. A validação pode bloquear em #119; não alterar seus testes.
+
+## Ajuste de lint — 02/12/2026
+
+- CI [46884761119](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46884761119) no SHA `a76f920` encontrou 9 erros `no-undef` no novo teste por imports Node ausentes. Inseridos imports explícitos e substituído `queueMicrotask` por `process.nextTick`; teste focado voltou a passar 6/6. Lint local passou após correção; CI anterior não é sucesso do novo commit.
+- `npm ci` normal passou, relatou 1 crítico e 9 altos preexistentes (dependência #118 não integrada); typecheck e format:check locais passaram, Vitest/build em andamento.
