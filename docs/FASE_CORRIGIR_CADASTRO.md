@@ -1,6 +1,6 @@
 # Corrigir cadastro de produto (D-080, fatia D da auditoria)
 
-Status: implementada na branch `claude/corrigir-cadastro-produto` (base `main` `b930ed9`), PR em rascunho. **Nada aplicado no Supabase hospedado** e nada publicado. Pedido de luis em 29/11/2026 ("prossiga com o recomendado"): pela ordem da auditoria (#79, seção 5), a fatia seguinte às já entregues (A, B, C e F) é a **D**.
+Status (02/12/2026): **mesclada na `main`** (PR #105, `aa10ff1`) e publicada pelo Cloudflare Pages; migração `20261129000000` **já aplicada** no hospedado em 01/12/2026 (execução 46664703550, fluxo D-081). **Aguarda homologação funcional por luis** ([roteiro](HOMOLOGACAO_D080.md)). Histórico da entrega: branch `claude/corrigir-cadastro-produto` (base `main` `b930ed9`). Pedido de luis em 29/11/2026 ("prossiga com o recomendado"): pela ordem da auditoria (#79, seção 5), a fatia seguinte às já entregues (A, B, C e F) é a **D**.
 
 ## 1. Problema
 
@@ -45,7 +45,9 @@ A lista de produtos lê `archived_at`. Se o site novo for publicado antes de a m
 - E2E `tests/e2e/product-corrections.spec.mjs`: desktop (corrigir, arquivar, sumir do recebimento e da produção, histórico, reativar e voltar ao recebimento) e celular 390 px sem rolagem lateral.
 - Bateria inteira: ver o resultado no PR.
 
-## 6. Aplicação no hospedado (NÃO executada; só com autorização específica de luis)
+## 6. Aplicação no hospedado (EXECUTADA em 01/12/2026; texto abaixo é o plano original)
+
+**Resultado:** aplicada por `prevalidar-e-aplicar` (execução [46664703550](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46664703550), tag `migracoes-2026-12-01-5` sobre `90e7f5e`, 14:12 UTC, sucesso; pré-validação 46663910491). Arquivo SQL sha256 `af749fdefe661c29ca52a6642e1aaf005c3740dd5c339f29f7d6bad3ec5308f4`, pacote `49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`, ambos iguais aos da `main`. Pela revisão independente de luis: 32 migrações aplicadas, nenhuma pendente no conjunto aprovado, contagens iguais nas 51 tabelas, sem tabela nova sem RLS nem aviso novo de segurança, backup cifrado preservado. **Não reaplicar.** O merge do #105 veio depois, com autorização própria.
 
 Ordem obrigatória: **migração antes do merge** (o merge publica o site). A aplicação **não é manual**: usa o fluxo controlado da D-081 (`docs/MIGRACOES_CONTROLADAS.md`; estado e plano no registro `docs/MIGRACOES_CONTROLADAS_REGISTRO.md`, seção 7).
 

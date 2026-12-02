@@ -7,7 +7,7 @@
 - **Branch / worktree / base:** `claude/corrigir-cadastro-produto`, base `main` `b930ed9`
 - **Arquivos e recursos em uso:** `supabase/migrations/20261129000000_product_corrections.sql`, `supabase/tests/product_corrections.test.sql`, `src/features/catalog/*`, `src/features/batches/components/BatchPanel.tsx` e `data/supabaseBatches.ts`, `src/features/production/components/ProductionPanel.tsx` e `domain/production.ts`, `src/features/history/domain/history.ts`, `tests/integration/product-corrections.test.mjs`, `tests/e2e/product-corrections.spec.mjs`, `docs/FASE_CORRIGIR_CADASTRO.md`, `docs/DECISOES.md` (D-080), `docs/IA_ESTADO.md`. Supabase local descartável usado só para testar.
 - **Dependências e riscos:** #102 e #98 (fornecedores) tocam `src/features/catalog/*`, `DECISOES.md` e `IA_ESTADO.md`: conflito provável nesses arquivos, sem sobreposição de regra (esta fatia não mexe em fornecedor). Migração do #81 (Equipe) ainda pendente no hospedado: o `db push` deve listar as duas.
-- **Próximo passo:** luis revisar o PR em rascunho; migração no hospedado e merge só com autorização (o merge publica o site).
+- **Próximo passo (02/12/2026):** homologação funcional por luis com o [roteiro](../HOMOLOGACAO_D080.md); depois o aceite definitivo (estado `concluida`).
 
 ## Checkpoints
 
@@ -27,3 +27,10 @@
 - **Enquanto o #119 não entrar na main:** `banco-api-e2e` do #105 continua vermelho só por `container_balance`. Ordem: #119 mesclado (autorização de luis) → merge da main no #105 → CI verde → merge do #105 (autorizado, condicionado aos checks).
 - **Não feito (proibido nesta tarefa):** reaplicar migração, criar tag, validade automática, #111/#112/#114, dependências, investigar `restricoes-equivalencia`.
 - **Próximo passo:** revisão independente; depois da autorização do merge do #119, atualizar a branch com a main e rodar a CI; só então o merge do #105, a homologação funcional e o registro definitivo D-080/D-081.
+
+### 02/12/2026 (tarde) — Claude Code (integração)
+
+- **Integrado com autorização de luis:** #119 (`ce06e47`, datas relativas no `container_balance`) mesclado na `main` em `5c4235a`, CI e Cloudflare verdes; main mesclada no #105 em `12de0ee` (sem rebase, sem push forçado; só entrou o #119); CI verde no commit exato (`quality`, `banco-api-e2e`, Cloudflare); #105 mesclado na `main` em `aa10ff1`.
+- **Integridade da migração (inalterada):** arquivo sha256 `af749fdefe661c29ca52a6642e1aaf005c3740dd5c339f29f7d6bad3ec5308f4`; pacote `49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`. Nada reaplicado, nenhuma tag criada, banco hospedado não acessado.
+- **Documentação:** roteiro `HOMOLOGACAO_D080.md`; `FASE_CORRIGIR_CADASTRO.md`, D-080/D-081 em `DECISOES.md` e `IA_ESTADO.md` corrigidos (migração aplicada, camada 3 do D-081 homologada); backlog das datas fixas dos demais testes pgTAP.
+- **Pendente:** homologação funcional por luis; aceite definitivo; revisão preventiva das datas fixas (backlog, sem tarefa aberta); `restricoes-equivalencia` fica para outra tarefa.
