@@ -13,14 +13,14 @@
 
 - **Status:** aguardando_aceite
 - **Branch / worktree / PR:** `claude/plano-validade-automatica` / clone de nuvem / PR rascunho (ver GitHub)
-- **Commit base:** `ff403e0`
+- **Commit base:** `ff403e0`; `main` `ff9cf66` incorporada por merge em 02/12
 - **Último commit de código testado:** nenhum (só documentação; nenhum teste executado, pois não há código alterado)
 - **Alterações locais não publicadas:** nenhuma após o push
-- **Atualizado em:** 02/12/2026 00:05 UTC
-- **Arquivos e recursos reservados:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/ia-tarefas/plano-validade-automatica.md`
-- **Dependências:** #105, #111, #112 (só para a implementação futura)
-- **Último marco concluído:** plano escrito e publicado em PR rascunho
-- **Próxima ação:** luis revisa o plano e responde P0–P11, P-LIM e P-ORD; perguntas T1–T10 vão para a RT
+- **Atualizado em:** 02/12/2026 17:10 UTC
+- **Arquivos e recursos reservados:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, `docs/ia-tarefas/plano-validade-automatica.md`
+- **Dependências:** #111, #112, #118/#120 (só para a implementação futura); #105 resolvido
+- **Último marco concluído:** decisões P0–P11 detalhadas para discussão e plano atualizado para a `main` `ff9cf66`
+- **Próxima ação:** discussão das decisões P0–P11 com luis (nenhuma decidida); perguntas T1–T10 vão para a RT
 - **Bloqueios / autorizações pendentes:** aceite do plano; nenhuma implementação autorizada
 
 ## Checkpoints
@@ -40,3 +40,14 @@
 - **Estado do ambiente:** nenhum banco usado; o painel `IA_ATIVAS.md` não foi editado (cabe ao PR de consolidação #116).
 - **Pendências / riscos:** aceite de luis; decisões P-*; perguntas à RT.
 - **Próximo passo:** aguardar revisão de luis no PR.
+
+### 02/12/2026 16:45 UTC — Claude Code
+- **Planejado / feito:** pedido de luis (16:43 UTC) para amadurecer só o planejamento do #117. Conferidos `main` `ff9cf66` (#119, #105 e #121 mesclados; D-080 concluída), PRs abertos (#98, #102, #111, #112, #114, #116, #117, #118, #120) e o painel do #116 (16:35 UTC). Antes de alterar: `main` incorporada por merge (sem conflito).
+- **Próximo passo:** escrever o documento de decisões e atualizar o plano.
+
+### 02/12/2026 17:10 UTC — Claude Code
+- **Planejado / feito:** novo `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md` (P0–P11 com situação atual, proposta, exemplo, alternativas, recomendação para discussão, impacto e dependências; separação entre decisões comerciais/operacionais e técnicas da RT; análise de categorias da empresa com particularidades por unidade, modelos M1–M4). Plano atualizado: estado da `main` e dos PRs, dependências, ponte para o novo documento. Nenhuma decisão tomada.
+- **Alterações e commits:** só documentação, na branch `claude/plano-validade-automatica` (hash no Git), sem `[skip ci]`.
+- **Testes:** nenhum (sem código).
+- **Pendências / riscos:** discussão e escolhas de luis; RT.
+- **Próximo passo:** aguardar a discussão de luis.

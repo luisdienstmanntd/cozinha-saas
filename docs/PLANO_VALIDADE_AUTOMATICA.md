@@ -1,10 +1,10 @@
 # Validade automática por regras: análise e planejamento
 
-> **Situação (01/12/2026):** documento de **análise e planejamento**, em PR rascunho, para revisão de luis. **Nada aqui está autorizado para implementação.** Nenhum código, migração, workflow, banco hospedado ou PR ativo foi alterado. Nenhuma decisão `D-` foi criada: a próxima livre é **D-082**, citada só como referência; cada etapa implementada recebe o seu número quando for aceita.
+> **Situação (02/12/2026):** documento de **análise e planejamento**, em PR rascunho, para revisão de luis. Atualizado em 02/12 para a `main` `ff9cf66` (D-080 concluída); as decisões P0 a P11 estão detalhadas, para discussão, em [PLANO_VALIDADE_AUTOMATICA_DECISOES.md](PLANO_VALIDADE_AUTOMATICA_DECISOES.md). **Nenhuma decisão foi tomada.** **Nada aqui está autorizado para implementação.** Nenhum código, migração, workflow, banco hospedado ou PR ativo foi alterado. Nenhuma decisão `D-` foi criada: a próxima livre é **D-082**, citada só como referência; cada etapa implementada recebe o seu número quando for aceita.
 >
 > **Sem conformidade sanitária e sem prazos inventados.** Este plano não define nenhum prazo de validade. Todo número de horas ou dias citado como exemplo é **fictício e ilustrativo** (marcado "ex."), não vira valor padrão, sugestão ou semente de dados. Prazos reais só entram no sistema cadastrados por cada estabelecimento e liberados por quem ele designar (responsável técnica ou profissional habilitado).
 
-Base auditada: `main` `ff403e0` (01/12/2026). Pedido de luis em 01/12/2026, 23:49 UTC, na thread "Planejar validade automática".
+Base auditada: `main` `ff403e0` (01/12/2026), revista sobre `ff9cf66` (02/12/2026). Pedidos de luis em 01/12/2026, 23:49 UTC, e 02/12/2026, 16:43 UTC, na thread "Planejar validade automática".
 
 ## Sumário
 
@@ -47,16 +47,19 @@ Produto genérico: restaurantes, hotéis, bares, cafeterias, padarias, confeitar
 
 ## 2. Estado atual da main e dos trabalhos em andamento
 
-Consulta pela API do GitHub e `git ls-remote --heads origin` em 01/12/2026 ~23:50 UTC. `main` em `ff403e0` (merge do #115).
+Consulta pela API do GitHub e `git ls-remote --heads origin` em 02/12/2026 ~16:45 UTC. `main` em `ff9cf66`: desde a primeira versão deste plano entraram o #119 (testes de saldo com datas relativas), o #105 (D-080, renomear/arquivar/reativar produto, **concluída e homologada por luis em 02/12**) e o #121 (registro da D-080). A migração `20261129000000_product_corrections.sql` é a última aplicada no hospedado.
 
 | PR | Branch | Autor | Situação | Toca área da validade automática? |
 |---|---|---|---|---|
-| #116 | `claude/painel-ia-ativas-20261201` | Claude Code | rascunho, PR de consolidação do painel; sem merge | Não (documental). Esta tarefa **não** edita o painel; o consolidador a encontra pela descoberta de branches. |
-| #114 | `codex/proteger-mudanca-local-20261201` | Codex | rascunho, `em_andamento` | Pouco: `MoveContainer.tsx` e E2E de locais. A regra "mudar de local não renova" já vale (D-046) e não exige mudança nesses arquivos. |
-| #112 | `codex/plano-anulacao-recebimento` | Codex | rascunho, planejamento E.0 encerrado; E.1+ sem autorização | **Sim, indireto**: E.1 planeja mexer em `receive_batch`, `handle_container`, `list_containers`, `find_operation`, saldo e etiquetas; as mesmas funções que o motor de validade altera. |
-| #111 | `codex/gestao-fornecedores-20261130` | Codex | rascunho, bloqueado (depende do #105) | **Sim**: `CatalogPanel.tsx`, `catalogGateway.ts`, `catalog.ts`, `supabaseCatalog.ts`; migrações provisórias `20991230…` que ganharão versão posterior a `20261129000000`. |
-| #105 | `claude/corrigir-cadastro-produto` | Claude Code | rascunho, aguarda autorização de merge; migração D-080 **já aplicada** no hospedado | **Sim**: `products.archived_at`, catálogo, `BatchPanel.tsx`, `ProductionPanel.tsx`, `history.ts`. |
+| #120 | `codex/corrigir-utf8-d081-20261202` | Codex | rascunho | Indireto: corrige o fluxo de migrações (`scripts/hosted-db/tools.mjs`). Qualquer migração desta frente deve usar o fluxo já corrigido. |
+| #118 | `codex/corrigir-cross-spawn-20261202` | Codex | rascunho | Não (dependência do `package-lock.json`). |
+| #116 | `claude/painel-ia-ativas-20261201` | Claude Code | rascunho, PR de consolidação do painel; sem merge | Não (documental). Esta tarefa **não** edita o painel. |
+| #114 | `codex/proteger-mudanca-local-20261201` | Codex | rascunho | Pouco: `MoveContainer.tsx` e E2E de locais. "Mudar de local não renova" já vale (D-046). |
+| #112 | `codex/plano-anulacao-recebimento` | Codex | rascunho, E.0 encerrada; E.1+ sem autorização | **Sim, indireto**: E.1 planeja mexer em `receive_batch`, `handle_container`, `list_containers`, `find_operation`, saldo e etiquetas. |
+| #111 | `codex/gestao-fornecedores-20261130` | Codex | rascunho; a dependência do #105 foi resolvida, falta atualizar com a `main` | **Sim**: `CatalogPanel.tsx`, `catalogGateway.ts`, `catalog.ts`, `supabaseCatalog.ts`; migrações provisórias `20991230…` que precisam de versão posterior a `20261129000000`. |
 | #102, #98 | fornecedores (antigos) | Claude/Codex | preservados | Só via catálogo; conteúdo recuperado no #111. |
+
+Na `main`, a D-080 acrescentou `products.archived_at` e um gatilho que recusa recebimento e produção de produto arquivado: uma regra de validade de produto arquivado fica sem uso, e categoria arquivada deve seguir o mesmo padrão. O backlog de 02/12 traz três itens que se cruzam com este plano: distribuição dos textos na etiqueta (P8), convite de colaboradores por e-mail (P5/P10) e revisão das datas fixas nos testes pgTAP (os testes novos desta frente nascem com datas relativas).
 
 Branches sem PR com registro (`codex/auditoria-formularios-nao-salvos-20261201` e as 8 listadas no painel) não tocam regras de validade; nenhuma foi alterada.
 
@@ -347,7 +350,7 @@ Depois da escolha, **sempre** se aplica o teto (§9.3): `final = min(resultado, 
 
 **Alternativa rejeitada:** "a mais restritiva entre produto e categoria". Parece mais segura, mas torna a regra do produto inútil quando é mais longa por motivo técnico legítimo e dificulta explicar a etiqueta. Fica registrada em P2 para luis.
 
-**Unidades diferentes:** regras são por empresa (categoria ou produto, e o produto já é da unidade). Uma sobreposição por unidade da regra de categoria fica fora da primeira versão (P1).
+**Unidades diferentes:** regras de categoria são por empresa e a regra de produto é da unidade do produto. Uma **particularidade da unidade** para a regra de categoria (modelo M3) ficaria entre a regra do produto e a da categoria; a análise e as alternativas estão no documento de decisões (P1).
 
 ## 9. Transições de estado e de conservação
 
@@ -463,14 +466,15 @@ Complemento proposto para todas: um indicador "itens sem regra" por evento e con
 
 | Trabalho | Conflito | Como evitar |
 |---|---|---|
-| #105 (D-080, Claude) | V1 mexe em `products` e no catálogo (`CatalogPanel`, `catalogGateway`, `catalog.ts`, `supabaseCatalog.ts`) | **V1 só começa depois do merge do #105**; partir da `main` com D-080 |
+| #105 (D-080, Claude) | **resolvido**: mesclado e concluído em 02/12 | V1 parte da `main` com D-080 |
 | #111 (fornecedores, Codex) | mesmos arquivos do catálogo; versão de migração | começar V1 depois de #111 integrado ou combinar com o Codex a área de `CatalogPanel` (categorias num componente separado); migrações desta frente com versão posterior |
 | #112 / Fatia E (anulação de recebimentos, Codex) | E.1 e V4–V7 alteram `handle_container`, `list_containers`, `find_operation`, etiquetas e a projeção de saldo | sequenciar: **não implementar V4+ em paralelo com E.1**; quem entrar depois rebasa e refaz os testes de regressão; registrar a dependência nos dois registros |
 | #114 (Codex) | `MoveContainer` não muda; testes E2E de locais compartilhados | nenhum ajuste previsto; regra de não renovação por local já vale |
+| #118, #120 (fluxo D-081, Codex) | não tocam os mesmos arquivos; corrigem o fluxo de migrações | migrações desta frente só depois de o fluxo corrigido estar na `main` |
 | #116 (painel, Claude) | painel não lista esta tarefa | o consolidador a inclui na próxima consolidação (sem editar o painel neste PR) |
 | D-077 / Equipe (na `main`) | V2 estende a área Equipe | aditivo; sem conflito aberto |
 
-Nenhum arquivo, branch ou PR de outra tarefa foi alterado. Esta tarefa reserva apenas `docs/PLANO_VALIDADE_AUTOMATICA.md` e o próprio registro.
+Nenhum arquivo, branch ou PR de outra tarefa foi alterado. Esta tarefa reserva apenas `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md` e o próprio registro.
 
 ## 15. Roadmap incremental com aceite e testes
 
@@ -504,12 +508,14 @@ Cada etapa é uma fatia própria: plano curto, aceite de luis antes de começar,
 
 ## 16. Decisões pendentes
 
+> **02/12/2026:** cada decisão P0 a P11 está detalhada (situação atual, proposta, exemplo, alternativas, recomendação, impacto e dependências), com a análise de categorias da empresa com particularidades por unidade, em [PLANO_VALIDADE_AUTOMATICA_DECISOES.md](PLANO_VALIDADE_AUTOMATICA_DECISOES.md). As recomendações abaixo são **para discussão**; nenhuma foi adotada.
+
 ### 16.1 De luis (produto)
 
-| ID | Pergunta | Recomendação |
+| ID | Pergunta | Recomendação (para discussão) |
 |---|---|---|
 | **P0** | Aceitar que a nova decisão (ex.: D-082) altere D-021, D-043, D-049/D-050/D-052 e o texto de domínio do `AGENTS.md` **apenas quando há regra liberada**? | Sim; sem regra tudo continua como hoje |
-| **P1** | Categorias e regras de categoria são por **empresa** (reuso entre unidades) ou por **unidade**? Mostrar nomes de exemplo como ajuda? | Por empresa; sem nomes de exemplo pré-cadastrados |
+| **P1** | Categorias e regras de categoria são por **empresa** (reuso entre unidades) ou por **unidade**? Mostrar nomes de exemplo como ajuda? | Por empresa (M2), com desenho pronto para particularidade por unidade (M3); sem nada pré-cadastrado |
 | **P2** | Precedência: a mais específica vence (produto > categoria) ou a mais restritiva? | Mais específica vence, com teto sempre |
 | **P2b** | Versão usada: vigente no registro ou no horário real? | No registro |
 | **P3** | Modo fica na versão da regra ou é padrão da unidade? | Na versão da regra |
