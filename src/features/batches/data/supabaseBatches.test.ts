@@ -308,4 +308,18 @@ describe('recusa definitiva x resultado incerto no recebimento', () => {
     expect(uncertain).toBeInstanceOf(Error);
     expect(uncertain).not.toBeInstanceOf(BatchRejected);
   });
+  it('produto arquivado no meio do recebimento vira aviso claro (D-080)', async () => {
+    const { BatchRejected } = await import('../application/batchGateway');
+    const archived = await gatewayFor({
+      code: '22023',
+      message:
+        'Este produto está arquivado e não aceita recebimento nem produção novos. Reative-o em Cadastros.',
+    })
+      .receive(scope, input as never)
+      .catch((cause: unknown) => cause);
+    expect(archived).toBeInstanceOf(BatchRejected);
+    expect((archived as Error).message).toBe(
+      'Este produto foi arquivado e não aceita recebimento novo. Atualize a lista de produtos ou reative-o em Cadastros.',
+    );
+  });
 });

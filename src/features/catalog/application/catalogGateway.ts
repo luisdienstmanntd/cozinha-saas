@@ -26,4 +26,16 @@ export interface CatalogGateway {
     productId: string,
     minutes: number | null,
   ): Promise<number | null>;
+  // Fatia D (D-080): corrigir o nome e arquivar/reativar produto ou preparação. Só o proprietário;
+  // auditado no banco. Opcionais na interface para não obrigar os dublês de teste.
+  rename?(
+    scope: CatalogScope,
+    productId: string,
+    name: string,
+  ): Promise<string>;
+  setArchived?(
+    scope: CatalogScope,
+    productId: string,
+    archived: boolean,
+  ): Promise<string | null>;
 }

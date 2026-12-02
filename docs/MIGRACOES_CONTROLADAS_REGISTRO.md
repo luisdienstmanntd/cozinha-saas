@@ -1,12 +1,14 @@
 # D-081: registro de ativação e próximos passos
 
+**Como ler:** as seções 1 a 6 são o histórico cronológico (instruções antigas ficam como foram escritas e podem estar superadas); o estado **atual** está na seção 0, na 6.5 e na 7.
+
 Registro vivo da ativação do fluxo de [migrações controladas](MIGRACOES_CONTROLADAS.md). Sem segredos, senhas, certificados ou dados do hotel piloto. Última atualização: 01/12/2026 (segundo ensaio homologado).
 
 ## 0. Estado atual em quatro camadas
 
 | Camada                                                                    | Situação em 01/12/2026                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Infraestrutura e pré-validação**                                     | **Homologadas.** Ambientes, revisor, regra de tags, certificado e TLS `verify-full`, segredos, variável de ativação; três pré-validações reais com sucesso (execuções 46336022391, 46431569818 e a do segundo ensaio, 46571722755).                                                                            |
+| **1. Infraestrutura e pré-validação**                                     | **Homologadas.** Ambientes, revisor, regra de tags, certificado e TLS `verify-full`, segredos, variável de ativação; **quatro** pré-validações reais com sucesso: duas isoladas (execuções 46336022391 e 46431569818) e as dos dois ensaios (46523591797, no primeiro `ensaio-backup`, e 46571722755).         |
 | **2. Backup e restauração (`ensaio-backup`)**                             | **Homologados** em 01/12/2026 (execução 46571722755, tag `migracoes-2026-12-01-4`): conexão administrativa somente leitura, snapshot, backup de 51 tabelas, AES-256, artefato conferido, restauração num PostgreSQL descartável, contagens iguais, catálogo equivalente (1569 objetos). Detalhes na seção 6.5. |
 | **3. Aplicação de migração e validação posterior**                        | **NÃO homologadas.** `prevalidar-e-aplicar` (conexão de escrita, `db push`, validação posterior) nunca rodou no hospedado. Nenhuma migração foi aplicada pelo fluxo. A D-080 continua pendente.                                                                                                                |
 | **4. Recuperação completa de um projeto Supabase (pendência pré-piloto)** | **NÃO provada e distinta das anteriores.** O ensaio prova que o backup dos dados do CozziGo restaura num PostgreSQL comum; não cobre configuração do projeto, chaves, Storage, Vault, provedores de login nem funcionamento do serviço de autenticação (seção 7 do documento principal e 12.5).                |
@@ -79,7 +81,7 @@ Cada passo depende de autorização específica de luis. Merge na `main` publica
 
 1. ~~Merge do PR de atualização das ações (Node 24)~~ **feito em 30/11** (#107, `0c9e364`); ~~registro~~ **mesclado** (#108, `ee87264`); ~~tag `migracoes-2026-11-30-2` e segunda pré-validação~~ **feitas** (execução 46431569818, sucesso).
 2. ~~**Ensaio de backup e restauração**~~ **homologado em 01/12** (#109 e #113 mesclados; tag `migracoes-2026-12-01-4`, execução 46571722755; seção 6.5).
-3. **Atualizar o PR #105 (D-080) com a `main`**: plano detalhado na seção 7. Ainda **não feito** (a branch do #105 não foi tocada).
+3. ~~**Atualizar o PR #105 (D-080) com a `main`**~~ **feito em 01/12** por _merge_ da `main` na branch do #105 (sem rebase nem força), com a migração byte a byte idêntica; plano e conferências na seção 7.
 4. **Novo commit = novos valores:** a ponta do #105 muda, então o campo `commit` do formulário muda; `migracoes` e `sha256` permanecem iguais **somente se** o arquivo `20261129000000_product_corrections.sql` não mudar (conferir com `node scripts/hosted-db/hash.mjs`). Repetir `somente-prevalidar` com o commit novo.
 5. **Aplicar a D-080:** `prevalidar-e-aplicar` com a tag vigente, depois de revisar o SQL e aprovar o ambiente `banco-testes-escrita`. Conferir o resumo (backup preservado, aplicação, validação posterior).
 6. **Só então** luis autoriza o merge do #105 (publica o site); conferir `main`, Cloudflare e o aplicativo (renomear, arquivar e reativar produto com conta fictícia).
@@ -148,4 +150,12 @@ Estado verificado em 01/12: o #105 (rascunho, ponta `360cab849a422b912d2e5cca490
 6. Revisão do SQL e da pré-validação por luis; só então `prevalidar-e-aplicar` com aprovação do ambiente `banco-testes-escrita` (primeira vez que a camada 3 roda). Conferir o resumo: backup preservado, aplicação, validação posterior.
 7. Só depois, com autorização separada, merge do #105 (publica o site) e conferência no aplicativo com conta fictícia (renomear, arquivar e reativar produto).
 
-Fora deste plano: Fornecedores (#98, #102) e a Fatia E (#111 e #112) não são tocados; fornecedores precisam de versão de migração nova antes de entrar.
+Fora deste plano: Fornecedores (#98, #102 e #111) e a Fatia E (#112) não são tocados; fornecedores precisam de versão de migração nova antes de entrar.
+
+### 7.1 Execução da atualização do #105 (01/12/2026, com autorização de luis)
+
+- **Antes:** ponta do #105 `360cab849a422b912d2e5cca490f75559323a0c3` (base `b930ed9`); `main` `90e7f5e80ac9108b1296846a11d86c1faa0a8f9f` (#113 e #110 mesclados).
+- **Arquivo SQL, antes e depois (idênticos):** `supabase/migrations/20261129000000_product_corrections.sql`, 9668 bytes, blob Git `a34aa9e477280df37a59b932ca8e6be4699a01cb`, sha256 `af749fdefe661c29ca52a6642e1aaf005c3740dd5c339f29f7d6bad3ec5308f4`; pacote de migração (`scripts/hosted-db/hash.mjs`) `49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`. `git diff` de `supabase/` e de `src/` contra a ponta antiga: vazio.
+- **Como:** _merge_ da `main` na branch do #105 (sem rebase, sem push forçado). Conflitos só em `docs/DECISOES.md` e `docs/IA_ESTADO.md`, resolvidos mantendo D-080 antes de D-081 e todos os históricos. O que entra do lado da `main` é só o fluxo de migrações controladas (workflow, `scripts/hosted-db`, testes, documentos).
+- **Pequenos ajustes de documentação no mesmo commit:** contagem das pré-validações (quatro), #111 = Fornecedores e #112 = Fatia E, texto histórico × atual, e a seção 6 de `FASE_CORRIGIR_CADASTRO.md` (aplicação pelo fluxo controlado, sem `db push` manual e sem a Equipe pendente: a migração da Equipe já está no hospedado).
+- **Valores para a próxima pré-validação:** ver a mensagem de entrega; `migracoes` e `sha256` não mudam, o `commit` passa a ser a nova ponta do #105.
