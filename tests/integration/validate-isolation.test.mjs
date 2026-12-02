@@ -224,9 +224,11 @@ test('validate-isolation: acusa alteração de conteúdo mesmo com a mesma conta
       testOrigin: ORIGIN,
       // estranho de propósito: troca um nome e uma linha por outra, sem mudar nenhuma contagem
       betweenSnapshots: async () => {
-        // service_role não tem UPDATE nessas tabelas: a alteração é feita direto no banco local
+        // service_role não tem UPDATE nessas tabelas: a alteração é feita direto no banco local.
+        // D-080: o nome do produto passou a ser auditado (entity_changes), o que mudaria uma contagem;
+        // a unidade de medida não é auditada e continua sendo uma troca de conteúdo sem contagem.
         psql(`
-          update public.products set name = 'ZZ Produto alterado' where id = '${s.products.A}';
+          update public.products set unit = 'g' where id = '${s.products.A}';
           update public.suppliers set name = 'ZZ Fornecedor alterado' where id = '${s.suppliers.B}';
         `);
       },

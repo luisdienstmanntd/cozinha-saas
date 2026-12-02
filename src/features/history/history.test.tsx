@@ -92,6 +92,13 @@ describe('domínio do histórico', () => {
     );
     expect(registryValue('name', null)).toBe('—');
     expect(registryValue('name', 'Unidade Centro')).toBe('Unidade Centro');
+    // Fatia D (D-080): arquivar e reativar produto.
+    expect(registryTitle('product', 'status')).toBe(
+      'Alteração do produto: situação',
+    );
+    expect(registryValue('status', 'archived')).toBe('Arquivado');
+    expect(registryValue('status', 'active')).toBe('Ativo');
+    expect(registryTitle('product', 'name')).toBe('Alteração do produto: nome');
   });
 
   it('o período termina agora e volta o número de dias pedido', () => {
