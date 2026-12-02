@@ -37,3 +37,8 @@
 - A suíte local iniciada antes do bloqueio terminou: Vitest 843/843 (74 arquivos) e build passaram no Windows; npm ci, lint, typecheck e format:check já tinham passado. Build registrou avisos existentes de Vite/chunk.
 - CI Linux do commit funcional `b30b65ac176902d688e383fc4d2590457a044c69`: quality verde; banco-api-e2e falhou no pgTAP de datas e não rodou regressões D-081 com PostgreSQL nem E2E. #119 ainda aberto ao conferir.
 - Estado permanece bloqueada, sem declarar pronto: aguardar integração #119, reconciliar em branch própria e repetir os gates sobre o HEAD exato; os commits seguintes a `b30b65a` são apenas checkpoints documentais.
+
+## Retomada após #119 e #105 — 02/12/2026
+
+- luis confirmou e autorizou atualizar esta branch e repetir gates. GitHub confirmou #119 em `5c4235a`, #105 em `aa10ff1d1e6be5bdbab23ac5576699dafd10e5f1`; HEAD remoto #120 inicial `25c8341` e worktree limpo. Painel #116 `d862484` lido. #118/#114/#111/#112 continuam preservados.
+- Antes da atualização: somente `IA_ESTADO.md` pode sobrepor; preservar entradas de ambas as tarefas. Os arquivos funcionais `tools.mjs` e `hosted-db-streams.test.mjs` não mudaram na main. Sem rebase, força, alteração de comparações/SQL/workflow ou banco hospedado. Próximo: merge da main exclusivamente nesta branch, revisão do diff, testes de isolamento e CI manual em banco descartável, sem deploy.
