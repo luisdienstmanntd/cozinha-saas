@@ -94,3 +94,12 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **Merge:** CI do PR no HEAD `99811cf245eb1b85af523cad450430ded5006be0` verde (execução [46707274085](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46707274085): `quality`, `banco-api-e2e`; prévia Cloudflare ok). Diferença para o aprovado `48148e3` só nos registros de aceite e consolidador. Merge do #115 por luis autorizado, feito com o SHA fixado: `main` `ff403e02774c432e14db73a4ea1cbd30aba17519`.
 - **Depois do merge:** CI da `main` [46711252415](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46711252415) verde (`quality`, `banco-api-e2e`); check "Cloudflare Pages" da `main` com sucesso (publicação). O site não foi acessado daqui (a rede da sessão recusa o domínio). Os 7 documentos estão na `main`. As 8 branches antigas sem estado verificado seguem no remoto, intocadas. #105, #111, #112 e #114 não foram alterados.
 - **Retomada sem esta conversa:** painel em `docs/IA_ATIVAS.md` na `main`; atualizações posteriores ficam no PR de consolidação aberto (título "Painel IA_ATIVAS"); registros nas branches de cada tarefa.
+
+### 02/12/2026 12:55 UTC — Claude Code: consolidação pedida por luis no #116
+
+- **Gatilho:** comentário de luis no #116 registrando a tarefa Codex `codex/corrigir-utf8-d081-20261202` (base `ff403e0`, reservas declaradas). Antes de escrever, o GitHub foi relido: 8 PRs abertos além do #116, 3 branches novas do Codex sem PR (UTF-8, diagnóstico e investigação), HEADs novos em #105 (`a035606`), #114 (`b2856f2`) e na branch UTF-8 (`a76f920`, depois de registrar), `main` ainda `ff403e0`.
+- **Painel:** nova seção de dependência (`banco-api-e2e` vermelho por data fixa, correção no #119), tarefas em tabela, execuções ativas (2 `Qualidade`, nenhuma de `Migrações`), #111 e #112 recalculados contra a `main` atual (21 atrás). 60 linhas.
+- **Divergências anotadas, sem corrigir nos PRs alheios:** #119 sem registro de tarefa na branch; registro do #105 sem checkpoint desde 29/11; auditoria de formulários ainda `aguardando_aceite` no próprio registro.
+- **Fora do escopo:** #105 e #119 pertencem a outra sessão Claude e não foram tocados; nada alterado no código, nos workflows, no banco nem em outros PRs.
+- **Verificação documental:** links locais e âncoras: 0 problemas (7); os PRs, execuções e branches citados foram lidos pela API nesta consolidação; `git diff --check` abaixo. Este commit não usa a marca de pular CI.
+
