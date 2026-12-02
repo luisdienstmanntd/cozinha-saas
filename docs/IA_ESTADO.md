@@ -4,7 +4,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Diagnóstico de cross-spawn — 02/12/2026
 
-- Codex: análise isolada em andamento, sem modificar dependências do projeto; [registro](ia-tarefas/diagnostico-cross-spawn.md). Atualização futura depende de autorização e coordenação com D-080.
+- Codex: diagnóstico isolado aguardando revisão, sem modificar dependências do projeto; [registro](ia-tarefas/diagnostico-cross-spawn.md). Atualização futura depende de autorização e coordenação com D-080.
 
 ## Equipe e segurança de senhas — 27/11/2026
 
