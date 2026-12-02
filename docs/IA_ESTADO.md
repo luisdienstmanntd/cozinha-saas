@@ -4,7 +4,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Investigação de equivalência de restrições — 02/12/2026
 
-- Codex: investigação documental isolada em andamento; sem alteração do mecanismo ou de testes. [Registro](ia-tarefas/investigar-equivalencia-restricoes.md).
+- Codex: investigação documental isolada aguardando revisão; defeito de decodificação reproduzido, ocorrência original inferida; sem alteração do mecanismo ou de testes. [Registro](ia-tarefas/investigar-equivalencia-restricoes.md).
 
 ## Equipe e segurança de senhas — 27/11/2026
 
