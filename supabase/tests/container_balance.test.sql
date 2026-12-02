@@ -8,6 +8,12 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
 
+-- Datas relativas ao relógio e ao fuso da unidade: as validades fixas deste arquivo (2026-12-01 etc.)
+-- passaram a vencer com o calendário e o consumo era recusado ("Recipiente vencido"). Dentro da
+-- transação now() é fixo, então cada expressão devolve sempre o mesmo dia.
+create function pg_temp.dia(p_tz text, p_dias int) returns date language sql stable as
+  $$select ((now() at time zone p_tz)::date + p_dias)$$;
+
 -- Catálogo ------------------------------------------------------------------
 select has_column('public', 'containers', 'kind', 'containers.kind existe');
 select col_not_null('public', 'containers', 'kind', 'kind obrigatório');
@@ -54,14 +60,14 @@ insert into suppliers(id,organization_id,establishment_id,name) values
 
 -- Recebimento inserido direto (como as fixtures antigas): o integral nasce pelo gatilho.
 insert into batch_receipts(id,organization_id,establishment_id,product_id,supplier_id,intent_id,source_code,quantity,unit,expiry_date,expiry_origin,original_expiry_date,timezone,created_by) values
- ('c6000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c4000000-0000-4000-8000-00000000000a','c5000000-0000-4000-8000-00000000000a','c7000000-0000-4000-8000-000000000001','L1',10,'kg','2027-01-01','original','2027-01-01','America/Sao_Paulo','c1000000-0000-4000-8000-000000000001'),
- ('c6000000-0000-4000-8000-000000000002','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000c','c4000000-0000-4000-8000-00000000000c','c5000000-0000-4000-8000-00000000000c','c7000000-0000-4000-8000-000000000002','L2',5,'kg','2026-12-20','responsible',null,'America/Manaus','c1000000-0000-4000-8000-000000000001');
+ ('c6000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c4000000-0000-4000-8000-00000000000a','c5000000-0000-4000-8000-00000000000a','c7000000-0000-4000-8000-000000000001','L1',10,'kg',pg_temp.dia('America/Sao_Paulo', 60),'original',pg_temp.dia('America/Sao_Paulo', 60),'America/Sao_Paulo','c1000000-0000-4000-8000-000000000001'),
+ ('c6000000-0000-4000-8000-000000000002','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000c','c4000000-0000-4000-8000-00000000000c','c5000000-0000-4000-8000-00000000000c','c7000000-0000-4000-8000-000000000002','L2',5,'kg',pg_temp.dia('America/Manaus', 20),'responsible',null,'America/Manaus','c1000000-0000-4000-8000-000000000001');
 
 select is((select count(*)::int from containers where batch_id='c6000000-0000-4000-8000-000000000001'), 1, 'inserção direta de recebimento cria exatamente um recipiente');
 select results_eq(
   $$select kind, parent_container_id, initial_quantity, expiry_date, expiry_origin, timezone, created_by
     from containers where batch_id='c6000000-0000-4000-8000-000000000002'$$,
-  $$values ('integral'::text, null::uuid, 5::numeric, '2026-12-20'::date, 'receipt'::text, 'America/Manaus'::text, 'c1000000-0000-4000-8000-000000000001'::uuid)$$,
+  $$values ('integral'::text, null::uuid, 5::numeric, pg_temp.dia('America/Manaus', 20)::date, 'receipt'::text, 'America/Manaus'::text, 'c1000000-0000-4000-8000-000000000001'::uuid)$$,
   'integral copia quantidade, validade, fuso e autor do recebimento');
 select ok((select short_code ~ '^C-[0-9]{6,}$' from containers where batch_id='c6000000-0000-4000-8000-000000000001'), 'código curto no formato C-000000');
 select ok(
@@ -75,21 +81,21 @@ select ok(
 -- os campos que a 6.3 exige; as verificações continuam as mesmas.
 insert into container_handlings(id,organization_id,establishment_id,batch_id,source_container_id,source_expiry_date,kind,portion_count,total_quantity,expiry_date,storage,handled_at,remainder,remainder_quantity,handled_by,handled_by_name,intent_id,timezone,created_by) values
  ('c9000000-0000-4000-8000-0000000000a1','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001',
-  (select id from containers where batch_id='c6000000-0000-4000-8000-000000000001' and kind='integral'),'2027-01-01','opening',1,4,'2026-12-01','refrigerated','2026-11-01 12:00+00','sealed',6,
+  (select id from containers where batch_id='c6000000-0000-4000-8000-000000000001' and kind='integral'),pg_temp.dia('America/Sao_Paulo', 60),'opening',1,4,pg_temp.dia('America/Sao_Paulo', 30),'refrigerated','2026-11-01 12:00+00','sealed',6,
   'c1000000-0000-4000-8000-000000000001','Ana','c7000000-0000-4000-8000-0000000000a1','America/Sao_Paulo','c1000000-0000-4000-8000-000000000001');
 select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000001')$$,
   '23505', null, 'segundo integral do mesmo recebimento recusado');
 select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,initial_quantity,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000c','c6000000-0000-4000-8000-000000000002','integral',4,'c1000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'integral com quantidade diferente do recebimento recusado');
-select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',1,'2026-12-01','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
+select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',1,pg_temp.dia('America/Sao_Paulo', 30),'c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'derivado sem recipiente de origem recusado');
-select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',(select id from containers where batch_id='c6000000-0000-4000-8000-000000000002'),1,'2026-12-01','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
+select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',(select id from containers where batch_id='c6000000-0000-4000-8000-000000000002'),1,pg_temp.dia('America/Sao_Paulo', 30),'c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
   '23503', null, 'derivado com origem de outro recebimento recusado');
-select throws_ok($$insert into containers(id,organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c9000000-0000-4000-8000-0000000000ff','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived','c9000000-0000-4000-8000-0000000000ff',1,'2026-12-01','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
+select throws_ok($$insert into containers(id,organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c9000000-0000-4000-8000-0000000000ff','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived','c9000000-0000-4000-8000-0000000000ff',1,pg_temp.dia('America/Sao_Paulo', 30),'c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'derivado não pode ser a própria origem');
-select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,expiry_origin,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',(select id from containers where batch_id='c6000000-0000-4000-8000-000000000001'),1,'2026-12-01','receipt','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
+select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,expiry_origin,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',(select id from containers where batch_id='c6000000-0000-4000-8000-000000000001'),1,pg_temp.dia('America/Sao_Paulo', 30),'receipt','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'derivado não usa a validade do recebimento como origem');
-select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',(select id from containers where batch_id='c6000000-0000-4000-8000-000000000001'),0.0001,'2026-12-01','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
+select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',(select id from containers where batch_id='c6000000-0000-4000-8000-000000000001'),0.0001,pg_temp.dia('America/Sao_Paulo', 30),'c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'quantidade inicial com mais de 3 casas recusada');
 select throws_ok($$insert into containers(organization_id,establishment_id,batch_id,short_code,created_by) values ('c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','C-999999','c1000000-0000-4000-8000-000000000001')$$,
   '23514', null, 'código curto não é informado por quem insere (só a sequência gera)');
@@ -98,7 +104,7 @@ select throws_ok($$insert into containers(organization_id,establishment_id,batch
 -- por recipiente. A conservação deste recebimento fica propositalmente quebrada (verificado abaixo).
 insert into containers(id,organization_id,establishment_id,batch_id,kind,parent_container_id,initial_quantity,expiry_date,handling_id,position,handled_at,storage,created_by) values
  ('c9000000-0000-4000-8000-0000000000d1','c2000000-0000-4000-8000-00000000000a','c3000000-0000-4000-8000-00000000000a','c6000000-0000-4000-8000-000000000001','derived',
-  (select id from containers where batch_id='c6000000-0000-4000-8000-000000000001' and kind='integral'),4,'2026-12-01','c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001');
+  (select id from containers where batch_id='c6000000-0000-4000-8000-000000000001' and kind='integral'),4,pg_temp.dia('America/Sao_Paulo', 30),'c9000000-0000-4000-8000-0000000000a1',1,'2026-11-01 12:00+00','refrigerated','c1000000-0000-4000-8000-000000000001');
 select results_eq(
   $$select expiry_origin, timezone from containers where id='c9000000-0000-4000-8000-0000000000d1'$$,
   $$values ('handling'::text, 'America/Sao_Paulo'::text)$$, 'derivado tem validade de manipulação e o fuso do recebimento');
