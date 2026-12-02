@@ -28,3 +28,11 @@
 - Bloqueio corresponde ao problema da main sob responsabilidade de Claude; não alterar teste nesta branch. Revalidar no novo HEAD depois de a correção ser integrada à main, sem integrar nada automaticamente ou modificar o #105.
 - `minimatch@11.0.8` confirmado disponível no registro npm, engine `20 || >=22`; avaliação da compatibilidade do override e do comportamento fica fora desta tarefa. JSON completo da resolução atual é idêntico ao laboratório independente; nenhuma dependência extra alterada.
 - PR #118 está em rascunho; próximos passos: concluir resultados locais já iniciados, registrar CI quality, aguardar correção pgTAP e nova autorização/revisão quando necessário.
+
+## Resultado para revisão — 02/12/2026
+
+- Windows, com lock correspondente ao commit `7f2bcc25e6bf3843b9cae4b2cc9195eef109dbe5`: `npm ci` normal passou; lint, typecheck, `format:check`, Vitest 843/843 (74 arquivos) e build passaram. Build informou avisos Vite/chunks já existentes.
+- CI Linux [46880669789](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46880669789), nesse mesmo SHA: `quality` passou incluindo `npm ci`, lint, typecheck, Vitest 843/843, scripts CI e build; `banco-api-e2e` falhou por validade fixa vencida no `container_balance.test.sql`. Advisors, integração e E2E da CI não chegaram a executar; resultados não aprovados.
+- `origin/main` continua `ff403e0` ao conferir depois do bloqueio; a correção pgTAP ainda não está integrada. PR #118 permanece rascunho e estado bloqueada. Reconciliar a correção da main e repetir gates completos em HEAD exato após sua integração; não alterar o teste ou mexer no trabalho de Claude.
+- Confirmação de reprodutibilidade: JSON do lock nesta branch igual ao lock independente do laboratório; base do laboratório igual ao lock em `origin/main`; apenas a entrada cross-spawn e os campos versão/URL/integridade divergiram. `npm ci` normal verifica integridade do pacote. Dados dos testes fictícios; banco local compartilhado e hospedado preservados.
+- Reservas para consolidação: `package-lock.json`, `docs/ia-tarefas/corrigir-cross-spawn.md`, entrada própria em `docs/IA_ESTADO.md`; o painel é do consolidador. Próxima ação: revisão independente e, após correção integrada da main, nova validação em CI exata.
