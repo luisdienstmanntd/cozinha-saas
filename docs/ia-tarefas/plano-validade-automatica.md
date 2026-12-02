@@ -5,8 +5,8 @@
 - **Estado:** aguardando_aceite
 - **Objetivo e aceite:** só análise e planejamento ([PLANO_VALIDADE_AUTOMATICA.md](../PLANO_VALIDADE_AUTOMATICA.md)); aceite = revisão de luis e respostas às decisões P-* (§16). Nenhuma implementação, migração, workflow, alteração no hospedado ou em PR ativo.
 - **Branch / worktree / base:** `claude/plano-validade-automatica`, clone de nuvem, base `main` `ff403e0`
-- **Arquivos e recursos em uso:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, este registro, a própria entrada em `IA_ESTADO.md`
-- **Dependências e riscos:** a implementação futura depende de #105 (D-080) e #111 (fornecedores) no catálogo e precisa ser sequenciada com a Fatia E (#112). D-082 citada só como referência, não reservada.
+- **Arquivos e recursos em uso:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, este registro, a própria entrada em `IA_ESTADO.md`
+- **Dependências e riscos:** a implementação futura depende do #111 (fornecedores) no catálogo (o #105/D-080 foi concluído em 02/12) e precisa ser sequenciada com a Fatia E (#112). D-082 citada só como referência, não reservada.
 - **Próximo passo:** aguardar a revisão de luis; nenhuma etapa V1+ começa sem aceite próprio.
 
 ## Estado atual
