@@ -13,3 +13,9 @@
 
 - `node --test tests/ci/hosted-db-streams.test.mjs`: 5 testes, 3 falharam antes da correção: stdout UTF-8 fragmentado gerou substituições; UTF-8 incompleto gerou substituição extra; JSON de histórico igual foi falsamente bloqueado. Binário/stdin/código e sanitização passaram. Teste divide cada Buffer recebido em bytes via wrapper temporário de Readable, verifica que fragmentou e não depende de sleeps.
 - Próximo: corrigir somente decodificação textual `run`, `openSnapshot`, `countRowsInDump`, preservando stdoutFile binário; reforçar cobertura dos caminhos.
+
+## Correção local e regressão focada — 02/12/2026
+
+- `tools.mjs`: `setEncoding('utf8')` em stdout textual e stderr de `run`, e stderr de `openSnapshot` e `countRowsInDump`; `stdoutFile` mantém pipeline binário. Hash binário de `decryptedSha256` mantido; stdout dos dois outros caminhos já usava decodificação contínua. Nenhuma comparação, SQL, workflow, dependência ou regra alterada.
+- Depois: `node --test tests/ci/hosted-db-streams.test.mjs` passou 6/6; inclui fragmentação forçada por byte (2/3/4 bytes), inválido/incompleto/EOF, histórico igual e mudança bloqueada, arquivo binário, stdin/exit, sanitização e subprocessos simulados para erros dos dois fluxos. Antes, 3/5 falharam conforme checkpoint. Correção inicial de script de edição gerou AssertionError antes de gravar arquivo; corrigido e repetido sem ocultar falha.
+- Próximo: npm ci e gates; CI com banco descartável, sem Supabase local compartilhado. A validação pode bloquear em #119; não alterar seus testes.
