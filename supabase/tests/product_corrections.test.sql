@@ -149,9 +149,12 @@ select throws_ok($$select pg_temp.ren('e4000000-0000-4000-8000-000000000002', 'a
 -- 4) Reativar -----------------------------------------------------------------------------------------
 select is(pg_temp.arch('e4000000-0000-4000-8000-000000000001', false), null, 'reativar devolve nulo');
 select is(pg_temp.changes('status'), 3, 'a reativação é auditada');
-select is((select row(old_value, new_value)::text from public.entity_changes where entity = 'product' and field = 'status'
-            and entity_id = 'e4000000-0000-4000-8000-000000000001' order by changed_at desc, id desc limit 1),
-  row('archived', 'active')::text, 'auditoria registra de arquivado para ativo');
+-- As duas mudanças de situação deste produto saem na mesma transação (mesmo changed_at) e o id é
+-- aleatório: não existe "a última" por ordenação. Conferimos o conjunto exato de transições.
+select is((select array_agg(row(old_value, new_value)::text order by old_value) from public.entity_changes
+            where entity = 'product' and field = 'status' and entity_id = 'e4000000-0000-4000-8000-000000000001'),
+  array[row('active', 'archived')::text, row('archived', 'active')::text],
+  'auditoria registra de arquivado para ativo');
 select is(pg_temp.arch('e4000000-0000-4000-8000-000000000002', false), null, 'reativar um ativo não muda nada');
 select is(pg_temp.changes('status'), 3, 'reativar um ativo não grava auditoria');
 select isnt(pg_temp.rcv('e7000000-0000-4000-8000-000000000005'), null, 'reativado volta a receber');
