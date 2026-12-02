@@ -31,3 +31,9 @@
 - Correção das datas no #119 pertence ao Claude; ainda não integrada na `main` ao iniciar CI. Aguardar integração, conciliar em branch própria e repetir gates completos com PostgreSQL descartável; sem tocar o banco local compartilhado nem hospedado.
 - Verificação local de streams/biblioteca D-081 63/63; npm ci, lint, typecheck, format:check passaram. Vitest/build locais ainda rodavam ao registrar. Testes de banco completos não realizados localmente.
 - PR #120 rascunho; consolidador comunicado no #116. Nenhum merge, deploy, SQL, workflow ou dependência modificado. Próximo: aguardar correção e revisão; ao retomar conferir main, estado do #119 e CI do novo HEAD.
+
+## Gates locais concluídos — 02/12/2026
+
+- A suíte local iniciada antes do bloqueio terminou: Vitest 843/843 (74 arquivos) e build passaram no Windows; npm ci, lint, typecheck e format:check já tinham passado. Build registrou avisos existentes de Vite/chunk.
+- CI Linux do commit funcional `b30b65ac176902d688e383fc4d2590457a044c69`: quality verde; banco-api-e2e falhou no pgTAP de datas e não rodou regressões D-081 com PostgreSQL nem E2E. #119 ainda aberto ao conferir.
+- Estado permanece bloqueada, sem declarar pronto: aguardar integração #119, reconciliar em branch própria e repetir os gates sobre o HEAD exato; os commits seguintes a `b30b65a` são apenas checkpoints documentais.
