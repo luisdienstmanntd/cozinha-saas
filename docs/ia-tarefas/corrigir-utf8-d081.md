@@ -60,3 +60,9 @@
 
 - Merge da main `ff9cf66` nesta branch: sem conflitos; diferenças trazidas por #121 somente documentais, inclusive registro da D-080 preservado. `git diff c446307 -- scripts/hosted-db/tools.mjs tests/ci/hosted-db-streams.test.mjs` vazio. Nenhuma mudança de comportamento, SQL, dependências ou workflow.
 - Antes da execução longa: enviar merge com `[skip ci]` e disparar apenas workflow de qualidade manual no HEAD exato; runner isolado e PostgreSQL descartável, sem deploy nem Supabase local compartilhado. Os resultados finais e SHA serão registrados no corpo do PR, evitando commit posterior ao teste. A CI anterior no SHA `c446307` passou ([46908301823](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46908301823)); não atribuir esse resultado ao novo SHA.
+
+## Gates após atualização da main — 02/12/2026
+
+- CI [46928081321](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46928081321) no commit `b3e69957cc4b86445671d8774ee6db3824e8b14b`: quality e banco-api-e2e passaram. npm ci, lint, typecheck, Vitest (76 arquivos), 92 testes de scripts, build, pgTAP, advisors de segurança e integração passaram; D-081 65/65 e E2E 61/61. D-081 cobre histórico, catálogo, equivalência CHECK, backups, segurança e bloqueios, com PostgreSQL descartável e dados fictícios.
+- No mesmo SHA, `npm run format:check` passou em worktree LF limpo; mocks restaurados após 6/6 testes no mesmo processo e 63/63 testes de streams/biblioteca com concorrência entre arquivos. Mocks não garantem concorrência arbitrária dentro do mesmo processo durante sua vigência.
+- Próximo: publicar este checkpoint puramente documental e repetir CI no HEAD que o contém; registrar o resultado exato e estado `aguardando_aceite` no corpo do PR sem novo commit após os gates. Causa original segue hipótese, não prova.
