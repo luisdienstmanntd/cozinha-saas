@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; em_andamento, 02/12/2026.
+- **Responsável / estado:** Codex; bloqueada, 02/12/2026; aguardando correção pgTAP na main e repetição dos gates.
 - **Branch / worktree / base:** `codex/corrigir-cross-spawn-20261202`; `D:/codex-corrigir-cross-spawn-20261202`; `origin/main` `ff403e02774c432e14db73a4ea1cbd30aba17519`.
 - **Autorização:** luis aprovou o diagnóstico `687a315` e autorizou atualização isolada de `cross-spawn` 7.0.6 para 7.1.0, sem outras dependências, código, banco, deploy ou merge. PR rascunho; minimatch só diagnóstico.
 - **Recursos reservados:** `package-lock.json`, este registro e entrada própria em `docs/IA_ESTADO.md`; sem alterar painel #116. D-080 e correções pgTAP são de Claude; não modificar seus arquivos.
@@ -21,3 +21,10 @@
 - `npm audit --json`: 0 críticos, 9 altos (exit não zero porque permanecem achados). Comparação de baseline experimental com árvores instaladas: antes 1 crítico + 9 altos, depois 0 críticos + 9 altos.
 - `minimatch@11.0.1` é transitiva de desenvolvimento de ESLint (via `@eslint/config-array` e diretamente) e `typescript-eslint` (via `@typescript-eslint/typescript-estree`), fixada por override existente em `package.json`. Dois advisories distintos originam os nove pacotes afetados, não nove vulnerabilidades independentes: [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), fix em 11.0.7, e [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), fix em 11.0.8. Maior custo de compilação de padrões e correspondência incorreta de literais são riscos condicionados ao uso; exploração no aplicativo não foi demonstrada. `11.0.8` cobre os dois conforme advisories, sujeito a verificar registro e novos avisos. Alternativas futuras: revisar override e compatibilidade da versão corrigida, ou atualizar cadeia ESLint/TypeScript ESLint com testes; nenhum ajuste de minimatch está autorizado aqui.
 - Gates locais: lint, typecheck e format:check passaram no worktree LF; Vitest/build em execução. CI Linux [46880559128](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46880559128) iniciada em `77d1aee`; não confundir seu resultado com outro SHA. Supabase local já existente preservado. Correções pgTAP em main/#105 continuam com Claude; se CI falhar por isso, bloquear e repetir após integração.
+
+## CI bloqueada por teste da main — 02/12/2026
+
+- CI [46880669789](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46880669789), SHA testado `7f2bcc25e6bf3843b9cae4b2cc9195eef109dbe5`: `banco-api-e2e` falhou em `npm run test:db` no arquivo `container_balance.test.sql`; 10 subtestes 42–45, 54–57, 62–63 falharam; a mensagem aponta validade fixa 01/12/2026 vencida. Integração, advisors posteriores e E2E não executados nesta CI; não declarar aprovados. Job `quality` ainda em andamento ao registrar.
+- Bloqueio corresponde ao problema da main sob responsabilidade de Claude; não alterar teste nesta branch. Revalidar no novo HEAD depois de a correção ser integrada à main, sem integrar nada automaticamente ou modificar o #105.
+- `minimatch@11.0.8` confirmado disponível no registro npm, engine `20 || >=22`; avaliação da compatibilidade do override e do comportamento fica fora desta tarefa. JSON completo da resolução atual é idêntico ao laboratório independente; nenhuma dependência extra alterada.
+- PR #118 está em rascunho; próximos passos: concluir resultados locais já iniciados, registrar CI quality, aguardar correção pgTAP e nova autorização/revisão quando necessário.

@@ -4,7 +4,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Correção de cross-spawn — 02/12/2026
 
-- Codex: correção isolada autorizada na branch `codex/corrigir-cross-spawn-20261202`; sem outras dependências, código funcional ou banco hospedado. [Registro](ia-tarefas/corrigir-cross-spawn.md).
+- Codex: correção isolada na branch `codex/corrigir-cross-spawn-20261202`, bloqueada pelo pgTAP de data fixa na main; sem outras dependências, código funcional ou banco hospedado. [Registro](ia-tarefas/corrigir-cross-spawn.md).
 
 ## Equipe e segurança de senhas — 27/11/2026
 
