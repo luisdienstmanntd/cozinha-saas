@@ -102,4 +102,3 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **Divergências anotadas, sem corrigir nos PRs alheios:** #119 sem registro de tarefa na branch; registro do #105 sem checkpoint desde 29/11; auditoria de formulários ainda `aguardando_aceite` no próprio registro.
 - **Fora do escopo:** #105 e #119 pertencem a outra sessão Claude e não foram tocados; nada alterado no código, nos workflows, no banco nem em outros PRs.
 - **Verificação documental:** links locais e âncoras: 0 problemas (7); os PRs, execuções e branches citados foram lidos pela API nesta consolidação; `git diff --check` abaixo. Este commit não usa a marca de pular CI.
-
