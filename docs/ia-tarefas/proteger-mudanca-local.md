@@ -1,6 +1,6 @@
 # Proteção do rascunho de mudança de local
 
-- **Responsável / estado:** Codex; em_andamento, 01/12/2026.
+- **Responsável / estado:** Codex; aguardando_aceite, 02/12/2026; correção aceita, aguardando integração #105 e reconciliação antes de qualquer pedido de merge.
 - **Base / isolamento:** `origin/main` `90e7f5e`; branch `codex/proteger-mudanca-local-20261201`; worktree `D:/codex-proteger-mudanca-local-20261201`.
 - **Autorização:** auditoria `61502e3` aceita; reproduzir perda antes de corrigir, depois corrigir apenas `MoveContainer` e testes. Sem mudança global, nem `BatchPanel`, `CatalogPanel`, `ProductionPanel`, `App`, conta ou autenticação sem autorização adicional. Sem migração, hospedado, merge ou deploy.
 - **Critérios:** confirmação no descarte alterado, preservação ao recusar, limpeza após sucesso/descarte, sem falso aviso, intenção e recuperação preservadas, testes e gates reais.
@@ -48,3 +48,12 @@
 - P2: com Promise controlada ambos testes falharam antes; depois Cancelar fica desabilitado durante requisição e retorno após desmontagem não chama callback nem limpa rascunho da nova instância. Resultado incerto conserva intenção no gateway existente; testes de reenvio e pending mantidos. Testes focados 46/46 antes da última asserção; 21/21 após.
 - P3: `npm explain`/`npm ls`: única cadeia `eslint@10.14.0 -> cross-spawn@7.0.6`, dependência de desenvolvimento; `npm ls --omit=dev` vazia. `npm audit --json`: GHSA-ghv9-86vm-4v8m, crítica, correção disponível. `npm view cross-spawn@7.1.0` confirma versão existente e Node >=8; proposta futura em PR separado: atualizar somente lockfile para 7.1.0 dentro de `^7.0.6`, verificar diff, `npm ci`, audit e gates, coordenar D-080. Não alterar package ou lockfile neste PR.
 - Próximo: executar gates e CI do novo commit; PR #114 permanece rascunho, sem merge ou deploy.
+
+## Aceite e preparação de integração — 02/12/2026
+
+- luis informou aceite da revisão independente das correções P1/P2 no commit `20b0502f1a81c2f981edfe767a4c5cc62e991b38`, bem como do diagnóstico CRLF/LF. Auditoria documental anterior `61502e3b2ca80c74840d28b8f787714f900acb50` foi aprovada pela revisão independente conforme autorização expressa da correção. Divergência no painel #116 fica para o consolidador.
+- Evidência confirmada no GitHub: CI manual [46645431867](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46645431867), no SHA aprovado: `quality` e `banco-api-e2e` passaram, Vitest 853/853, pgTAP, advisors, integração, testes de migrações descartáveis e E2E 59/59. Os checks manuais pertencem ao SHA efetivamente testado; commit deste registro não está testado por essa CI e checks pulados não são aprovação.
+- Formatação: `git ls-files --eol` e `core.autocrlf=true` do sistema mostraram índice LF e checkout Windows CRLF; `core.eol` não definido. `npm run format:check` passou em worktrees limpos LF da base `90e7f5e`, PR revisado `50bd43b` e SHA funcional `20b0502`, com Node 24.22.3/npm 10.9.2/Prettier 3.9.10. Não há dívida de formatação demonstrada; `quality` não executa esse gate.
+- GitHub em 02/12: #105 aberto no head `58d4513` (Claude), #114 rascunho; `origin/main` `ff403e0`; diffs #105/#114 compartilham `docs/IA_ESTADO.md`, mas não os arquivos funcionais de local. Sem merge simultâneo; aguardar integração do #105 antes de atualizar esta branch e reconciliar documentação. Não alterar branch do Claude.
+- `cross-spawn` será diagnosticado separadamente em branch/worktree próprios, sem modificar package/lockfile do projeto, sem PR funcional nem atualização até autorização específica.
+- Próximo: aguardar confirmação de integração #105; depois reconciliar a main, revisar escopo e executar gates no novo HEAD antes de solicitar revisão. Nenhum merge autorizado agora.
