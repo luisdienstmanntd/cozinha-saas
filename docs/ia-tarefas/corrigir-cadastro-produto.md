@@ -15,3 +15,15 @@
 
 - **Feito:** migração, pgTAP, gateway, tela, filtros em Receber/Produção, rótulos do Histórico, proteção para o banco sem a migração, testes de tela, gateway, integração e E2E.
 - **Ambiente:** imagens do Supabase local baixadas por espelho (`mirror.gcr.io`) porque ghcr/ECR estavam bloqueados e o Docker Hub com limite; nada muda no repositório por isso.
+
+### 02/12/2026 — Claude Code (retomada prioritária da D-080)
+
+- **Estado do banco hospedado:** migração `20261129000000` já aplicada (execução 46664703550, pelo fluxo D-081). **Não reaplicar.** Arquivo SQL sha256 `af749fdefe661c29ca52a6642e1aaf005c3740dd5c339f29f7d6bad3ec5308f4`; pacote `49b1a487dfbfad8383102e0eb920a9de563dbb83fbae74ca0d291cb054d03d9d`; ambos iguais aos de `360cab8` e ao registrado em `MIGRACOES_CONTROLADAS_REGISTRO.md` §7.1.
+- **Atualização com a main:** merge (sem rebase, sem push forçado) da `main` `ff403e0` em `cbfab77`. Desde `90e7f5e` a main só trouxe documentação, `AGENTS.md` e `CLAUDE.md` (#115); `git diff` de `src/`, `supabase/`, `tests/`, scripts, workflows e `package*.json` contra `58d4513`: vazio.
+- **Falha da CI em `cbfab77` (`banco-api-e2e`, passo `test:db`), duas causas distintas, nenhuma na migração:**
+  1. `container_balance.test.sql` (arquivo da main, não da D-080) usa validades fixas (`2026-12-01`…) que venceram em 02/12/2026: o consumo do derivado foi recusado e o arquivo falhou em cascata (10 de 64). Determinístico desde hoje. Correção no PR independente [#119](https://github.com/luisdienstmanntd/cozinha-saas/pull/119) (datas relativas ao relógio e ao fuso da unidade).
+  2. `product_corrections.test.sql`, teste 52: a reativação e o arquivamento do mesmo produto saem na mesma transação (mesmo `changed_at`) com `id` aleatório; "a última por `changed_at, id`" variava (3 falhas em 12 rodadas locais). Corrigido neste PR em `a035606`: o teste confere o conjunto exato de transições; mesma quantidade de asserções e de eventos.
+- **Verificação local (banco recriado com `db reset`):** `product_corrections` 40 de 40 após a correção; bateria pgTAP inteira com as duas correções juntas, 3 de 3 (30 arquivos, 1635 testes).
+- **Enquanto o #119 não entrar na main:** `banco-api-e2e` do #105 continua vermelho só por `container_balance`. Ordem: #119 mesclado (autorização de luis) → merge da main no #105 → CI verde → merge do #105 (autorizado, condicionado aos checks).
+- **Não feito (proibido nesta tarefa):** reaplicar migração, criar tag, validade automática, #111/#112/#114, dependências, investigar `restricoes-equivalencia`.
+- **Próximo passo:** revisão independente; depois da autorização do merge do #119, atualizar a branch com a main e rodar a CI; só então o merge do #105, a homologação funcional e o registro definitivo D-080/D-081.
