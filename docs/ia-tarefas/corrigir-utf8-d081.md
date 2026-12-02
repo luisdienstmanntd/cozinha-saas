@@ -2,12 +2,12 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; bloqueada, 02/12/2026; aguarda #119 na main e regressões D-081 em banco descartável.
-- **Branch / worktree / base:** `codex/corrigir-utf8-d081-20261202`; `D:/codex-corrigir-utf8-d081-20261202`; `origin/main` `ff403e0`.
+- **Responsável / estado:** Codex; em_andamento, 02/12/2026; main ff9cf66 incorporada, validação no HEAD final pendente.
+- **Branch / worktree / base:** `codex/corrigir-utf8-d081-20261202`; `D:/codex-corrigir-utf8-d081-20261202`; `origin/main` `ff9cf6613208615f3ac994c56905aadaf7d1df89`.
 - **Autorização:** luis aprovou investigação `b2e9ef0`; corrigir exclusivamente coleta textual em `run`, `openSnapshot`, `countRowsInDump`, com TDD, sem alterar comparação, banco hospedado, SQL, workflows ou dependências. Causa da CI original permanece hipótese.
 - **Reserva:** `scripts/hosted-db/tools.mjs`, novo teste específico `tests/ci/hosted-db-streams.test.mjs`, este registro e entrada própria em `IA_ESTADO.md`. Não editar painel #116. Claude responsável por #119 pgTAP e #105; sem alterações concorrentes identificadas nos recursos reservados.
 - **Teste:** fragmentação determinística em fronteiras UTF-8, stdout/stderr, truncamento/inválidos, JSON/histórico, binário, códigos, stdin e confidencialidade; gates e regressões com banco descartável isolado. Supabase local existente é compartilhado e proibido. CI com data fixa pode falhar até #119 integrar.
-- **Próximo:** notificar consolidador no #116; criar testes que falham antes, checkpoint, corrigir e validar. Nenhum merge/deploy.
+- **Próximo:** confirmar CI e isolamento no HEAD final, atualizar corpo do #120 e parar para revisão independente. Nenhum merge do PR ou deploy.
 
 ## TDD antes da correção — 02/12/2026
 
@@ -55,3 +55,8 @@
 
 - Estado: `em_andamento`; luis autorizou atualizar a branch #120, preservar o escopo e repetir todos os gates no HEAD final. Painel #116 `b60a037` lido; `origin/main` confirmado em `ff9cf6613208615f3ac994c56905aadaf7d1df89`, #121 apenas documental. HEAD inicial `c4463075dda596954ba1aad6b4c4c730701ddd1a`: [CI completa verde](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46908301823), D-081 65/65, E2E 61/61. Worktree limpo; stash e PRs #118/#114/#111/#112 preservados.
 - Próximo: incorporar main por merge nesta branch, sem rebase/force push; reconciliar somente eventuais conflitos documentais e confirmar diff dos dois arquivos funcionais contra `25c8341`. Validar isolamento, format em checkout LF e CI manual no HEAD resultante com PostgreSQL descartável; atualizar corpo do PR com resultados reais. Sem merge do PR, deploy, banco hospedado, alterações em SQL, dependências ou workflows. Causa original permanece hipótese forte, não comprovada.
+
+## Integração documental da main — 02/12/2026
+
+- Merge da main `ff9cf66` nesta branch: sem conflitos; diferenças trazidas por #121 somente documentais, inclusive registro da D-080 preservado. `git diff c446307 -- scripts/hosted-db/tools.mjs tests/ci/hosted-db-streams.test.mjs` vazio. Nenhuma mudança de comportamento, SQL, dependências ou workflow.
+- Antes da execução longa: enviar merge com `[skip ci]` e disparar apenas workflow de qualidade manual no HEAD exato; runner isolado e PostgreSQL descartável, sem deploy nem Supabase local compartilhado. Os resultados finais e SHA serão registrados no corpo do PR, evitando commit posterior ao teste. A CI anterior no SHA `c446307` passou ([46908301823](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46908301823)); não atribuir esse resultado ao novo SHA.
