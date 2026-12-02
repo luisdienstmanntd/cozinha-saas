@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; em_andamento, 02/12/2026.
+- **Responsável / estado:** Codex; bloqueada, 02/12/2026; aguarda #119 na main e regressões D-081 em banco descartável.
 - **Branch / worktree / base:** `codex/corrigir-utf8-d081-20261202`; `D:/codex-corrigir-utf8-d081-20261202`; `origin/main` `ff403e0`.
 - **Autorização:** luis aprovou investigação `b2e9ef0`; corrigir exclusivamente coleta textual em `run`, `openSnapshot`, `countRowsInDump`, com TDD, sem alterar comparação, banco hospedado, SQL, workflows ou dependências. Causa da CI original permanece hipótese.
 - **Reserva:** `scripts/hosted-db/tools.mjs`, novo teste específico `tests/ci/hosted-db-streams.test.mjs`, este registro e entrada própria em `IA_ESTADO.md`. Não editar painel #116. Claude responsável por #119 pgTAP e #105; sem alterações concorrentes identificadas nos recursos reservados.
@@ -24,3 +24,10 @@
 
 - CI [46884761119](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46884761119) no SHA `a76f920` encontrou 9 erros `no-undef` no novo teste por imports Node ausentes. Inseridos imports explícitos e substituído `queueMicrotask` por `process.nextTick`; teste focado voltou a passar 6/6. Lint local passou após correção; CI anterior não é sucesso do novo commit.
 - `npm ci` normal passou, relatou 1 crítico e 9 altos preexistentes (dependência #118 não integrada); typecheck e format:check locais passaram, Vitest/build em andamento.
+
+## Bloqueio da CI — 02/12/2026
+
+- CI [46885014313](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46885014313), commit testado `b30b65ac176902d688e383fc4d2590457a044c69`: `quality` passou, incluindo lint, typecheck, Vitest 843/843, scripts CI 92/92 e build. `banco-api-e2e` falhou no pgTAP `container_balance.test.sql`: subtestes 42–45, 54–57, 62–63, validade fixa 01/12/2026 vencida. Advisors, integração, testes D-081 com PostgreSQL e E2E não foram executados nesta CI. Não apresentar gates como completos.
+- Correção das datas no #119 pertence ao Claude; ainda não integrada na `main` ao iniciar CI. Aguardar integração, conciliar em branch própria e repetir gates completos com PostgreSQL descartável; sem tocar o banco local compartilhado nem hospedado.
+- Verificação local de streams/biblioteca D-081 63/63; npm ci, lint, typecheck, format:check passaram. Vitest/build locais ainda rodavam ao registrar. Testes de banco completos não realizados localmente.
+- PR #120 rascunho; consolidador comunicado no #116. Nenhum merge, deploy, SQL, workflow ou dependência modificado. Próximo: aguardar correção e revisão; ao retomar conferir main, estado do #119 e CI do novo HEAD.

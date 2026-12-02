@@ -4,7 +4,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Decodificação UTF-8 D-081 — 02/12/2026
 
-- Codex: correção autorizada em branch isolada, com TDD e sem mudar comparações; [registro](ia-tarefas/corrigir-utf8-d081.md).
+- Codex: correção isolada bloqueada pelo pgTAP de data fixa da main, com TDD e sem mudar comparações; [registro](ia-tarefas/corrigir-utf8-d081.md).
 
 ## Equipe e segurança de senhas — 27/11/2026
 
