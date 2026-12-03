@@ -4,11 +4,16 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Decodificação UTF-8 D-081 — 02/12/2026
 
-- Codex: correção isolada bloqueada pelo pgTAP de data fixa da main, com TDD e sem mudar comparações; [registro](ia-tarefas/corrigir-utf8-d081.md).
+- Codex: #119 corrigiu o bloqueio anterior de data fixa; correção UTF-8 com TDD aprovada tecnicamente. Atualização do #120 para a main de 03/12 em andamento; a bateria D-081 executa db push em bancos descartáveis, comando atualmente proibido por luis. [Registro](ia-tarefas/corrigir-utf8-d081.md).
 
 ## Equipe e segurança de senhas — 27/11/2026
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
+
+
+## Gestão de fornecedores em paralelo — 30/11/2026
+
+- Codex: auditoria e preparação em andamento, branch `codex/gestao-fornecedores-20261130`; D-080 e D-081 permanecem sob responsabilidade do Claude. [Registro](ia-tarefas/gestao-fornecedores-paralelo.md).
 
 ## Situação verificada em 13/11/2026
 
@@ -241,3 +246,12 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 ## Painel IA_ATIVAS e protocolo de retomada — 01/12/2026
 
 - Claude Code, branch `claude/painel-ia-ativas`, base `main` `90e7f5e`. Só documentação: painel `IA_ATIVAS.md`, ordem de leitura, gatilhos de checkpoint, transferência, recuperação, consolidação do painel e sincronização entre branches. Também unifica os estados (`em_andamento`, `aguardando_aceite`, `bloqueada`, `preservada`, `concluida`; WIP não é estado), com correspondência para as entradas antigas deste índice. PR [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) em rascunho, `aguardando_aceite`, sem merge (merge publica o site). [Registro](ia-tarefas/painel-ia-ativas.md).
+
+## Cartões de categoria com ícones (D-082) — 03/12/2026
+
+- Claude Code, branch `claude/cadastro-producao-cartoes`, base `main` `ff9cf66`. Categoria opcional no produto (migração `20261203000000_product_category.sql`, **não aplicada** no hospedado) e escolha por cartões com ícone em Produtos, Recebimentos e Produção. Estado: `aguardando_aceite`. Registro: [cadastro-producao-cartoes.md](ia-tarefas/cadastro-producao-cartoes.md).
+
+## Fornecedores (#111) integrados sobre as categorias (#122) — 03/12/2026
+
+- Claude Code, branch `claude/fornecedores-sobre-categorias` (PR empilhado sobre o #122), por autorização de luis em 03/12/2026. Merge (sem rebase) de `codex/gestao-fornecedores-20261130` (`bdef11b`) sobre `claude/cadastro-producao-cartoes`; migrações provisórias renomeadas para `20261203000100` e `20261203000200` sem mudar o conteúdo; **nada aplicado** no hospedado. A branch e o PR #111 do Codex ficam intactos. Estado: `aguardando_aceite`. Registro: [fornecedores-sobre-categorias.md](ia-tarefas/fornecedores-sobre-categorias.md).
+

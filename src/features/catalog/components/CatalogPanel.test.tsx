@@ -396,3 +396,204 @@ it('Mesa (D-070): painel nunca aberto não deixa campos no documento; fechar gua
     delete proto.close;
   }
 });
+
+// D-082: categoria do produto (cartões com ícone), filtro por categoria e troca na lista.
+it('cadastra o produto com a categoria escolhida nos cartões', async () => {
+  const gateway: CatalogGateway = {
+    list: vi.fn().mockResolvedValue([]),
+    create: vi.fn().mockResolvedValue(product),
+    setStorageCondition: vi.fn().mockResolvedValue('ambient'),
+    setCategory: vi.fn().mockResolvedValue('graos'),
+  };
+  const user = userEvent.setup();
+  render(<CatalogPanel scope={scope} gateway={gateway} canCreate />);
+  const products = within(screen.getByRole('region', { name: 'Produtos' }));
+  await products.findByText('Nenhum produto cadastrado.');
+  await user.type(products.getByLabelText('Nome do produto'), 'Arroz');
+  await user.selectOptions(products.getByLabelText('Unidade de medida'), 'kg');
+  await user.selectOptions(products.getByLabelText('Conservação'), 'ambient');
+  const group = products.getByRole('list', { name: 'Categoria do cadastro' });
+  const card = within(group).getByRole('button', { name: /Grãos e massas/ });
+  await user.click(card);
+  expect(card).toHaveAttribute('aria-pressed', 'true');
+  await user.click(products.getByRole('button', { name: 'Cadastrar produto' }));
+  expect(await products.findByText(/Arroz — kg — Ambiente/)).toBeVisible();
+  expect(gateway.setCategory).toHaveBeenCalledWith(scope, 'p1', 'graos');
+});
+
+it('sem escolher categoria, o cadastro segue e não chama a categoria', async () => {
+  const gateway: CatalogGateway = {
+    list: vi.fn().mockResolvedValue([]),
+    create: vi.fn().mockResolvedValue(product),
+    setStorageCondition: vi.fn().mockResolvedValue('ambient'),
+    setCategory: vi.fn(),
+  };
+  const user = userEvent.setup();
+  render(<CatalogPanel scope={scope} gateway={gateway} canCreate />);
+  const products = within(screen.getByRole('region', { name: 'Produtos' }));
+  await products.findByText('Nenhum produto cadastrado.');
+  await user.type(products.getByLabelText('Nome do produto'), 'Arroz');
+  await user.selectOptions(products.getByLabelText('Unidade de medida'), 'kg');
+  await user.selectOptions(products.getByLabelText('Conservação'), 'ambient');
+  await user.click(products.getByRole('button', { name: 'Cadastrar produto' }));
+  expect(await products.findByText(/Arroz — kg — Ambiente/)).toBeVisible();
+  expect(gateway.setCategory).not.toHaveBeenCalled();
+});
+
+it('falha ao salvar a categoria avisa, mas o produto continua cadastrado', async () => {
+  const gateway: CatalogGateway = {
+    list: vi.fn().mockResolvedValue([]),
+    create: vi.fn().mockResolvedValue(product),
+    setStorageCondition: vi.fn().mockResolvedValue('ambient'),
+    setCategory: vi.fn().mockRejectedValue(new Error('Sem acesso.')),
+  };
+  const user = userEvent.setup();
+  render(<CatalogPanel scope={scope} gateway={gateway} canCreate />);
+  const products = within(screen.getByRole('region', { name: 'Produtos' }));
+  await products.findByText('Nenhum produto cadastrado.');
+  await user.type(products.getByLabelText('Nome do produto'), 'Arroz');
+  await user.selectOptions(products.getByLabelText('Unidade de medida'), 'kg');
+  await user.selectOptions(products.getByLabelText('Conservação'), 'ambient');
+  await user.click(
+    within(
+      products.getByRole('list', { name: 'Categoria do cadastro' }),
+    ).getByRole('button', { name: /Grãos e massas/ }),
+  );
+  await user.click(products.getByRole('button', { name: 'Cadastrar produto' }));
+  expect(await products.findByText(/Arroz — kg — Ambiente/)).toBeVisible();
+  expect(await products.findByRole('alert')).toHaveTextContent(
+    'a categoria não foi salva: Sem acesso.',
+  );
+});
+
+it('lista filtra pelos cartões de categoria e troca a categoria de um produto', async () => {
+  const gateway: CatalogGateway = {
+    list: vi.fn().mockResolvedValue([
+      {
+        id: 'p1',
+        name: 'Arroz',
+        unit: 'kg',
+        storage_condition: 'ambient',
+        category: 'graos',
+      },
+      {
+        id: 'p2',
+        name: 'Leite',
+        unit: 'l',
+        storage_condition: 'refrigerated',
+        category: 'laticinios',
+      },
+      { id: 'p3', name: 'Azeite', unit: 'l', storage_condition: 'ambient' },
+    ]),
+    create: vi.fn(),
+    setStorageCondition: vi.fn(),
+    setCategory: vi.fn().mockResolvedValue('temperos'),
+  };
+  const user = userEvent.setup();
+  render(
+    <CatalogPanel scope={scope} gateway={gateway} canCreate page="products" />,
+  );
+  const view = within(await screen.findByRole('region', { name: 'Produtos' }));
+  await view.findByText(/Arroz — kg/);
+  const filter = view.getByRole('list', { name: 'Filtrar por categoria' });
+  expect(
+    within(filter)
+      .getAllByRole('button')
+      .map((b) => b.textContent),
+  ).toEqual([
+    'Laticínios1 produto',
+    'Grãos e massas1 produto',
+    'Sem categoria1 produto',
+  ]);
+  await user.click(within(filter).getByRole('button', { name: /Laticínios/ }));
+  expect(view.getByText(/Leite — l/)).toBeVisible();
+  expect(view.queryByText(/Arroz — kg/)).toBeNull();
+  await user.click(
+    view.getByRole('button', { name: 'Ver todas as categorias' }),
+  );
+  expect(view.getByText(/Arroz — kg/)).toBeVisible();
+  await user.selectOptions(
+    view.getByLabelText('Categoria de Azeite'),
+    'temperos',
+  );
+  expect(gateway.setCategory).toHaveBeenCalledWith(scope, 'p3', 'temperos');
+  expect(await view.findByText('Categoria de Azeite salva.')).toBeVisible();
+});
+
+it('colaborador vê as categorias, mas não troca', async () => {
+  const gateway: CatalogGateway = {
+    list: vi.fn().mockResolvedValue([
+      {
+        id: 'p1',
+        name: 'Arroz',
+        unit: 'kg',
+        storage_condition: 'ambient',
+        category: 'graos',
+      },
+    ]),
+    create: vi.fn(),
+    setStorageCondition: vi.fn(),
+    setCategory: vi.fn(),
+  };
+  render(
+    <CatalogPanel
+      scope={scope}
+      gateway={gateway}
+      canCreate={false}
+      page="products"
+    />,
+  );
+  const view = within(await screen.findByRole('region', { name: 'Produtos' }));
+  await view.findByText(/Arroz — kg/);
+  expect(
+    view.getByRole('list', { name: 'Filtrar por categoria' }),
+  ).toBeVisible();
+  expect(view.queryByLabelText('Categoria de Arroz')).toBeNull();
+});
+
+it('cadastra fornecedor com contatos e preserva os campos após falha', async () => {
+  const supplier = {
+    id: 's1',
+    name: 'Horta',
+    email: 'horta@example.test',
+    contact: '+55 (51) 0011-2233',
+  };
+  const gateway: CatalogGateway = {
+    list: vi.fn().mockResolvedValue([]),
+    create: vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Sem conexão.'))
+      .mockResolvedValue(supplier),
+    setStorageCondition: vi.fn(),
+  };
+  const user = userEvent.setup();
+  render(<CatalogPanel scope={scope} gateway={gateway} canCreate />);
+  const drawer = within(screen.getByRole('region', { name: 'Fornecedores' }));
+  await drawer.findByText('Nenhum fornecedor cadastrado.');
+  await user.type(drawer.getByLabelText('Nome do fornecedor'), 'Horta');
+  await user.type(
+    drawer.getByLabelText('E-mail (opcional)'),
+    'horta@example.test',
+  );
+  await user.type(
+    drawer.getByLabelText('Contato — telefone/WhatsApp (opcional)'),
+    supplier.contact,
+  );
+  await user.click(
+    drawer.getByRole('button', { name: 'Cadastrar fornecedor' }),
+  );
+  expect(await drawer.findByRole('alert')).toHaveTextContent('Sem conexão.');
+  expect(drawer.getByLabelText('E-mail (opcional)')).toHaveValue(
+    supplier.email,
+  );
+  await user.click(
+    drawer.getByRole('button', { name: 'Cadastrar fornecedor' }),
+  );
+  expect(await screen.findByText(supplier.email)).toBeVisible();
+  expect(screen.getByText(supplier.contact)).toBeVisible();
+  expect(gateway.create).toHaveBeenLastCalledWith('suppliers', scope, {
+    name: 'Horta',
+    email: supplier.email,
+    contact: supplier.contact,
+  });
+});

@@ -108,3 +108,129 @@ a.ui-tile {
   background: var(--danger-surface);
   border-radius: var(--radius-panel);
 }
+
+/* D-082: cartões de categoria e de item (Produtos, Recebimentos e Produção). Só tokens; alvo de toque
+   de no mínimo 44 px; o estado escolhido não depende só da cor (borda grossa + marca). */
+.category-cards,
+.item-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.category-cards li,
+.item-cards li {
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+.category-card,
+.item-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.75rem;
+  padding: var(--space-3);
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  font: inherit;
+  cursor: pointer;
+}
+.category-card:hover,
+.item-card:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-control);
+}
+.category-card[aria-pressed='true'],
+.item-card[aria-pressed='true'] {
+  background: var(--action-selected);
+  border: 2px solid var(--action-primary);
+  padding: calc(var(--space-3) - 1px);
+}
+.category-card:focus-visible,
+.item-card:focus-visible {
+  outline: 3px solid var(--focus-light);
+  outline-offset: 2px;
+}
+.category-card-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--action-primary);
+  background: var(--action-selected);
+  border-radius: var(--radius-control);
+}
+.category-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.category-card-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.category-card-count {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.item-picker {
+  margin: var(--space-3) 0;
+}
+.item-picker-step {
+  margin: 0;
+  font-weight: 600;
+}
+.item-picker-chosen {
+  margin: 0 0 var(--space-2);
+}
+.category-field {
+  border: 0;
+  padding: 0;
+  margin: var(--space-3) 0;
+}
+.category-field legend {
+  font-weight: 600;
+}
+.category-filter h3 {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-md);
+}
+.item-category {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.item-category-edit select {
+  min-height: var(--touch-target);
+}
+@media (max-width: 520px) {
+  .category-cards,
+  .item-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .category-card,
+  .item-card {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+  .category-card[aria-pressed='true'],
+  .item-card[aria-pressed='true'] {
+    padding: calc(var(--space-2) - 1px);
+  }
+  .category-card-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .category-card-name {
+    font-size: var(--text-sm);
+  }
+}
