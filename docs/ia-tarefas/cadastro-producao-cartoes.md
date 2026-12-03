@@ -29,3 +29,7 @@
 - **Feito:** categoria no produto (13 categorias fixas + "sem categoria"; só o proprietário define; troca auditada em `entity_changes`; não muda nenhuma regra sanitária); ícones SVG próprios em traço; `CategoryCards` (botões de alternância, 44 px, nome em texto); `ItemPicker` em duas etapas sobre o `<select>` existente (o campo continua e guarda o valor, então formulários e testes antigos não mudam); Produtos com filtro por cartões, categoria no cadastro e troca na linha; Recebimentos e Produção escolhem por categoria → item, e a busca mostra direto os itens.
 - **Testes:** vitest 880+ verdes (novos: domínio, gateway, `ItemPicker`/`CategoryCards`, `CatalogPanel`, Recebimentos, Produção); pgTAP `product_category` e `product_corrections` verdes; E2E: 61 existentes verdes e 3 novos (desktop, tablet, celular).
 - **Ambiente:** Supabase local pelos espelhos `mirror.gcr.io`; `pg_prove` baixado do Docker Hub.
+
+### 03/12/2026 — aplicação no hospedado
+
+- Migração `20261203000000` aplicada(s) pelo D-081 ([47103333366](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47103333366)); substitui as indicações anteriores de "não aplicada". Código na `main` (`049cbe1`). **Homologação funcional pendente:** [roteiro](../HOMOLOGACAO_D082.md). Não reaplicar. Detalhes em [migracao-d082-fornecedores.md](migracao-d082-fornecedores.md).

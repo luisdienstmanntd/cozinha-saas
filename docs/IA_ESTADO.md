@@ -252,4 +252,4 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 ## Aplicação das migrações da D-082 — 03/12/2026
 
-- Claude Code: **nada aplicado**; parâmetros do fluxo D-081 aguardando revisão independente. Publicação do site antes da migração registrada como desvio de sequência. [Registro](ia-tarefas/migracao-d082-fornecedores.md).
+- Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). **Homologação funcional pendente** ([roteiro](HOMOLOGACAO_D082.md)). Publicação do site antes da migração registrada como desvio de sequência. [Registro](ia-tarefas/migracao-d082-fornecedores.md).

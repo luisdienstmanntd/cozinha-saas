@@ -34,3 +34,7 @@
 - **Testes:** ver o PR para os números e o commit testado.
 - **Tolerância acrescentada (autorizada com o merge):** a lista de fornecedores pedia `email,contact` sem tolerar o banco sem a migração `20261203000100`; publicar o site antes dela quebraria a lista e, com ela, o Recebimento (fornecedor é obrigatório). Agora, na falta das colunas (`42703`), a lista repete só com `id,name` (igual ao que já existe para produtos); o cadastro de fornecedor sem e-mail/contato também não depende da migração. Teste novo em `productCategory.test.ts`; nenhuma função do Codex foi removida.
 - **Não feito (fora do pedido):** não mexi na branch nem no PR do Codex; não reaplicei nem apliquei migração; não toquei D-081, workflows, Cloudflare nem banco hospedado.
+
+### 03/12/2026 — aplicação no hospedado
+
+- Migrações `20261203000100` e `20261203000200` aplicada(s) pelo D-081 ([47103333366](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47103333366)); substitui as indicações anteriores de "não aplicada". Código na `main` (`049cbe1`). **Homologação funcional pendente:** [roteiro](../HOMOLOGACAO_D082.md). Não reaplicar. Detalhes em [migracao-d082-fornecedores.md](migracao-d082-fornecedores.md).

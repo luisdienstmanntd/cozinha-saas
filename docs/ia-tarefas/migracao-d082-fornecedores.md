@@ -1,10 +1,13 @@
 # Aplicação das migrações da D-082 (categoria e fornecedores)
 
-## Estado atual — 03/12/2026
+## Estado atual — 03/12/2026, após a aplicação
 
-- **Responsável / estado:** Claude Code; `aguardando_aceite` (revisão independente dos parâmetros). **Nada foi aplicado** no hospedado.
-- **Branch / base:** `claude/project-thread-89el0a`; `main` `049cbe1f26d3738bf32adbe64b035ebdc855ca22`. Só documentação.
-- **Decisão de luis (03/12/2026):** aplicar somente pelo fluxo D-081 (`migracoes-hospedado.yml`). Sem `db push` direto, SQL aplicado à mão, `--include-all`, reaplicação da D-080 ou alteração de migrações.
+- **Responsável / estado:** Claude Code; `aguardando_aceite`. **Aplicação técnica concluída; homologação funcional pendente** ([roteiro](../HOMOLOGACAO_D082.md)).
+- **Branch / PR / base:** `claude/project-thread-89el0a`, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124) rascunho; `main` `049cbe1`. Só documentação.
+- **Não reaplicar** as migrações `20261203000000`, `20261203000100` e `20261203000200`.
+- **Próximo passo:** luis executa a homologação e decide sobre o defeito de rótulos no Histórico. Sem merge nem deploy sem autorização.
+
+As seções de parâmetros e conferências abaixo são o registro anterior à aplicação.
 
 ## Parâmetros do formulário
 
@@ -42,6 +45,10 @@
 2. Registrar no corpo do PR e no `AGENTS.md` o item obrigatório "migração aplicada (execução nº …)" antes do merge.
 3. Opcional, em tarefa própria: verificação de CI que bloqueie merge de PR com migração sem esse registro.
 
-## Próximo passo
+## Checkpoint — aplicação pelo D-081, 03/12/2026
 
-Revisão independente; luis cria a tag e roda `somente-prevalidar`; depois `prevalidar-e-aplicar` com aprovação humana, sem uso do aplicativo entre backup e aplicação; por fim conferir no site com dados fictícios.
+- Execuções do fluxo D-081, tag `migracoes-2026-12-03-1` (`049cbe1`): #7 [47102281884](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47102281884) bloqueada corretamente por parâmetro inválido (o sha256 foi informado no campo `migracoes`), sem alterações; #8 [47102794991](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47102794991) pré-validação aprovada; #9 [47103333366](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47103333366) aplicação aprovada.
+- Resumo da #9, lido nos logs: histórico 32 → 35, nada pendente, contagens iguais em 51 tabelas, nenhuma tabela nova sem RLS, nenhum advisor de segurança novo, API avisada para recarregar o esquema. luis informa confirmação independente dos logs pelo ChatGPT.
+- Backup criptografado `backup-criptografado-47103333366`, artefato 15717352186, expira em 17/12/2026.
+- Conferência adicional, só leitura: os tipos gerados do esquema `public` já mostram as colunas e funções novas.
+- Escritos o roteiro de homologação e o registro de um defeito de rótulos no Histórico (leitura do código; sem correção).
