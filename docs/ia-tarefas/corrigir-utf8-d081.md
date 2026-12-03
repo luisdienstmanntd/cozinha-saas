@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; em_andamento, 02/12/2026; main ff9cf66 incorporada, validação no HEAD final pendente.
+- **Responsável / estado:** Codex; bloqueada, 03/12/2026; main 049cbe1 incorporada, CI completa requer db push em bancos descartáveis, proibido na instrução atual.
 - **Branch / worktree / base:** `codex/corrigir-utf8-d081-20261202`; `D:/codex-corrigir-utf8-d081-20261202`; `origin/main` `ff9cf6613208615f3ac994c56905aadaf7d1df89`.
 - **Autorização:** luis aprovou investigação `b2e9ef0`; corrigir exclusivamente coleta textual em `run`, `openSnapshot`, `countRowsInDump`, com TDD, sem alterar comparação, banco hospedado, SQL, workflows ou dependências. Causa da CI original permanece hipótese.
 - **Reserva:** `scripts/hosted-db/tools.mjs`, novo teste específico `tests/ci/hosted-db-streams.test.mjs`, este registro e entrada própria em `IA_ESTADO.md`. Não editar painel #116. Claude responsável por #119 pgTAP e #105; sem alterações concorrentes identificadas nos recursos reservados.
@@ -76,3 +76,9 @@
 
 - Merge de `049cbe1` automático sem conflitos; arquivos funcionais da correção permanecem idênticos a `4d640ae`. Corrigida apenas a entrada própria de IA_ESTADO: #119 já resolveu as datas fixas. Categorias, fornecedores, migrações e #124 não foram alterados.
 - Investigação antes de disparar CI: `tests/hosted-db/flow.test.mjs` usa `realTools.supabase(['db','push',...])` de verdade contra PostgreSQL descartável (incluindo linhas 1112 e 1155); a etapa `npm run test:hosted-db` do workflow obrigatório executa esse arquivo. O usuário proibiu db push sem ressalva; não disparar o workflow completo sob essa instrução. Nenhuma tentativa realizada. Gates sem db push podem ser executados separadamente; D-081 completa, CI banco-api-e2 e validação de todas as migrações no HEAD permanecem bloqueadas até autorização explícita de db push exclusivamente em banco descartável ou alternativa que não o execute. Não avançar ao P2 enquanto P1 permanecer sem validação completa.
+
+## Verificações locais e bloqueio — 03/12/2026
+
+- No commit `0c64038aec8fb50c0b6ff656c9f9967b8182e789`: lint, typecheck, Vitest 895/895 (79 arquivos), build e format:check em checkout limpo LF passaram. Node `--test --test-concurrency=4` dos testes de streams/biblioteca D-081: 63/63. Build e jsdom produziram avisos sem falha. Categorias e fornecedores têm testes de componente incluídos no Vitest; testes de banco, integração e E2E não foram executados nesta retomada.
+- `tests/hosted-db/flow.test.mjs` (setup scratch e teste TLS) efetivamente chama CLI real `supabase db push` em bancos descartáveis; por restrição expressa não executar db push, CI completa não foi disparada. A verificação das três migrações e a bateria D-081 completas permanecem bloqueadas, assim como análise P2 condicionada à conclusão de P1. Necessária autorização específica para o comando exclusivamente em banco descartável, ou solução alternativa aprovada que não o execute. Nunca apontar para banco compartilhado/hospedado.
+- Estado: `bloqueada` para revisão e instrução; PR #120 permanece rascunho. Sem testes verdes atribuídos a commits posteriores, sem merge, deploy ou operação hospedada. O consolidadores será avisado no #116.
