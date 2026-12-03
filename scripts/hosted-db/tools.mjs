@@ -31,7 +31,11 @@ export function run(cmd, args, { env = {}, input, cwd, stdoutFile } = {}) {
     const done = [];
     if (stdoutFile)
       done.push(pipeline(child.stdout, createWriteStream(stdoutFile)));
-    else child.stdout.on('data', (d) => (stdout += d));
+    else {
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (d) => (stdout += d));
+    }
+    child.stderr.setEncoding('utf8');
     child.stderr.on('data', (d) => (stderr += d));
     child.on('error', reject);
     child.on('close', async (code) => {
@@ -170,6 +174,7 @@ export async function openSnapshot(dbUrl) {
     buffer += d;
     wake();
   });
+  child.stderr.setEncoding('utf8');
   child.stderr.on('data', (d) => (stderr += d));
   child.on('error', (e) => {
     exited = { error: e };
@@ -352,6 +357,7 @@ export async function countRowsInDump(workDir, fileName) {
     let stderr = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (d) => counter.push(d));
+    child.stderr.setEncoding('utf8');
     child.stderr.on('data', (d) => (stderr += d));
     child.on('error', reject);
     child.on('close', (code) =>
