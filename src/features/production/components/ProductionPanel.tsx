@@ -2,6 +2,7 @@ import { AreaLink, type AreaLinks } from '../../batches/components/FirstSteps';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { markUnitDraftKeyClean } from '../../identity/application/unitDrafts';
+import { ItemPicker } from '../../catalog/components/ItemPicker';
 import type { CatalogGateway } from '../../catalog/application/catalogGateway';
 import type { CatalogItem, CatalogScope } from '../../catalog/domain/catalog';
 import { isActive, storageLabels } from '../../catalog/domain/catalog';
@@ -576,6 +577,12 @@ function ProductionContents({
             <p>Cadastre uma preparação própria no catálogo primeiro.</p>
           )}
           <fieldset disabled={busy}>
+            <ItemPicker
+              items={preparations}
+              value={productId}
+              noun={{ singular: 'preparação', plural: 'preparações' }}
+              onChange={setProductId}
+            />
             <p>
               <label>
                 Preparação{' '}

@@ -1,7 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CatalogGateway } from '../application/catalogGateway';
+import { CategoryCards } from './CategoryCards';
+import { CategoryIcon } from './CategoryIcon';
 import {
+  categoryLabels,
+  categoryName,
+  countByCategory,
+  productCategories,
   isActive,
   parseCatalogInput,
   parseProductName,
@@ -15,6 +21,7 @@ import type {
   CatalogItem,
   CatalogKind,
   CatalogScope,
+  ProductCategory,
   StorageCondition,
 } from '../domain/catalog';
 
@@ -426,6 +433,13 @@ function CatalogSection({
   const [pageNumber, setPageNumber] = useState(0);
   // Fatia D (D-080): arquivados ficam fora da lista até a pessoa pedir para vê-los.
   const [showArchived, setShowArchived] = useState(false);
+  // D-082: filtro por categoria (cartões) e categoria escolhida no cadastro novo.
+  const [categoryFilter, setCategoryFilter] = useState<
+    ProductCategory | null | undefined
+  >(undefined);
+  const [newCategory, setNewCategory] = useState<
+    ProductCategory | null | undefined
+  >(undefined);
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const headingId = useId();
@@ -445,7 +459,15 @@ function CatalogSection({
               .includes(search.trim().toLocaleLowerCase('pt-BR')) &&
             (!condition ||
               (item.storage_condition ?? 'pending') === condition) &&
-            (showArchived || isActive(item)),
+            (showArchived || isActive(item)) &&
+            (categoryFilter === undefined ||
+              (item.category ?? null) === categoryFilter),
+        )
+      : [];
+  const categoryCounts =
+    list.status === 'ready'
+      ? countByCategory(
+          list.items.filter((item) => showArchived || isActive(item)),
         )
       : [];
   const archivedCount =
@@ -547,13 +569,34 @@ function CatalogSection({
           storageError = message(cause, 'Conservação não definida.');
         }
       }
+      let categoryError = '';
+      if (product && newCategory && gateway.setCategory) {
+        try {
+          item = {
+            ...item,
+            category: await gateway.setCategory(
+              { organizationId, establishmentId },
+              created.id,
+              newCategory,
+            ),
+          };
+        } catch (cause) {
+          categoryError = message(cause, 'Categoria não definida.');
+        }
+      }
       setList((previous) =>
         previous.status === 'ready'
           ? { status: 'ready', items: [...previous.items, item] }
           : previous,
       );
       form.reset();
+      setNewCategory(undefined);
       onCreated?.();
+      if (categoryError && !storageError) {
+        setError(
+          `${kind === 'preparations' ? 'Preparação cadastrada' : 'Produto cadastrado'}, mas a categoria não foi salva: ${categoryError} Escolha a categoria na lista.`,
+        );
+      }
       if (storageError) {
         setError(
           kind === 'preparations'
@@ -622,6 +665,32 @@ function CatalogSection({
           </label>{' '}
           {kind === 'preparations' ? PREPARATION_STORAGE_HINT : STORAGE_HINT}
         </p>
+      )}
+      {product && gateway.setCategory && (
+        <fieldset className="category-field">
+          <legend>Categoria (opcional)</legend>
+          <CategoryCards
+            label="Categoria do cadastro"
+            counts={productCategories.map((category) => ({
+              category,
+              count:
+                list.status === 'ready'
+                  ? list.items.filter(
+                      (item) => (item.category ?? null) === category,
+                    ).length
+                  : 0,
+            }))}
+            selected={newCategory}
+            onSelect={(category) =>
+              setNewCategory(newCategory === category ? undefined : category)
+            }
+            noun={
+              kind === 'preparations'
+                ? ['preparação', 'preparações']
+                : ['produto', 'produtos']
+            }
+          />
+        </fieldset>
       )}
       <button disabled={saving}>{text.submit}</button>
       {error && (!standalone || formOpen) && <p role="alert">{error}</p>}
@@ -699,6 +768,42 @@ function CatalogSection({
           )}
         </div>
       )}
+      {product &&
+        standalone &&
+        list.status === 'ready' &&
+        categoryCounts.length > 0 && (
+          <section className="category-filter" aria-label="Categorias">
+            <h3>Categorias</h3>
+            <CategoryCards
+              label="Filtrar por categoria"
+              counts={categoryCounts}
+              selected={categoryFilter}
+              noun={
+                kind === 'preparations'
+                  ? ['preparação', 'preparações']
+                  : ['produto', 'produtos']
+              }
+              onSelect={(category) => {
+                setCategoryFilter(
+                  categoryFilter === category ? undefined : category,
+                );
+                setPageNumber(0);
+              }}
+            />
+            {categoryFilter !== undefined && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setCategoryFilter(undefined);
+                  setPageNumber(0);
+                }}
+              >
+                Ver todas as categorias
+              </button>
+            )}
+          </section>
+        )}
       {product && list.status === 'ready' && archivedCount > 0 && (
         <p>
           <label>
@@ -830,6 +935,52 @@ function CatalogSection({
                         }}
                       />
                     )}
+                  {product && (
+                    <span className="item-category">
+                      {' '}
+                      <CategoryIcon
+                        category={item.category ?? null}
+                        size={16}
+                      />{' '}
+                      {categoryName(item.category)}
+                    </span>
+                  )}
+                  {product && canCreate && gateway.setCategory && (
+                    <label className="item-category-edit">
+                      <span className="visually-hidden">
+                        Categoria de {item.name}
+                      </span>
+                      <select
+                        value={item.category ?? ''}
+                        onChange={(event) => {
+                          const value = (event.target.value ||
+                            null) as ProductCategory | null;
+                          setError('');
+                          void gateway.setCategory!(
+                            { organizationId, establishmentId },
+                            item.id,
+                            value,
+                          )
+                            .then((saved) => {
+                              replaceItem(item.id, { category: saved });
+                              setNotice(`Categoria de ${item.name} salva.`);
+                            })
+                            .catch((cause: unknown) =>
+                              setError(
+                                message(cause, 'Não foi possível salvar.'),
+                              ),
+                            );
+                        }}
+                      >
+                        <option value="">Sem categoria</option>
+                        {productCategories.map((category) => (
+                          <option key={category} value={category}>
+                            {categoryLabels[category]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   {product && !item.storage_condition && canCreate && (
                     <DefineStorage
                       item={item}
