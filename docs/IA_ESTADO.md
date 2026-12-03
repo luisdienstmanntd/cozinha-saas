@@ -6,6 +6,11 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
 
+
+## Gestão de fornecedores em paralelo — 30/11/2026
+
+- Codex: auditoria e preparação em andamento, branch `codex/gestao-fornecedores-20261130`; D-080 e D-081 permanecem sob responsabilidade do Claude. [Registro](ia-tarefas/gestao-fornecedores-paralelo.md).
+
 ## Situação verificada em 13/11/2026
 
 - Com autorização de luis (13/11/2026), os PRs #1 a #12 foram integrados na `main` com commits de merge, na ordem #2, #1, #3, #4, #5 a #12. Os conflitos foram só em `DECISOES.md` e `IA_ESTADO.md`, conciliados mantendo as duas entradas. D-034 a D-041 passaram dos registros das fatias para `DECISOES.md`.
@@ -241,4 +246,8 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 ## Cartões de categoria com ícones (D-082) — 03/12/2026
 
 - Claude Code, branch `claude/cadastro-producao-cartoes`, base `main` `ff9cf66`. Categoria opcional no produto (migração `20261203000000_product_category.sql`, **não aplicada** no hospedado) e escolha por cartões com ícone em Produtos, Recebimentos e Produção. Estado: `aguardando_aceite`. Registro: [cadastro-producao-cartoes.md](ia-tarefas/cadastro-producao-cartoes.md).
+
+## Fornecedores (#111) integrados sobre as categorias (#122) — 03/12/2026
+
+- Claude Code, branch `claude/fornecedores-sobre-categorias` (PR empilhado sobre o #122), por autorização de luis em 03/12/2026. Merge (sem rebase) de `codex/gestao-fornecedores-20261130` (`bdef11b`) sobre `claude/cadastro-producao-cartoes`; migrações provisórias renomeadas para `20261203000100` e `20261203000200` sem mudar o conteúdo; **nada aplicado** no hospedado. A branch e o PR #111 do Codex ficam intactos. Estado: `aguardando_aceite`. Registro: [fornecedores-sobre-categorias.md](ia-tarefas/fornecedores-sobre-categorias.md).
 

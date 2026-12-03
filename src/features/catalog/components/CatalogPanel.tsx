@@ -1,3 +1,4 @@
+import { SupplierActions } from './SupplierActions';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CatalogGateway } from '../application/catalogGateway';
@@ -443,6 +444,7 @@ function CatalogSection({
   const drawer = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const headingId = useId();
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const actionLabel =
     kind === 'products'
       ? 'Novo produto'
@@ -544,6 +546,8 @@ function CatalogSection({
         kind,
         values.get('name'),
         values.get('unit'),
+        values.get('email'),
+        values.get('contact'),
       );
       const storage = product
         ? parseStorageCondition(values.get('storageCondition'))
@@ -631,6 +635,32 @@ function CatalogSection({
           {text.nameLabel} <input name="name" maxLength={120} required />
         </label>
       </p>
+      {kind === 'suppliers' && (
+        <>
+          <p>
+            <label>
+              E-mail (opcional){' '}
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Contato — telefone/WhatsApp (opcional){' '}
+              <input
+                name="contact"
+                type="tel"
+                autoComplete="tel"
+                maxLength={80}
+              />
+            </label>
+          </p>
+        </>
+      )}
       {product && (
         <p>
           <label>
@@ -712,7 +742,9 @@ function CatalogSection({
       {standalone ? (
         <header className="mesa-page-heading mesa-catalog-heading">
           <div>
-            <h2>{title}</h2>
+            <h2 ref={listHeading} tabIndex={-1}>
+              {title}
+            </h2>
             <p>Consulte e mantenha os cadastros desta unidade.</p>
           </div>
           {canCreate && list.status === 'ready' && (
@@ -729,7 +761,9 @@ function CatalogSection({
           )}
         </header>
       ) : (
-        <h3>{title}</h3>
+        <h3 ref={listHeading} tabIndex={-1}>
+          {title}
+        </h3>
       )}
       {standalone && notice && <p role="status">{notice}</p>}
       {standalone && error && !formOpen && <p role="alert">{error}</p>}
@@ -857,8 +891,62 @@ function CatalogSection({
               }
             >
               {visibleItems.map((item) => (
-                <li key={item.id}>
-                  {item.name}
+                <li
+                  key={item.id}
+                  className={kind === 'suppliers' ? 'supplier-row' : undefined}
+                >
+                  {kind === 'suppliers' ? <span>{item.name}</span> : item.name}
+                  {kind === 'suppliers' && (item.email || item.contact) && (
+                    <div className="supplier-contact">
+                      {item.email && <span>{item.email}</span>}
+                      {item.contact && <span>{item.contact}</span>}
+                    </div>
+                  )}
+                  {kind === 'suppliers' && canCreate && (
+                    <SupplierActions
+                      supplier={item}
+                      scope={{ organizationId, establishmentId }}
+                      gateway={gateway}
+                      active={
+                        !standalone || (page === kind && active !== false)
+                      }
+                      onUpdated={(updated) => {
+                        setList((previous) =>
+                          previous.status === 'ready'
+                            ? {
+                                status: 'ready',
+                                items: previous.items
+                                  .map((row) =>
+                                    row.id === updated.id ? updated : row,
+                                  )
+                                  .sort((a, b) =>
+                                    a.name.localeCompare(b.name, 'pt-BR'),
+                                  ),
+                              }
+                            : previous,
+                        );
+                        listHeading.current?.focus();
+                        setNotice('Fornecedor atualizado.');
+                        onCreated?.();
+                      }}
+                      onDeleted={() => {
+                        setList((previous) =>
+                          previous.status === 'ready'
+                            ? {
+                                status: 'ready',
+                                items: previous.items.filter(
+                                  (row) => row.id !== item.id,
+                                ),
+                              }
+                            : previous,
+                        );
+                        setNotice('Fornecedor excluído.');
+                        setPageNumber(0);
+                        onCreated?.();
+                        listHeading.current?.focus();
+                      }}
+                    />
+                  )}
                   {item.unit && ` — ${item.unit}`}
                   {product &&
                     (item.storage_condition

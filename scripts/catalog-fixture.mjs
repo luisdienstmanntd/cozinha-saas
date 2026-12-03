@@ -95,6 +95,15 @@ async function cleanupCatalogFixture(admin, orgIds, users) {
     'establishments',
   ]) {
     checked(await admin.from(table).delete().in('organization_id', orgIds));
+    // A exclusão de fornecedor pode criar auditoria append-only após a primeira verificação.
+    if (table === 'suppliers') {
+      const audit = await admin
+        .from('entity_changes')
+        .select('id', { count: 'exact', head: true })
+        .in('organization_id', orgIds);
+      checked(audit);
+      if (audit.count !== 0) return;
+    }
   }
   checked(await admin.from('organizations').delete().in('id', orgIds));
   for (const { id } of users) checked(await admin.auth.admin.deleteUser(id));
