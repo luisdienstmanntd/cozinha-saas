@@ -21,6 +21,7 @@ const BASE_PRODUCT_COLUMNS =
 const ARCHIVE_COLUMNS = `${BASE_PRODUCT_COLUMNS},archived_at`;
 // D-082: `category` só existe depois da migração 20261203000000; sem ela a lista volta sem categorias.
 const PRODUCT_COLUMNS = `${ARCHIVE_COLUMNS},category`;
+const BASE_SUPPLIER_COLUMNS = 'id,name';
 const SUPPLIER_COLUMNS = 'id,name,email,contact';
 const UNDEFINED_COLUMN = '42703';
 
@@ -71,6 +72,10 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
         ({ data, error } = await run(ARCHIVE_COLUMNS));
       if (product && error?.code === UNDEFINED_COLUMN)
         ({ data, error } = await run(BASE_PRODUCT_COLUMNS));
+      // Fornecedor: e-mail e contato só existem depois da migração 20261203000100. Sem ela, a lista (e
+      // o Recebimento, que precisa dela) continua funcionando só com o nome.
+      if (!product && error?.code === UNDEFINED_COLUMN)
+        ({ data, error } = await run(BASE_SUPPLIER_COLUMNS));
       if (error)
         throw new Error(
           'Não foi possível consultar o catálogo. Confira seu acesso e tente novamente.',
@@ -99,7 +104,13 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
         })
         // Cadastro novo nasce ativo; sem `archived_at` nem `category` aqui, o cadastro não depende das
         // migrações da D-080 e da D-082.
-        .select(product ? BASE_PRODUCT_COLUMNS : SUPPLIER_COLUMNS)
+        .select(
+          product
+            ? BASE_PRODUCT_COLUMNS
+            : input.email || input.contact
+              ? SUPPLIER_COLUMNS
+              : BASE_SUPPLIER_COLUMNS,
+        )
         .single();
       if (error?.code === '23505')
         throw new Error('Esse nome já está cadastrado neste estabelecimento.');

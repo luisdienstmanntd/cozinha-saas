@@ -137,3 +137,44 @@ describe('lista antes da migração da D-082 no banco', () => {
     expect(select.mock.calls[1]![0]).not.toContain('category');
   });
 });
+
+describe('lista de fornecedores antes da migração de contatos', () => {
+  function listClient(answers: { data: unknown; error: unknown }[]) {
+    const select = vi.fn();
+    const chain = { select, eq: vi.fn(), order: vi.fn() };
+    select.mockReturnValue(chain);
+    chain.eq.mockReturnValue(chain);
+    for (const answer of answers) chain.order.mockResolvedValueOnce(answer);
+    return {
+      select,
+      gateway: createCatalogGateway({
+        from: vi.fn(() => chain),
+      } as unknown as SupabaseClient),
+    };
+  }
+  it('sem as colunas de e-mail e contato, repete só com o nome (Recebimento continua)', async () => {
+    const { select, gateway } = listClient([
+      {
+        data: null,
+        error: {
+          code: '42703',
+          message: 'column suppliers.email does not exist',
+        },
+      },
+      { data: [{ id, name: 'Horta' }], error: null },
+    ]);
+    const items = await gateway.list('suppliers', scope);
+    expect(items).toEqual([{ id, name: 'Horta' }]);
+    expect(select.mock.calls[0]![0]).toContain('email');
+    expect(select.mock.calls[1]![0]).toBe('id,name');
+  });
+  it('outro erro continua sendo erro, sem nova tentativa', async () => {
+    const { select, gateway } = listClient([
+      { data: null, error: { code: '42501', message: 'x' } },
+    ]);
+    await expect(gateway.list('suppliers', scope)).rejects.toThrow(
+      'Não foi possível consultar o catálogo.',
+    );
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+});
