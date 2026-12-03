@@ -2,9 +2,10 @@ import { AreaLink, type AreaLinks } from '../../batches/components/FirstSteps';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { markUnitDraftKeyClean } from '../../identity/application/unitDrafts';
+import { ItemPicker } from '../../catalog/components/ItemPicker';
 import type { CatalogGateway } from '../../catalog/application/catalogGateway';
 import type { CatalogItem, CatalogScope } from '../../catalog/domain/catalog';
-import { storageLabels } from '../../catalog/domain/catalog';
+import { isActive, storageLabels } from '../../catalog/domain/catalog';
 import type { Member } from '../../handling/domain/family';
 import {
   formatDate,
@@ -162,7 +163,8 @@ function ProductionContents({
       .then(
         ([items, listed, people, loaded]) => {
           if (!current) return;
-          setPreparations(items);
+          // Fatia D (D-080): preparação arquivada não é produzida (o banco também recusa).
+          setPreparations(items.filter(isActive));
           setRows(listed);
           setRules(loaded);
           // Quem não é proprietário registra só a própria produção.
@@ -575,6 +577,12 @@ function ProductionContents({
             <p>Cadastre uma preparação própria no catálogo primeiro.</p>
           )}
           <fieldset disabled={busy}>
+            <ItemPicker
+              items={preparations}
+              value={productId}
+              noun={{ singular: 'preparação', plural: 'preparações' }}
+              onChange={setProductId}
+            />
             <p>
               <label>
                 Preparação{' '}

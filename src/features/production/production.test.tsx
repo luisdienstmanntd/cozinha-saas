@@ -680,6 +680,48 @@ describe('tela de produção', () => {
 });
 
 // V5 (M5, D-063): vírgula decimal na quantidade produzida.
+describe('escolha da preparação por cartões (D-082)', () => {
+  const molho = {
+    id: id(11),
+    name: 'Molho branco',
+    unit: 'l' as const,
+    storage_condition: 'refrigerated' as const,
+    category: 'molhos' as const,
+  };
+  const frango = {
+    id: id(12),
+    name: 'Frango desfiado',
+    unit: 'kg' as const,
+    storage_condition: 'refrigerated' as const,
+    category: 'aves' as const,
+  };
+  it('escolhe a categoria e depois a preparação; o campo "Preparação" acompanha a escolha', async () => {
+    const user = userEvent.setup();
+    panel(production(), { items: catalog([molho, frango]) });
+    await user.click(
+      await screen.findByRole('button', { name: 'Registrar produção' }),
+    );
+    const form = within(
+      screen.getByRole('form', { name: 'Registrar produção' }),
+    );
+    expect(
+      form.getByRole('list', { name: 'Categorias de preparações' }),
+    ).toBeVisible();
+    await user.click(form.getByRole('button', { name: /Molhos e caldos/ }));
+    await user.click(form.getByRole('button', { name: /Molho branco/ }));
+    expect(form.getByLabelText('Preparação')).toHaveValue(molho.id);
+    expect(form.getByRole('button', { name: /Molho branco/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(form.queryByRole('button', { name: /Frango desfiado/ })).toBeNull();
+    await user.click(
+      form.getByRole('button', { name: 'Voltar às categorias' }),
+    );
+    expect(form.getByLabelText('Preparação')).toHaveValue(molho.id);
+  });
+});
+
 describe('quantidade com vírgula (V5)', () => {
   it('aceita 2,5, mostra com vírgula na revisão e envia 2.5', async () => {
     const gateway = production();

@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; bloqueada, 02/12/2026; aguardando correção pgTAP na main e repetição dos gates.
-- **Branch / worktree / base:** `codex/corrigir-cross-spawn-20261202`; `D:/codex-corrigir-cross-spawn-20261202`; `origin/main` `ff403e02774c432e14db73a4ea1cbd30aba17519`.
+- **Responsável / estado:** Codex; em_andamento, 03/12/2026; main 427d49b integrada, validação completa no novo HEAD pendente.
+- **Branch / worktree / base:** `codex/corrigir-cross-spawn-20261202`; `D:/codex-corrigir-cross-spawn-20261202`; `origin/main` `427d49b7c11b8627791e712b8fb920157ed3f9db`.
 - **Autorização:** luis aprovou o diagnóstico `687a315` e autorizou atualização isolada de `cross-spawn` 7.0.6 para 7.1.0, sem outras dependências, código, banco, deploy ou merge. PR rascunho; minimatch só diagnóstico.
 - **Recursos reservados:** `package-lock.json`, este registro e entrada própria em `docs/IA_ESTADO.md`; sem alterar painel #116. D-080 e correções pgTAP são de Claude; não modificar seus arquivos.
 - **Critérios:** lockfile limitado e reproduzível com metadados npm; `npm ci` normal, árvore/explain/audit, gates Windows e Linux, PR próprio e resultados reais. Falhas pgTAP conhecidas bloqueiam validação final até integração da correção da main.
@@ -41,3 +41,7 @@
 
 - `em_andamento`: luis autorizou atualizar #118; main `427d49b7c11b8627791e712b8fb920157ed3f9db`, HEAD inicial `6f037542bc36de425f70658447a5e4457019cb2a`, painel #116 `256c028` lido; worktree limpo e stash preservado. #119 resolveu pgTAP; #120 UTF-8, categorias e fornecedores já integrados. #125 é do Claude, sem alteração nesta tarefa.
 - Reservas `package-lock.json`, checkpoint e entrada própria em `IA_ESTADO.md`; manter diff de dependências exclusivo cross-spawn 7.0.6→7.1.0. Próximo: merge main nesta branch, sem rebase/force, preservar registros; npm ci normal, árvores/explain e audit comparável, format LF, CI completa no HEAD e bancos isolados. `db push` autorizado exclusivamente em testes descartáveis; sem hospedado, tags, merge ou deploy. Minimatch não será alterado.
+
+## Main incorporada — 03/12/2026
+
+- Conflito em `IA_ESTADO.md` conciliado preservando entrada UTF-8 #120 e atualizando apenas entrada própria de cross-spawn. Alterações de categorias, fornecedores, migrações e #120 vieram da main intactas; sem intervenção no #125. Próximo: publicar merge, npm ci normal, audit comparável e CI manual de qualidade em ambiente descartável. Sem hospedado ou deploy.

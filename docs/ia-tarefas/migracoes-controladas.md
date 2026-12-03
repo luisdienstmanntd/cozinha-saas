@@ -61,17 +61,17 @@
 
 - **Planejado / feito:** primeiro ensaio real (tag `-3`, execução 46523591797) passou até o catálogo e bloqueou em 14 CHECKs. Causa: AND aninhado do BETWEEN reescrito pelo parser no restore (mesma lógica). Reproduzido localmente com o esquema real. Correção em `claude/equivalencia-restricoes-d081`: equivalência provada reanalisando o texto de origem no banco descartável; mudança real continua bloqueando. Aviso do Vault virou informativo. Evidência parcial registrada no PR #110 (sem merge).
 - **Testes:** `tests/hosted-db/restricoes-equivalencia.test.mjs` (primeira versão: equivalência, divergências reais, esquema real das migrações); `tests/ci/hosted-db-lib.test.mjs` 56.
-- **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102, #105 e #111 intocados.
+- **Estado do ambiente:** nada rodou no hospedado; sem tags, segredos ou migrações; #98, #102, #105 e #111 (Fornecedores) intocados.
 - **Próximo passo:** revisão independente; depois do merge, nova tag (`-4`) para repetir o ensaio.
 
 ### 01/12/2026 — Claude Code (revisão independente P1 a P3 do PR #113)
 
 - **Planejado / feito:** P1 prova de equivalência amarrada à evidência (md5 do texto = catálogo de origem, chave/esquema/tabela/nome coerentes, mesmo `search_path`, mesmas dependências via `pg_depend`, transação com rollback). P2 textos das CHECKs em arquivo próprio 0600, só no ensaio, apagado ao fim e na limpeza do job (única mudança no workflow). P3 extensão indisponível × erro de criação; referência direta bloqueia; sem afirmar recuperação funcional.
 - **Testes:** `restricoes-equivalencia.test.mjs` com 6 testes (17 hipóteses: 4 mudanças semânticas coerentes e 13 provas inválidas); mutação confirmou que o teste de dependências falha sem o gate.
-- **Estado do ambiente:** nada no hospedado, sem tag, merge, segredo ou migração; #98, #102, #105 e #111 intocados.
+- **Estado do ambiente:** nada no hospedado, sem tag, merge, segredo ou migração; #98, #102, #105 e #111 (Fornecedores) intocados.
 
 ### 01/12/2026 — Claude Code (segundo ensaio homologado e plano da D-080)
 
 - **Planejado / feito:** `ensaio-backup` repetido por luis (tag `migracoes-2026-12-01-4`, execução 46571722755, `main` `04b6cef`): sucesso; backup e restauração homologados (51 tabelas, 1569 objetos, 14 CHECKs provadas). Registro definitivo no #110 (seção 6.5), com as quatro camadas separadas: infraestrutura/pré-validação; backup/restauração; aplicação e validação posterior (não homologadas); recuperação completa de projeto Supabase (pendência distinta). Plano de retomada da D-080 na seção 7 do registro; merge de ensaio do #105 feito só num diretório descartável (conflitos só em `DECISOES.md` e `IA_ESTADO.md`, nada enviado).
-- **Estado do ambiente:** branch do #105 intocada; sem tags, workflows, migrações, segredos; #98, #102, #111 e #112 intocados; #110 segue rascunho.
+- **Estado do ambiente:** branch do #105 intocada; sem tags, workflows, migrações, segredos; #98, #102, #111 (Fornecedores) e #112 (Fatia E) intocados; #110 segue rascunho.
 - **Próximo passo:** revisão independente; depois autorização de luis para atualizar o #105 conforme a seção 7.

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { ItemPicker } from '../../catalog/components/ItemPicker';
 import type { CatalogGateway } from '../../catalog/application/catalogGateway';
 import type { CatalogItem, CatalogScope } from '../../catalog/domain/catalog';
 import type { BatchGateway } from '../application/batchGateway';
@@ -41,7 +42,7 @@ import type { LocationGateway } from '../../locations/application/locationGatewa
 import { MoveContainer } from '../../locations/components/MoveContainer';
 import type { CurrentLocation } from '../../locations/domain/locations';
 import { OccurrencePanel } from '../../occurrences/components/OccurrencePanel';
-import { storageLabels } from '../../catalog/domain/catalog';
+import { isActive, storageLabels } from '../../catalog/domain/catalog';
 import { IconAction } from '../../../shared/ui/IconAction';
 import { MoreInfo } from '../../../shared/ui/MoreInfo';
 import {
@@ -208,7 +209,9 @@ function BatchContents({
       catalog.list('suppliers', scope),
     ]).then(
       ([products, suppliers]) => {
-        if (current) setCatalogData({ products, suppliers });
+        // Fatia D (D-080): produto arquivado não entra no recebimento (o banco também recusa).
+        if (current)
+          setCatalogData({ products: products.filter(isActive), suppliers });
       },
       () => {
         if (current) fail();
@@ -1213,6 +1216,16 @@ function BatchContents({
                         </small>
                       )}
                     </p>
+                    <ItemPicker
+                      items={visibleProducts}
+                      value={productId}
+                      searching={!!productNeedle}
+                      noun={{ singular: 'produto', plural: 'produtos' }}
+                      onChange={(id) => {
+                        setProductId(id);
+                        setTemperatureStatus('');
+                      }}
+                    />
                     <p>
                       <label>
                         Produto{' '}

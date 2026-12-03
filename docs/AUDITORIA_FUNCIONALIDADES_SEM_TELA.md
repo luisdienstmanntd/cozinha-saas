@@ -135,7 +135,7 @@ A `main` andou entre a leitura e o merge. Situação das fatias da seção 5:
 | A. Painel do piloto | Pronta na `main`: área **Indicadores** (D-076, #89 e #100). |
 | B. Equipe | PR #81 em rascunho (D-077). |
 | C. Conta | Pronta na `main`: **Minha conta** com trocar senha e MFA TOTP (#99). O MFA ainda **não é obrigatório** no banco. |
-| D. Corrigir cadastro | Parcial: fornecedores com contatos, edição e exclusão auditada em rascunho (#98 e #102). Produto segue sem edição nem arquivamento. |
+| D. Corrigir cadastro | Parcial: fornecedores com contatos, edição e exclusão auditada em rascunho (#98 e #102). Produto: corrigir nome, arquivar e reativar em rascunho (D-080, [FASE_CORRIGIR_CADASTRO.md](FASE_CORRIGIR_CADASTRO.md), 29/11/2026). |
 | E. Anular recebimento | Não iniciada; pede desenho antes. |
 | F. Histórico e exportação | Implementada em rascunho (D-079, [HISTORICO_UNIDADE.md](HISTORICO_UNIDADE.md)). |
 
