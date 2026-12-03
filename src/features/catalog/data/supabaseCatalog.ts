@@ -6,7 +6,9 @@ import {
   productRow,
   parseCatalogInput,
   parseProductName,
+  parseCategory,
   parseStorageCondition,
+  productCategorySchema,
   storageConditionSchema,
 } from '../domain/catalog';
 import { z } from 'zod';
@@ -16,7 +18,9 @@ const BASE_PRODUCT_COLUMNS =
 // Fatia D (D-080): `archived_at` só existe depois da migração 20261129000000. Se o site novo for
 // publicado antes dela no banco hospedado, a lista continua funcionando sem a situação (tudo ativo) em vez
 // de derrubar Cadastros e Recebimentos; só corrigir/arquivar falha, com mensagem.
-const PRODUCT_COLUMNS = `${BASE_PRODUCT_COLUMNS},archived_at`;
+const ARCHIVE_COLUMNS = `${BASE_PRODUCT_COLUMNS},archived_at`;
+// D-082: `category` só existe depois da migração 20261203000000; sem ela a lista volta sem categorias.
+const PRODUCT_COLUMNS = `${ARCHIVE_COLUMNS},category`;
 const UNDEFINED_COLUMN = '42703';
 
 async function assertEstablishmentAccess(
@@ -54,6 +58,14 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
         return query.order('name');
       };
       let { data, error } = await run(product ? PRODUCT_COLUMNS : 'id,name');
+      // Só a categoria falta (banco com a D-080, sem a D-082): mantém a situação. Qualquer outra coluna
+      // ausente: volta ao conjunto básico.
+      if (
+        product &&
+        error?.code === UNDEFINED_COLUMN &&
+        /category/i.test(error.message ?? '')
+      )
+        ({ data, error } = await run(ARCHIVE_COLUMNS));
       if (product && error?.code === UNDEFINED_COLUMN)
         ({ data, error } = await run(BASE_PRODUCT_COLUMNS));
       if (error)
@@ -153,6 +165,21 @@ export function createCatalogGateway(client: SupabaseClient): CatalogGateway {
           'Não foi possível corrigir o nome. Atualize a lista e confira.',
         );
       return z.string().parse(data);
+    },
+    async setCategory(scope, productId, category) {
+      const { data, error } = await client.rpc('set_product_category', {
+        p_organization_id: scope.organizationId,
+        p_establishment_id: scope.establishmentId,
+        p_product_id: z.uuid().parse(productId),
+        p_category: parseCategory(category),
+      });
+      if (error?.code === '42501')
+        throw new Error('Somente o proprietário define a categoria.');
+      if (error)
+        throw new Error(
+          'Não foi possível salvar a categoria. Atualize a lista e confira.',
+        );
+      return productCategorySchema.nullable().parse(data);
     },
     async setArchived(scope, productId, archived) {
       const { data, error } = await client.rpc('set_product_archived', {

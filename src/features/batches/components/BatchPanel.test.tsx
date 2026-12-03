@@ -475,3 +475,67 @@ it('PR-09: "Filtrar produtos" busca por nome ou conservação, mantém a ordem e
     screen.getByRole('searchbox', { name: 'Filtrar produtos' }),
   ).toHaveValue('');
 });
+
+// D-082: no recebimento (almoxarifado) o produto também se escolhe por cartões de categoria.
+it('D-082: recebimento escolhe o produto por categoria e o campo "Produto" acompanha', async () => {
+  sessionStorage.clear();
+  const products = [
+    {
+      id: '10000000-0000-4000-8000-000000000001',
+      name: 'Arroz',
+      unit: 'kg' as const,
+      storage_condition: 'ambient' as const,
+      category: 'graos' as const,
+    },
+    {
+      id: '10000000-0000-4000-8000-000000000003',
+      name: 'Leite',
+      unit: 'l' as const,
+      storage_condition: 'refrigerated' as const,
+      category: 'laticinios' as const,
+    },
+  ];
+  const user = userEvent.setup();
+  render(
+    <BatchPanel
+      scope={{ organizationId: 'org', establishmentId: 'unit' }}
+      timezone="America/Sao_Paulo"
+      canCreate
+      userId="user-a"
+      catalog={{
+        list: vi.fn(async (kind: string) =>
+          kind === 'products'
+            ? products
+            : [{ id: '10000000-0000-4000-8000-000000000002', name: 'Horta' }],
+        ),
+        create: vi.fn(),
+        setStorageCondition: vi.fn(),
+      }}
+      batches={{ list: vi.fn().mockResolvedValue([]), receive: vi.fn() }}
+      containers={fakeContainers([])}
+      area="receber"
+    />,
+  );
+  const select = await screen.findByRole('combobox', { name: 'Produto' });
+  const groups = screen.getByRole('list', { name: 'Categorias de produtos' });
+  expect(
+    within(groups)
+      .getAllByRole('button')
+      .map((card) => card.textContent),
+  ).toEqual(['Laticínios1 produto', 'Grãos e massas1 produto']);
+  await user.click(within(groups).getByRole('button', { name: /Laticínios/ }));
+  await user.click(screen.getByRole('button', { name: /Leite/ }));
+  expect(select).toHaveValue(products[1]!.id);
+  expect(
+    screen.getByText('Conservação: Refrigerado (definida no produto)'),
+  ).toBeVisible();
+  // Buscar mostra direto os produtos encontrados, sem passar pelas categorias.
+  await user.type(
+    screen.getByRole('searchbox', { name: 'Filtrar produtos' }),
+    'arr',
+  );
+  expect(
+    screen.queryByRole('list', { name: 'Categorias de produtos' }),
+  ).toBeNull();
+  expect(screen.getByRole('button', { name: /Arroz/ })).toBeVisible();
+});

@@ -17,6 +17,41 @@ export const storageLabels: Record<StorageCondition, string> = {
   refrigerated: 'Refrigerado',
   frozen: 'Congelado',
 };
+// D-082: categoria do produto (tipo de alimento). Só organiza as telas (cartões com ícone); não muda
+// validade, conservação nem nenhuma regra. Lista fechada, igual à do banco (products_category_check).
+export const productCategories = [
+  'carnes',
+  'aves',
+  'peixes',
+  'laticinios',
+  'ovos',
+  'hortalicas',
+  'frutas',
+  'graos',
+  'paes',
+  'bebidas',
+  'temperos',
+  'molhos',
+  'outros',
+] as const;
+export type ProductCategory = (typeof productCategories)[number];
+export const productCategorySchema = z.enum(productCategories);
+export const categoryLabels: Record<ProductCategory, string> = {
+  carnes: 'Carnes',
+  aves: 'Aves',
+  peixes: 'Peixes e frutos do mar',
+  laticinios: 'Laticínios',
+  ovos: 'Ovos',
+  hortalicas: 'Hortaliças e legumes',
+  frutas: 'Frutas',
+  graos: 'Grãos e massas',
+  paes: 'Pães e massas assadas',
+  bebidas: 'Bebidas',
+  temperos: 'Temperos e condimentos',
+  molhos: 'Molhos e caldos',
+  outros: 'Outros',
+};
+export const NO_CATEGORY_LABEL = 'Sem categoria';
 export const productRow = catalogRow.extend({
   unit: unitSchema,
   storage_condition: storageConditionSchema.nullable(),
@@ -24,13 +59,53 @@ export const productRow = catalogRow.extend({
   production_window_minutes: z.number().int().nullable().optional(),
   // Fatia D (D-080): arquivado deixa de aceitar recebimento e produção novos; nada é apagado.
   archived_at: z.string().nullable().optional(),
+  // D-082: ausente em banco sem a migração; nulo = sem categoria.
+  category: productCategorySchema.nullable().optional(),
 });
 export type CatalogItem = CatalogInput & {
   id: string;
   storage_condition?: StorageCondition | null;
   production_window_minutes?: number | null;
   archived_at?: string | null;
+  category?: ProductCategory | null;
 };
+
+export type CategoryCount = {
+  /** `null` = produtos sem categoria. */
+  category: ProductCategory | null;
+  count: number;
+};
+
+/** Contagem por categoria na ordem fixa da lista; só entram as que têm produtos (e "Sem categoria" ao fim). */
+export function countByCategory(
+  items: readonly { category?: ProductCategory | null }[],
+): CategoryCount[] {
+  const counts = new Map<ProductCategory | null, number>();
+  for (const item of items)
+    counts.set(
+      item.category ?? null,
+      (counts.get(item.category ?? null) ?? 0) + 1,
+    );
+  const result: CategoryCount[] = [];
+  for (const category of productCategories) {
+    const count = counts.get(category);
+    if (count) result.push({ category, count });
+  }
+  const none = counts.get(null);
+  if (none) result.push({ category: null, count: none });
+  return result;
+}
+
+export function categoryName(category: ProductCategory | null | undefined) {
+  return category ? categoryLabels[category] : NO_CATEGORY_LABEL;
+}
+
+export function parseCategory(value: unknown): ProductCategory | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = productCategorySchema.safeParse(value);
+  if (!parsed.success) throw new Error('Categoria inválida.');
+  return parsed.data;
+}
 
 /** Ativo = não arquivado. Dublês de teste sem o campo contam como ativos. */
 export function isActive(item: { archived_at?: string | null }): boolean {
