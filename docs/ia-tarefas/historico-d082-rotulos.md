@@ -1,0 +1,23 @@
+# Histórico: apresentação das alterações de categoria e fornecedor (D-082)
+
+## Estado atual
+
+- **Responsável / estado:** Claude Code; `aguardando_aceite` (revisão independente). Autorizado por luis em 03/12/2026, antes da homologação funcional.
+- **Branch / base:** `claude/historico-d082-rotulos`; `main` `049cbe1`. PR funcional separado do #124 (documental), em rascunho.
+- **Arquivos reservados:** `src/features/history/domain/history.ts`, `src/features/history/data/supabaseHistory.ts`, `src/features/history/historyD082.test.tsx`, `tests/e2e/history-d082.spec.mjs`. Nenhum PR aberto os alterava ao conferir (#124, #120, #118, #117, #116, #114, #112, #102, #98).
+- **Próximo passo:** CI do PR e revisão independente. Sem merge nem publicação sem autorização.
+
+## Decisões
+
+- Só apresentação na leitura: nada gravado, banco, RLS, migrações e regras intactos.
+- Categoria pelo nome em português; nula = "Sem categoria". Fornecedor identificado no detalhe ("Fornecedor: …"), sem coluna nova na tela ou no CSV; excluído é identificado pelos dados da própria auditoria de exclusão. Nome exibido é o atual (ou o último, se excluído).
+- A auditoria **não tem evento de criação de fornecedor** (o gatilho cobre alteração e exclusão); nada foi inventado.
+- Valores desconhecidos ou em formato antigo voltam como vieram.
+- E-mail e contato aparecem na tela e no CSV, que continuam só do proprietário, como antes.
+
+## Testes — 03/12/2026 (Windows, local)
+
+- lint, typecheck, build e Prettier (cópia LF dos arquivos alterados): ok. Vitest 900/900 (80 arquivos), incluindo 5 novos.
+- `test:ci-scripts`: 84/86 na cópia CRLF (2 conferências textuais do YAML falham); `hosted-db-lib.test.mjs` em cópia LF: 57/57.
+- pgTAP, advisor, integração, D-081 e E2E: não executados localmente (o Supabase local desta máquina é compartilhado); ficam na CI do PR, em bancos descartáveis.
+- Exemplos visuais: componente real com dados fictícios em página temporária, sem banco; não versionada.

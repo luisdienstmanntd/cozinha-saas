@@ -1,3 +1,7 @@
+import {
+  NO_CATEGORY_LABEL,
+  categoryLabels,
+} from '../../catalog/domain/catalog';
 import { formatDateTime } from '../../../shared/format/dates';
 import { formatQuantity } from '../../../shared/format/quantity';
 
@@ -66,6 +70,7 @@ const entityLabels: Record<string, string> = {
   establishment: 'da unidade',
   membership: 'de um membro',
   product: 'do produto',
+  supplier: 'do fornecedor',
 };
 const fieldLabels: Record<string, string> = {
   name: 'nome',
@@ -77,6 +82,10 @@ const fieldLabels: Record<string, string> = {
   unlabeled_limit_minutes: 'tempo máximo sem etiqueta',
   portion_expiry_rule: 'validade da porção',
   status: 'situação',
+  // D-082: categoria do produto e contatos do fornecedor.
+  category: 'categoria',
+  email: 'e-mail',
+  contact: 'contato',
 };
 const valueLabels: Record<string, Record<string, string>> = {
   storage_condition: {
@@ -88,6 +97,7 @@ const valueLabels: Record<string, Record<string, string>> = {
     owner: 'Só o proprietário',
     member: 'Cada colaborador registra a própria produção',
   },
+  category: categoryLabels,
   // Fatia D (D-080): produto arquivado ou reativado.
   status: { active: 'Ativo', archived: 'Arquivado' },
   portion_expiry_rule: {
@@ -97,14 +107,59 @@ const valueLabels: Record<string, Record<string, string>> = {
 };
 
 export function registryTitle(entity: string, field: string): string {
+  if (entity === 'supplier' && field === 'deleted')
+    return 'Fornecedor excluído';
   return `Alteração ${entityLabels[entity] ?? 'do cadastro'}: ${fieldLabels[field] ?? field}`;
 }
 
 /** Valor antigo ou novo em palavras; ausente vira traço. Desconhecido volta como veio. */
 export function registryValue(field: string, value: string | null): string {
-  if (value === null) return '—';
+  if (value === null) return field === 'category' ? NO_CATEGORY_LABEL : '—';
   if (field.endsWith('_minutes')) return `${value} min`;
   return valueLabels[field]?.[value] ?? value;
+}
+
+/** Dados guardados na auditoria da exclusão de um fornecedor (texto JSON); nulo se o formato for outro. */
+export function deletedSupplier(value: string | null) {
+  try {
+    const data: unknown = JSON.parse(value ?? '');
+    if (typeof data !== 'object' || data === null) return null;
+    const read = (key: string) => {
+      const found = (data as Record<string, unknown>)[key];
+      return typeof found === 'string' && found ? found : null;
+    };
+    const name = read('name');
+    return name
+      ? { name, email: read('email'), contact: read('contact') }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Texto do detalhe de uma alteração de cadastro; fornecedor é identificado pelo nome. */
+export function registryDetail(
+  change: {
+    entity: string;
+    field: string;
+    old_value: string | null;
+    new_value: string | null;
+  },
+  supplierName: string | null,
+): string {
+  const { entity, field, old_value, new_value } = change;
+  const values = `${registryValue(field, old_value)} → ${registryValue(field, new_value)}`;
+  if (entity !== 'supplier') return values;
+  const supplier = `Fornecedor: ${supplierName ?? 'nome não disponível'}`;
+  if (field !== 'deleted') return `${supplier} · ${values}`;
+  const removed = deletedSupplier(old_value);
+  // Formato não reconhecido: o registro volta como veio, para não perder a rastreabilidade.
+  if (!removed) return `${supplier} · ${values}`;
+  return [
+    supplier,
+    `E-mail: ${removed.email ?? '—'}`,
+    `Contato: ${removed.contact ?? '—'}`,
+  ].join(' · ');
 }
 
 /** Mais recentes primeiro; empate pelo identificador, para a ordem não mudar entre consultas. */
