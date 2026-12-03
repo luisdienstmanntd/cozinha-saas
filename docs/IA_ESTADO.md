@@ -15,6 +15,10 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 - Codex: auditoria e preparação em andamento, branch `codex/gestao-fornecedores-20261130`; D-080 e D-081 permanecem sob responsabilidade do Claude. [Registro](ia-tarefas/gestao-fornecedores-paralelo.md).
 
+## Tempo do job banco-api-e2e — 03/12/2026
+
+- Claude Code, branch `claude/ci-timeout-banco-e2e`: limite do job de 25 para 45 min, autorizado por luis; `aguardando_aceite`, PR em rascunho. [Registro](ia-tarefas/ci-tempo-banco-e2e.md).
+
 ## Situação verificada em 13/11/2026
 
 - Com autorização de luis (13/11/2026), os PRs #1 a #12 foram integrados na `main` com commits de merge, na ordem #2, #1, #3, #4, #5 a #12. Os conflitos foram só em `DECISOES.md` e `IA_ESTADO.md`, conciliados mantendo as duas entradas. D-034 a D-041 passaram dos registros das fatias para `DECISOES.md`.
