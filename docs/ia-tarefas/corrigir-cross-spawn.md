@@ -45,3 +45,10 @@
 ## Main incorporada — 03/12/2026
 
 - Conflito em `IA_ESTADO.md` conciliado preservando entrada UTF-8 #120 e atualizando apenas entrada própria de cross-spawn. Alterações de categorias, fornecedores, migrações e #120 vieram da main intactas; sem intervenção no #125. Próximo: publicar merge, npm ci normal, audit comparável e CI manual de qualidade em ambiente descartável. Sem hospedado ou deploy.
+
+## Segurança e gates após atualização da main — 03/12/2026
+
+- Node 24.22.3/npm 10.9.2 no Windows: `npm ci` normal com scripts passou nas duas árvores comparáveis, main `427d49b` e branch `c566221`. Primeiras tentativas usaram Node 22 pela resolução de npm no Windows e não contam para o gate; repetidas com Node 24 explicitamente. Audit JSON: main 1 crítico + 9 altos, branch 0 críticos + 9 altos; ausência do advisory cross-spawn na branch. `npm ls` e `npm explain`: eslint 10.14.0 → cross-spawn 7.1.0; `npm ls cross-spawn --omit=dev` árvore vazia (exit 1 por ausência). `npm audit` exit não zero por 9 alertas altos persistentes; minimatch não alterado.
+- `format:check` passou em checkout LF limpo do SHA `c566221`. Diff do lockfile contra main: somente version, resolved e integrity de `node_modules/cross-spawn`; package.json e demais pacotes intactos.
+- CI [47143535616](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47143535616), SHA `c566221da1b5be722cf384c064e9ac1ecd428e6c`: jobs quality e banco-api-e2e concluíram com sucesso; inclui npm ci, lint, typecheck, Vitest, scripts CI, build, pgTAP, advisor, integração, D-081 e E2E. Banco descartável isolado com dados fictícios; db push somente nos testes descartáveis autorizados. Sem banco hospedado nem local compartilhado.
+- Próximo: publicar este checkpoint documental, repetir CI no HEAD exato e registrar resultado final no PR e #116. Não há autorização de merge ou deploy; tarefa terminará aguardando revisão independente.
