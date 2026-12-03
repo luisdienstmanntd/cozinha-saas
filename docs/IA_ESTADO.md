@@ -4,7 +4,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Decodificação UTF-8 D-081 — 02/12/2026
 
-- Codex: #119 corrigiu o bloqueio anterior de data fixa; correção UTF-8 com TDD aprovada tecnicamente. Atualização do #120 para a main de 03/12 em andamento; a bateria D-081 executa db push em bancos descartáveis, comando atualmente proibido por luis. [Registro](ia-tarefas/corrigir-utf8-d081.md).
+- Codex: #119 corrigiu o bloqueio anterior de data fixa; correção UTF-8 com TDD aprovada tecnicamente. #120 atualizado com a main de 03/12; luis autorizou db push somente em testes descartáveis, e a CI completa no SHA 7876699 passou. Revisão independente aprovada; merge e publicação autorizados após nova CI e verificações. [Registro](ia-tarefas/corrigir-utf8-d081.md).
 
 ## Equipe e segurança de senhas — 27/11/2026
 

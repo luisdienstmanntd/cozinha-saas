@@ -2,12 +2,12 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; em_andamento, 03/12/2026; main 049cbe1 incorporada, CI completa autorizada com db push exclusivamente em testes descartáveis.
-- **Branch / worktree / base:** `codex/corrigir-utf8-d081-20261202`; `D:/codex-corrigir-utf8-d081-20261202`; `origin/main` `ff9cf6613208615f3ac994c56905aadaf7d1df89`.
-- **Autorização:** luis aprovou investigação `b2e9ef0`; corrigir exclusivamente coleta textual em `run`, `openSnapshot`, `countRowsInDump`, com TDD, sem alterar comparação, banco hospedado, SQL, workflows ou dependências. Causa da CI original permanece hipótese.
-- **Reserva:** `scripts/hosted-db/tools.mjs`, novo teste específico `tests/ci/hosted-db-streams.test.mjs`, este registro e entrada própria em `IA_ESTADO.md`. Não editar painel #116. Claude responsável por #119 pgTAP e #105; sem alterações concorrentes identificadas nos recursos reservados.
-- **Teste:** fragmentação determinística em fronteiras UTF-8, stdout/stderr, truncamento/inválidos, JSON/histórico, binário, códigos, stdin e confidencialidade; gates e regressões com banco descartável isolado. Supabase local existente é compartilhado e proibido. CI com data fixa pode falhar até #119 integrar.
-- **Próximo:** confirmar CI e isolamento no HEAD final, atualizar corpo do #120 e parar para revisão independente. Nenhum merge do PR ou deploy.
+- **Responsável / estado:** Codex; em_andamento, 03/12/2026; revisão independente aprovada; CI completa verde no SHA 78766994a1963acf066a1d2eb0f6ddfb38708236; aguardando gates do novo checkpoint documental antes do merge autorizado.
+- **Branch / worktree / base:** `codex/corrigir-utf8-d081-20261202`; `D:/codex-corrigir-utf8-d081-20261202`; `origin/main` `049cbe1f26d3738bf32adbe64b035ebdc855ca22`.
+- **Autorização:** luis aprovou investigação `b2e9ef0` e revisão independente do SHA `7876699`; autorizou db push exclusivamente em testes descartáveis e merge/publicação após novo HEAD documental, checks verdes e main compatível. Sem acesso ao banco hospedado ou reaplicação de migrações. Causa da CI original permanece hipótese.
+- **Reserva:** `scripts/hosted-db/tools.mjs`, novo teste específico `tests/ci/hosted-db-streams.test.mjs`, este registro e entrada própria em `IA_ESTADO.md`. Não editar painel #116; comunicar consolidador e liberar reservas após integração e publicação confirmadas. #124 e #125 compartilham IA_ESTADO, editar apenas entrada própria.
+- **Teste:** fragmentação determinística em fronteiras UTF-8, stdout/stderr, truncamento/inválidos, JSON/histórico, binário, códigos, stdin e confidencialidade; gates e regressões com banco descartável isolado. Supabase local existente é compartilhado e proibido. #119 resolveu o bloqueio de datas; CI [47106874073](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47106874073) passou no SHA aprovado, D-081 65/65 e E2E 66/66.
+- **Próximo:** executar checks no novo HEAD exclusivamente documental; confirmar main e operações e, se verdes e compatíveis, mesclar #120 conforme autorização, verificar CI e Cloudflare e avisar consolidador.
 
 ## TDD antes da correção — 02/12/2026
 
@@ -94,3 +94,9 @@
 - Subprocessos: no SHA anterior `0bc85ba`, seis testes e verificação de restauração de `Readable.prototype.push`, `childProcess.spawn` e exportação ESM passaram; diff funcional até `621d78e` é vazio. Suíte de scripts também passou no SHA testado. A causa original é hipótese forte, não comprovada.
 - P2 somente leitura: `git merge-tree --write-tree origin/main origin/codex/corrigir-cross-spawn-20261202` e equivalente de `codex/proteger-mudanca-local-20261201` produziram árvores sem conflitos. #118 HEAD `6f03754`: lockfile e documentação; main não modificou lockfile desde base. Dependência dev cross-spawn exige repetir npm ci/audit/gates, especialmente banco com categorias e fornecedores; GitHub indica BLOCKED, não significa CI atual verde. #114 HEAD `b2856f2`: MoveContainer, seus testes e E2E de locais; main não modificou esses arquivos desde a base. Após integrar, testar rascunhos, troca de unidade, requisições pendentes, isolamento de recipiente, integração com novas telas e E2E; GitHub indica BLOCKED, exigindo revisão de proteção e CI atual. `IA_ESTADO.md` é compartilhado; preservar entradas e conferir conteúdo, ainda que merge textual seja automático. Nenhuma alteração nas branches/PRs.
 - Próximo: publicar checkpoint documental e repetir CI no HEAD resultante; atualizar PR e comunicar consolidador após resultado. Sem merge, deploy, tags novas ou operação hospedada.
+
+## Aceite técnico e preparação de integração — 03/12/2026
+
+- luis comunicou aprovação técnica independente do SHA `78766994a1963acf066a1d2eb0f6ddfb38708236`, arquivos funcionais idênticos aos aprovados e CI completa [47106874073](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47106874073) verde. Autorizou merge e publicação decorrente somente após correção documental, diff exclusivamente documental, checks verdes no novo HEAD e main compatível.
+- Main conferida em `049cbe1f26d3738bf32adbe64b035ebdc855ca22`; painel #116 `9dafe05` lido. Apenas entrada própria em `IA_ESTADO.md` e resumo/checkpoint desta tarefa alterados. `db push` autorizado exclusivamente nos testes descartáveis; sem hospedado nem reaplicação de migrações. Causa da intermitência segue hipótese forte não comprovada.
+- Próximo: commit sem skip ci, push e aguardar checks obrigatórios; conferir novamente estado das operações, main e HEAD antes de integrar. Após merge confirmar CI e Cloudflare, avisar consolidador e liberar reservas. #124/#125/#118/#114 preservados.
