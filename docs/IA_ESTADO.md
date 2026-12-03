@@ -2,6 +2,10 @@
 
 Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no painel [`IA_ATIVAS.md`](IA_ATIVAS.md); este arquivo é o índice histórico. Este índice é uma fotografia, não um bloqueio nem garantia de atualidade. Confira sempre o Git e o GitHub; cada tarefa mantém detalhes e checkpoints próprios em `ia-tarefas/`. Para evitar conflitos, edite apenas a linha da tarefa e o resumo necessários, preservando registros de outras sessões.
 
+## Decodificação UTF-8 D-081 — 02/12/2026
+
+- Codex: #119 corrigiu o bloqueio anterior de data fixa; correção UTF-8 com TDD aprovada tecnicamente. #120 atualizado com a main de 03/12; luis autorizou db push somente em testes descartáveis, e a CI completa no SHA 7876699 passou. Revisão independente aprovada; merge e publicação autorizados após nova CI e verificações. [Registro](ia-tarefas/corrigir-utf8-d081.md).
+
 ## Equipe e segurança de senhas — 27/11/2026
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
