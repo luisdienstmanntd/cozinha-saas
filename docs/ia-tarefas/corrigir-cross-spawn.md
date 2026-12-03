@@ -36,3 +36,8 @@
 - `origin/main` continua `ff403e0` ao conferir depois do bloqueio; a correção pgTAP ainda não está integrada. PR #118 permanece rascunho e estado bloqueada. Reconciliar a correção da main e repetir gates completos em HEAD exato após sua integração; não alterar o teste ou mexer no trabalho de Claude.
 - Confirmação de reprodutibilidade: JSON do lock nesta branch igual ao lock independente do laboratório; base do laboratório igual ao lock em `origin/main`; apenas a entrada cross-spawn e os campos versão/URL/integridade divergiram. `npm ci` normal verifica integridade do pacote. Dados dos testes fictícios; banco local compartilhado e hospedado preservados.
 - Reservas para consolidação: `package-lock.json`, `docs/ia-tarefas/corrigir-cross-spawn.md`, entrada própria em `docs/IA_ESTADO.md`; o painel é do consolidador. Próxima ação: revisão independente e, após correção integrada da main, nova validação em CI exata.
+
+## Retomada após integração da D-080, D-082 e #120 — 03/12/2026
+
+- `em_andamento`: luis autorizou atualizar #118; main `427d49b7c11b8627791e712b8fb920157ed3f9db`, HEAD inicial `6f037542bc36de425f70658447a5e4457019cb2a`, painel #116 `256c028` lido; worktree limpo e stash preservado. #119 resolveu pgTAP; #120 UTF-8, categorias e fornecedores já integrados. #125 é do Claude, sem alteração nesta tarefa.
+- Reservas `package-lock.json`, checkpoint e entrada própria em `IA_ESTADO.md`; manter diff de dependências exclusivo cross-spawn 7.0.6→7.1.0. Próximo: merge main nesta branch, sem rebase/force, preservar registros; npm ci normal, árvores/explain e audit comparável, format LF, CI completa no HEAD e bancos isolados. `db push` autorizado exclusivamente em testes descartáveis; sem hospedado, tags, merge ou deploy. Minimatch não será alterado.
