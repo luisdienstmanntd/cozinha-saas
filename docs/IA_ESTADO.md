@@ -19,6 +19,10 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 - Claude Code, branch `claude/historico-d082-rotulos`: correção de apresentação autorizada por luis; `aguardando_aceite`, PR funcional em rascunho. [Registro](ia-tarefas/historico-d082-rotulos.md).
 
+## Tempo do job banco-api-e2e — 03/12/2026
+
+- Claude Code, branch `claude/ci-timeout-banco-e2e`: limite do job de 25 para 45 min, autorizado por luis; `concluido`: #126 aceito e integrado em 03/12/2026 (merge `2f227ef`), reservas liberadas. [Registro](ia-tarefas/ci-tempo-banco-e2e.md).
+
 ## Situação verificada em 13/11/2026
 
 - Com autorização de luis (13/11/2026), os PRs #1 a #12 foram integrados na `main` com commits de merge, na ordem #2, #1, #3, #4, #5 a #12. Os conflitos foram só em `DECISOES.md` e `IA_ESTADO.md`, conciliados mantendo as duas entradas. D-034 a D-041 passaram dos registros das fatias para `DECISOES.md`.

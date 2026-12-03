@@ -3,7 +3,7 @@
 ## Estado atual
 
 - **Responsável / estado:** Claude Code; `aguardando_aceite` (revisão independente). Autorizado por luis em 03/12/2026, antes da homologação funcional.
-- **Branch / base:** `claude/historico-d082-rotulos`; `main` `049cbe1`. PR funcional separado do #124 (documental), em rascunho.
+- **Branch / base:** `claude/historico-d082-rotulos`; `main` `2f227ef` (integrada por merge). PR funcional separado do #124 (documental), em rascunho.
 - **Arquivos reservados:** `src/features/history/domain/history.ts`, `src/features/history/data/supabaseHistory.ts`, `src/features/history/historyD082.test.tsx`, `tests/e2e/history-d082.spec.mjs`. Nenhum PR aberto os alterava ao conferir (#124, #120, #118, #117, #116, #114, #112, #102, #98).
 - **Próximo passo:** CI do PR e revisão independente. Sem merge nem publicação sem autorização.
 
@@ -28,4 +28,5 @@
 - Fornecedor excluído: com o período atual (termina agora) a exclusão é posterior às alterações; ainda assim, se ela não vier na leitura (período, limite ou relógio do aparelho atrasado), a auditoria é consultada só para os identificadores sem nome. Teste unitário novo.
 - Privacidade: `entity_changes` é legível só pelo proprietário (RLS `member_organizations(true)`); tela e CSV do Histórico idem. O CSV leva e-mail e contato em texto, para o aparelho de quem exporta. Observação anterior a este PR: a tabela `suppliers` (com e-mail e contato atuais) é legível por qualquer membro ativo pela RLS `suppliers_read`.
 - Criação de fornecedor sem auditoria: registrada no `BACKLOG.md`.
+- `main` `2f227ef` (#126, limite de 45 min no `banco-api-e2e`) integrada por merge em 03/12/2026, sem rebase nem push forçado; as duas entradas novas do `IA_ESTADO.md` mantidas.
 - Gates do HEAD final: ver o corpo do PR #125.
