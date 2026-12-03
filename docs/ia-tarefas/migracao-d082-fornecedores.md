@@ -52,3 +52,7 @@ As seções de parâmetros e conferências abaixo são o registro anterior à ap
 - Backup criptografado `backup-criptografado-47103333366`, artefato 15717352186, expira em 17/12/2026.
 - Conferência adicional, só leitura: os tipos gerados do esquema `public` já mostram as colunas e funções novas.
 - Escritos o roteiro de homologação e o registro de um defeito de rótulos no Histórico (leitura do código; sem correção).
+
+## Checkpoint — 03/12/2026, privacidade de fornecedores
+
+- Por decisão de luis, registrada no `BACKLOG.md` como prioridade obrigatória pré-piloto a restrição pela API de e-mail e contato de fornecedores. Só registro; nenhuma migração.
