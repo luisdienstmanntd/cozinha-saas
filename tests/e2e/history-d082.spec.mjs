@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { withCatalogFixture } from '../../scripts/catalog-fixture.mjs';
 import { checked } from '../../scripts/local-supabase.mjs';
@@ -59,6 +60,23 @@ test('proprietário: categoria e fornecedor legíveis no Histórico', async ({
       }),
     );
 
+    // Privacidade: a auditoria (com e-mail e contato) é lida só pelo proprietário; colaborador não vê.
+    const member = client();
+    checked(
+      await member.auth.signInWithPassword({
+        email: users[2].email,
+        password: users[2].password,
+      }),
+    );
+    expect(
+      checked(
+        await member
+          .from('entity_changes')
+          .select('id')
+          .eq('entity', 'supplier'),
+      ),
+    ).toEqual([]);
+
     await page.goto('/');
     await page.getByLabel('E-mail').fill(users[0].email);
     await page.getByLabel('Senha').fill(users[0].password);
@@ -80,6 +98,14 @@ test('proprietário: categoria e fornecedor legíveis no Histórico', async ({
       'Fornecedor: Horta Dois · E-mail: contato@exemplo.test · Contato: (00) 00000-0000',
     );
     await expect(items.filter({ hasText: '{' })).toHaveCount(0);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Exportar CSV' }).click(),
+    ]);
+    const csv = await readFile(await download.path(), 'utf8');
+    expect(csv).toContain('Fornecedor excluído');
+    expect(csv).toContain('Sem categoria → Grãos e massas');
+    expect(csv).not.toContain('{');
     await page.screenshot({
       path: testInfo.outputPath('historico-d082.png'),
       fullPage: true,

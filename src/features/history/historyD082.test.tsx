@@ -65,23 +65,37 @@ const tables: Record<string, unknown[]> = {
   memberships: [{ user_id: owner, display_name: 'Ana' }],
 };
 
-function fakeClient() {
+function fakeClient(rows = tables, removals: unknown[] = []) {
   const asked: { table: string; ids: unknown }[] = [];
+  const lookups: unknown[][] = [];
   const client = {
     from(table: string) {
       const chain: Record<string, unknown> = {};
-      for (const name of ['select', 'eq', 'or', 'gte', 'lt', 'order', 'limit'])
+      const filters: unknown[] = [];
+      let removal = false;
+      for (const name of ['select', 'or', 'gte', 'lt', 'order', 'limit'])
         chain[name] = () => chain;
+      chain.eq = (column: string, value: unknown) => {
+        filters.push([column, value]);
+        return chain;
+      };
       chain.in = (column: string, values: unknown) => {
         if (column === 'id') asked.push({ table, ids: values });
+        if (column === 'entity_id') {
+          removal = true;
+          lookups.push([...filters, [column, values]]);
+        }
         return chain;
       };
       chain.then = (resolve: (value: unknown) => unknown) =>
-        resolve({ data: tables[table] ?? [], error: null });
+        resolve({
+          data: removal ? removals : (rows[table] ?? []),
+          error: null,
+        });
       return chain;
     },
   };
-  return { client: client as unknown as SupabaseClient, asked };
+  return { client: client as unknown as SupabaseClient, asked, lookups };
 }
 
 async function read() {
@@ -138,6 +152,41 @@ describe('histórico da D-082', () => {
     });
     expect(byId(6).detail).toBe('Fornecedor: =Horta Um · — → a@exemplo.test');
     for (const e of events) expect(e.detail).not.toMatch(/[{}]|"name"/);
+  });
+
+  it('excluído continua identificado quando a exclusão está fora do período', async () => {
+    const fake = fakeClient(
+      {
+        ...tables,
+        entity_changes: [
+          change(6, 'supplier', removed, 'email', null, 'a@exemplo.test'),
+        ],
+      },
+      [{ entity_id: removed, old_value: '{"name": "Horta Um"}' }],
+    );
+    const { events } = await createHistoryGateway(fake.client).read(
+      scope,
+      period,
+    );
+    expect(events.map((e) => e.detail)).toEqual([
+      'Fornecedor: Horta Um · — → a@exemplo.test',
+    ]);
+    // Só a exclusão dos que faltam, no escopo da organização e da unidade.
+    expect(fake.lookups).toEqual([
+      [
+        ['organization_id', scope.organizationId],
+        ['establishment_id', scope.establishmentId],
+        ['entity', 'supplier'],
+        ['field', 'deleted'],
+        ['entity_id', [removed]],
+      ],
+    ]);
+  });
+
+  it('sem fornecedor faltando, não há consulta extra', async () => {
+    const fake = fakeClient();
+    await createHistoryGateway(fake.client).read(scope, period);
+    expect(fake.lookups).toEqual([]);
   });
 
   it('filtro, busca e CSV usam o mesmo texto da tela', async () => {

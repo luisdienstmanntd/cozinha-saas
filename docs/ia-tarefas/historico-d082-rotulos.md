@@ -21,3 +21,11 @@
 - `test:ci-scripts`: 84/86 na cópia CRLF (2 conferências textuais do YAML falham); `hosted-db-lib.test.mjs` em cópia LF: 57/57.
 - pgTAP, advisor, integração, D-081 e E2E: não executados localmente (o Supabase local desta máquina é compartilhado); ficam na CI do PR, em bancos descartáveis.
 - Exemplos visuais: componente real com dados fictícios em página temporária, sem banco; não versionada.
+
+## Finalização — 03/12/2026
+
+- Autorizada por luis: `main` `427d49b` (#120, UTF-8) integrada por merge, sem rebase nem push forçado; registros do Codex preservados. Sem banco, SQL, RLS ou migrações; #118 e #114 intocados.
+- Fornecedor excluído: com o período atual (termina agora) a exclusão é posterior às alterações; ainda assim, se ela não vier na leitura (período, limite ou relógio do aparelho atrasado), a auditoria é consultada só para os identificadores sem nome. Teste unitário novo.
+- Privacidade: `entity_changes` é legível só pelo proprietário (RLS `member_organizations(true)`); tela e CSV do Histórico idem. O CSV leva e-mail e contato em texto, para o aparelho de quem exporta. Observação anterior a este PR: a tabela `suppliers` (com e-mail e contato atuais) é legível por qualquer membro ativo pela RLS `suppliers_read`.
+- Criação de fornecedor sem auditoria: registrada no `BACKLOG.md`.
+- Gates do HEAD final: ver o corpo do PR #125.

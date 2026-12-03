@@ -112,6 +112,8 @@ const registrySchema = z.object({
   changed_at: instant,
 });
 
+const removalSchema = z.object({ entity_id: id, old_value: text });
+
 const batchSchema = z.object({
   id,
   product_id: id,
@@ -322,6 +324,27 @@ export function createHistoryGateway(client: SupabaseClient): HistoryGateway {
           .filter((r) => r.entity === 'supplier' && r.field === 'deleted')
           .map((r) => [r.entity_id, deletedSupplier(r.old_value)?.name]),
       );
+      // A exclusão pode estar fora do período lido (ou do limite da consulta): busca só as que faltam,
+      // na mesma auditoria, com a mesma RLS e o mesmo escopo.
+      const unnamed = supplierIds.filter(
+        (key) => !suppliers.has(key) && !removedSuppliers.get(key),
+      );
+      for (const part of chunks(unnamed)) {
+        const { data, error } = await client
+          .from('entity_changes')
+          .select('entity_id,old_value')
+          .eq('organization_id', scope.organizationId)
+          .eq('establishment_id', scope.establishmentId)
+          .eq('entity', 'supplier')
+          .eq('field', 'deleted')
+          .in('entity_id', part);
+        if (error) throw failed();
+        for (const row of removalSchema.array().parse(data))
+          removedSuppliers.set(
+            row.entity_id,
+            deletedSupplier(row.old_value)?.name,
+          );
+      }
       const containers = new Map(
         containerRows.map((c) => [c.id, c.short_code]),
       );
