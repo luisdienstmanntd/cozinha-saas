@@ -6,7 +6,6 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
 
-
 ## Gestão de fornecedores em paralelo — 30/11/2026
 
 - Codex: auditoria e preparação em andamento, branch `codex/gestao-fornecedores-20261130`; D-080 e D-081 permanecem sob responsabilidade do Claude. [Registro](ia-tarefas/gestao-fornecedores-paralelo.md).
@@ -251,3 +250,6 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 - Claude Code, branch `claude/fornecedores-sobre-categorias` (PR empilhado sobre o #122), por autorização de luis em 03/12/2026. Merge (sem rebase) de `codex/gestao-fornecedores-20261130` (`bdef11b`) sobre `claude/cadastro-producao-cartoes`; migrações provisórias renomeadas para `20261203000100` e `20261203000200` sem mudar o conteúdo; **nada aplicado** no hospedado. A branch e o PR #111 do Codex ficam intactos. Estado: `aguardando_aceite`. Registro: [fornecedores-sobre-categorias.md](ia-tarefas/fornecedores-sobre-categorias.md).
 
+## Aplicação das migrações da D-082 — 03/12/2026
+
+- Claude Code: **nada aplicado**; parâmetros do fluxo D-081 aguardando revisão independente. Publicação do site antes da migração registrada como desvio de sequência. [Registro](ia-tarefas/migracao-d082-fornecedores.md).
