@@ -2,6 +2,10 @@
 
 Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no painel [`IA_ATIVAS.md`](IA_ATIVAS.md); este arquivo é o índice histórico. Este índice é uma fotografia, não um bloqueio nem garantia de atualidade. Confira sempre o Git e o GitHub; cada tarefa mantém detalhes e checkpoints próprios em `ia-tarefas/`. Para evitar conflitos, edite apenas a linha da tarefa e o resumo necessários, preservando registros de outras sessões.
 
+## Decodificação UTF-8 D-081 — 02/12/2026
+
+- Codex: #119 corrigiu o bloqueio anterior de data fixa; correção UTF-8 com TDD aprovada tecnicamente. #120 atualizado com a main de 03/12; luis autorizou db push somente em testes descartáveis, e a CI completa no SHA 7876699 passou. Revisão independente aprovada; merge e publicação autorizados após nova CI e verificações. [Registro](ia-tarefas/corrigir-utf8-d081.md).
+
 ## Equipe e segurança de senhas — 27/11/2026
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
@@ -9,6 +13,14 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 ## Gestão de fornecedores em paralelo — 30/11/2026
 
 - Codex: auditoria e preparação em andamento, branch `codex/gestao-fornecedores-20261130`; D-080 e D-081 permanecem sob responsabilidade do Claude. [Registro](ia-tarefas/gestao-fornecedores-paralelo.md).
+
+## Histórico: categorias e fornecedores — 03/12/2026
+
+- Claude Code, branch `claude/historico-d082-rotulos`: correção de apresentação autorizada por luis; `concluido` tecnicamente: #125 integrado em 04/12/2026 (merge `b4e1a83`), reservas liberadas; homologação funcional pendente no roteiro da D-082. [Registro](ia-tarefas/historico-d082-rotulos.md).
+
+## Tempo do job banco-api-e2e — 03/12/2026
+
+- Claude Code, branch `claude/ci-timeout-banco-e2e`: limite do job de 25 para 45 min, autorizado por luis; `concluido`: #126 aceito e integrado em 03/12/2026 (merge `2f227ef`), reservas liberadas. [Registro](ia-tarefas/ci-tempo-banco-e2e.md).
 
 ## Situação verificada em 13/11/2026
 
@@ -252,4 +264,4 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 ## Aplicação das migrações da D-082 — 03/12/2026
 
-- Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). **Homologação funcional pendente** ([roteiro](HOMOLOGACAO_D082.md)). Publicação do site antes da migração registrada como desvio de sequência. [Registro](ia-tarefas/migracao-d082-fornecedores.md).
+- Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). **Homologação funcional pendente** ([roteiro](HOMOLOGACAO_D082.md)). Publicação do site antes da migração registrada como desvio de sequência. Em 04/12, após o aceite do #125 (`main` `b4e1a83`), o roteiro ficou definitivo, com o passo 12 atualizado; a D-082 **não** está homologada e o #124 não se mescla antes disso. [Registro](ia-tarefas/migracao-d082-fornecedores.md).

@@ -33,7 +33,9 @@ jobs:
     # Gates de segurança que dependem do Supabase local descartável (pgTAP, advisors, API e navegador).
     # Antes só eram executados manualmente; uma regressão de RLS passava pela CI.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 45 min: o job leva de 16 a 23 min, e a instalação do navegador já passou de 9 min com o espelho de
+    # pacotes do executor lento (execução 47144713394, duas tentativas canceladas aos 25 min).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Reservar as portas do Supabase local fora da faixa efêmera

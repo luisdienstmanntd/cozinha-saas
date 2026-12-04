@@ -3,9 +3,9 @@
 ## Estado atual — 03/12/2026, após a aplicação
 
 - **Responsável / estado:** Claude Code; `aguardando_aceite`. **Aplicação técnica concluída; homologação funcional pendente** ([roteiro](../HOMOLOGACAO_D082.md)).
-- **Branch / PR / base:** `claude/project-thread-89el0a`, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124) rascunho; `main` `049cbe1`. Só documentação.
+- **Branch / PR / base:** `claude/project-thread-89el0a`, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124) rascunho; `main` `b4e1a83` (integrada por merge em 04/12). Só documentação.
 - **Não reaplicar** as migrações `20261203000000`, `20261203000100` e `20261203000200`.
-- **Próximo passo:** luis executa a homologação e decide sobre o defeito de rótulos no Histórico. Sem merge nem deploy sem autorização.
+- **Próximo passo:** luis executa a homologação pelo roteiro definitivo. O defeito de rótulos no Histórico foi corrigido no #125. O #124 não se mescla antes da homologação; D-082 não declarada homologada.
 
 As seções de parâmetros e conferências abaixo são o registro anterior à aplicação.
 
@@ -56,3 +56,9 @@ As seções de parâmetros e conferências abaixo são o registro anterior à ap
 ## Checkpoint — 03/12/2026, privacidade de fornecedores
 
 - Por decisão de luis, registrada no `BACKLOG.md` como prioridade obrigatória pré-piloto a restrição pela API de e-mail e contato de fornecedores. Só registro; nenhuma migração.
+
+## Checkpoint — 04/12/2026, roteiro definitivo
+
+- #125 aceito e integrado (`main` `b4e1a83`). Passo 12 reescrito com os registros esperados; passos 6, 9 e 10 ganharam valores fixos; seção do defeito trocada por limitações conhecidas.
+- Textos esperados conferidos no código (`history.ts`, gatilhos das migrações) e no E2E; o roteiro em si não foi executado.
+- Pendências preservadas no `BACKLOG.md`: restrição pela API de e-mail e contato (prioridade pré-piloto) e auditoria da criação de fornecedores.
