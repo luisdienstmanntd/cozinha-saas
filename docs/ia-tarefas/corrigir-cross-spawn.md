@@ -52,3 +52,8 @@
 - `format:check` passou em checkout LF limpo do SHA `c566221`. Diff do lockfile contra main: somente version, resolved e integrity de `node_modules/cross-spawn`; package.json e demais pacotes intactos.
 - CI [47143535616](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47143535616), SHA `c566221da1b5be722cf384c064e9ac1ecd428e6c`: jobs quality e banco-api-e2e concluíram com sucesso; inclui npm ci, lint, typecheck, Vitest, scripts CI, build, pgTAP, advisor, integração, D-081 e E2E. Banco descartável isolado com dados fictícios; db push somente nos testes descartáveis autorizados. Sem banco hospedado nem local compartilhado.
 - Próximo: publicar este checkpoint documental, repetir CI no HEAD exato e registrar resultado final no PR e #116. Não há autorização de merge ou deploy; tarefa terminará aguardando revisão independente.
+
+## Retomada com D-082 encerrada — 04/12/2026
+
+- luis autorizou atualizar #118: main confirmada `65b649ee8efe138001936860c077eda0e418f669`, HEAD `d371b66399b07182afc9e50221e07f991a8814fa`, CI [47148352732](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47148352732) concluída com sucesso, painel #116 `44e2441` lido. D-082 encerrada; timeout de 45 minutos integra a main. Sem alterações de package.json ou lock na main desde base.
+- Próximo: integrar main nesta branch, sem rebase/force; preservar D-082 e timeout, confirmar lock exclusivo cross-spawn e repetir npm ci, audit, ls, explain, format LF e CI completa no HEAD. db push apenas em bancos descartáveis de testes já autorizados. Nenhum hospedado, merge, deploy ou alterações nos PRs preservados.
