@@ -61,3 +61,10 @@
 ## Integração da nova main — 04/12/2026
 
 - Main `65b649e` incorporada automaticamente sem conflitos; D-082 e workflow com timeout 45 minutos preservados. Após merge, verificar diferença do lockfile, `npm ci`, auditoria, árvores e CI em runner descartável. Nenhuma operação no hospedado; sem deploy.
+
+## Gates com main D-082 — 04/12/2026
+
+- Main `65b649ee8efe138001936860c077eda0e418f669` integrada sem conflitos; workflow idêntico à main, com timeout do job de banco de 45 minutos. Diff de dependência somente `node_modules/cross-spawn`: versão 7.0.6→7.1.0, URL e integridade; `package.json` e minimatch intactos.
+- `npm ci` normal com scripts, Node 24.22.3/npm 10.9.2: sucesso no SHA `a1f5aa0f249ab661f39e8cdd692782984630b06f`. `npm ls`/`explain`: eslint 10.14.0 → cross-spawn 7.1.0 dev; `npm ls cross-spawn --omit=dev` árvore vazia (exit 1 por ausência). `format:check` passou em checkout LF limpo do mesmo SHA.
+- `npm audit --json`, mesma versão de Node/npm e mesmo lock base: main 1 crítico + 10 altos; branch 0 críticos + 10 altos. Os relatórios foram repetidos em arquivos separados; a base anterior `427d49b` tem mesmo package-lock e package.json da main atual. Além dos nove altos já conhecidos, `dompurify@3.4.17` aparece como alto nas duas árvores, via jspdf 4.2.1 em produção; advisories GHSA-qm7q-q8h9-jg8q e GHSA-hrxw-jjj6-2g2j; exploração na aplicação não avaliada. Audit retorna não zero pelos 10 altos persistentes. Registrar para investigação separada; não alterar dependências fora do escopo.
+- CI [47395220138](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47395220138) no SHA `a1f5aa0`: quality e banco-api-e2e verdes, incluindo npm ci, lint, typecheck, Vitest (80 arquivos), scripts, build, pgTAP, advisors, integração, D-081 65/65 e E2E 67/67. PostgreSQL descartável, dados fictícios; db push somente nos testes autorizados, sem hospedado. Próximo: publicar checkpoint e executar CI no HEAD final; atualizar PR e #116 com resultados exatos. Sem merge/deploy.
