@@ -1,6 +1,6 @@
 # Roteiro de homologação funcional da D-082 (categorias, cartões e fornecedores)
 
-**Situação:** aplicação técnica das migrações **concluída** em 03/12/2026 ([execução 47103333366](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47103333366)) e correção do Histórico ([#125](https://github.com/luisdienstmanntd/cozinha-saas/pull/125)) integrada em 04/12/2026 (`main` `b4e1a83`); **homologação funcional pendente**. Roteiro definitivo para o aceite de luis. Executar no site publicado (https://cozinha-saas.pages.dev), recarregando a página antes de começar, **só com dados fictícios** e as empresas de teste (`CozziGo Teste A` e `CozziGo Teste B`). Nada aqui usa SQL, workflow ou tag, e as migrações **não devem ser reaplicadas**. O repositório é público: não anexe capturas nem arquivos CSV com e-mails reais, identificadores ou dados de cliente. Este roteiro não declara conformidade sanitária.
+**Situação:** aplicação técnica das migrações **concluída** em 03/12/2026 ([execução 47103333366](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47103333366)), correção do Histórico ([#125](https://github.com/luisdienstmanntd/cozinha-saas/pull/125)) integrada (`main` `b4e1a83`) e **D-082 funcionalmente aceita por luis**, com as ressalvas do [Resultado](#resultado). O aceite não comprova cada subteste individualmente, não é homologação sanitária e não autoriza piloto comercial. O roteiro abaixo fica como foi proposto. Executar no site publicado (https://cozinha-saas.pages.dev), recarregando a página antes de começar, **só com dados fictícios** e as empresas de teste (`CozziGo Teste A` e `CozziGo Teste B`). Nada aqui usa SQL, workflow ou tag, e as migrações **não devem ser reaplicadas**. O repositório é público: não anexe capturas nem arquivos CSV com e-mails reais, identificadores ou dados de cliente. Este roteiro não declara conformidade sanitária.
 
 ## Contas e dados
 
@@ -55,4 +55,34 @@ Não devem aparecer registros das tentativas recusadas (passos 6, 9 e 10). No CS
 
 ## Resultado
 
-Pendente. Registrar data, quem executou, passos aprovados e reprovados. A D-082 só é considerada homologada com o aceite de luis.
+**D-082 funcionalmente aceita por luis.** Rodada dos 15 passos concluída por luis, com acompanhamento do ChatGPT, no site publicado; data local 03/12/2026; `main` homologada `b4e1a83f4c5accb5f3f8a12087f98d9816fbc207`. **Nenhum defeito funcional confirmado.** Registro feito a partir do relato de luis; o Claude não executou os passos nem viu as capturas.
+
+Os cadastros `HOM82` foram feitos na unidade denominada **Valle Dincanto**; as verificações de acesso também usaram a **Unidade Teste A**. Não se presume que esses nomes correspondam exatamente às empresas previstas no roteiro (`CozziGo Teste A` e `CozziGo Teste B`), e as capturas não demonstram isolamento pela API. Capturas com e-mails, identificadores ou outros dados pessoais não são anexadas a este repositório.
+
+| Passo | O que foi verificado                                                                                                         | Resultado e evidência                                                         | Ressalva                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 1     | Cadastro de produtos com e sem categoria                                                                                     | Confirmado por captura                                                        | —                                                                              |
+| 2     | Alteração de categoria                                                                                                       | Confirmada por captura                                                        | Recarregamento não comprovado isoladamente                                     |
+| 3     | Filtros e contagens                                                                                                          | Confirmados                                                                   | —                                                                              |
+| 4     | Remoção e restabelecimento de categoria                                                                                      | Confirmados                                                                   | —                                                                              |
+| 5     | Cadastro de fornecedores com e sem contatos                                                                                  | Confirmado por captura                                                        | —                                                                              |
+| 6     | Edição e bloqueio de duplicidade                                                                                             | Confirmados                                                                   | Preservação dos campos digitados não verificada separadamente                  |
+| 7     | Seleção por categorias no recebimento                                                                                        | Confirmada por captura                                                        | Pesquisa textual não demonstrada separadamente                                 |
+| 8     | Recebimento de 5 kg, etiqueta, validade e saldo                                                                              | Confirmados por captura                                                       | QR gerado; leitura não demonstrada                                             |
+| 9     | Bloqueio de alteração do nome do fornecedor utilizado e atualização de e-mail                                                | Confirmados                                                                   | —                                                                              |
+| 10    | Exclusão bloqueada para fornecedor utilizado e permitida para fornecedor sem recebimentos                                    | Confirmadas                                                                   | Cancelamento não confirmado separadamente                                      |
+| 11    | Cadastro de preparação e produção de 2 kg                                                                                    | Confirmados por captura                                                       | Download efetivo do PDF não demonstrado                                        |
+| 12    | Histórico corrigido, fornecedor excluído identificado, alterações legíveis e exportação de quatro registros filtrados em CSV | Confirmados por capturas                                                      | Nem todos os detalhes e eventos do roteiro foram inspecionados individualmente |
+| 13    | Permissões do colaborador                                                                                                    | Restrições visuais confirmadas por captura                                    | Só as telas                                                                    |
+| 14    | Isolamento entre empresas                                                                                                    | Painel separado demonstrado; conclusão confirmada por luis                    | Não comprova isolamento pela API                                               |
+| 15    | Responsividade                                                                                                               | Visão geral no celular por capturas; demais verificações confirmadas por luis | —                                                                              |
+
+### O que este aceite não é
+
+- Comprovação individual de todos os subtestes do roteiro (as colunas "OK?" acima ficaram sem preenchimento por item).
+- Homologação sanitária.
+- Autorização de piloto comercial.
+
+### Pendências e melhorias
+
+No [backlog](BACKLOG.md): restrição pela API dos contatos de fornecedores (obrigatória pré-piloto), recuperação completa do projeto Supabase (antes do piloto), auditoria da criação de fornecedores, nome do fornecedor somente leitura após o primeiro recebimento e espaçamento inferior das telas no celular.

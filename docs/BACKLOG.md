@@ -17,6 +17,8 @@
 
 - **Restringir pela API o acesso a e-mail e contato de fornecedores** (decisão de luis em 03/12/2026, na revisão do #125). Situação: a política `suppliers_read` e o `SELECT` na tabela deixam qualquer membro ativo da empresa ler `email` e `contact`. Proposta inicial: proprietário com acesso completo; colaborador só com identificadores e nomes necessários às operações autorizadas; auditoria e exportação exclusivas do proprietário; recebimentos e todos os fluxos existentes preservados; considerar depois permissões próprias para responsáveis por compras. Exige tarefa separada com plano, testes de isolamento e de permissões e migração controlada pela D-081. **Não implementada.**
 
+- **Recuperação completa do projeto Supabase antes do piloto** (pendência anterior, reafirmada por luis no aceite funcional da D-082, em 03/12/2026): demonstrar a recuperação integral do projeto, não só a restauração dos dados em banco descartável. Exige tarefa e aprovação próprias.
+
 ## Melhorias futuras registradas
 
 - **Baixa manual de insumos por lote/recipiente** (pedido de luis em 22/11/2026, D-073): consumo, descarte e ajuste com permissão, saldo zero fora das validades ativas e histórico preservado. Baixa automática por produção/receitas fica para depois. Começa por auditoria técnica do que já existe. Detalhes em [BACKLOG_BAIXA_MANUAL_INSUMOS.md](BACKLOG_BAIXA_MANUAL_INSUMOS.md). Exige aprovação própria.
@@ -31,6 +33,8 @@
 - **Fluxo de convite de colaboradores por e-mail** (pedido de luis em 02/12/2026, na homologação da D-080): convidar colaboradores por e-mail. Precisa de desenho próprio (segurança, expiração do convite, papel, auditoria, provedor de e-mail) e decisão de luis antes de qualquer implementação. Sem tarefa aberta.
 - **Revisão preventiva das datas fixas nos testes pgTAP** (pedido de luis em 02/12/2026, após o #119): `container_balance.test.sql` falhou quando as validades literais de 2026-12 venceram. Os arquivos `batches`, `history_append_only`, `list_containers`, `movements`, `security_guard` e `timezone_audit` ainda têm datas literais de 2026-11/12 e hoje passam; revisar um a um, trocando por datas relativas ao relógio e ao fuso da unidade (como `pg_temp.dia` no #119), sem remover nem enfraquecer asserção. Considerar um teste de CI que acuse validade literal no passado. Sem tarefa aberta.
 - **Auditar a criação de fornecedores** (pedido de luis em 03/12/2026, na revisão do #125): a auditoria (`entity_changes`) registra alteração e exclusão, mas não o cadastro, então o Histórico não mostra quando nem por quem um fornecedor foi criado. Exige migração (D-081), testes pgTAP e aprovação própria. Sem tarefa aberta.
+- **Nome do fornecedor somente leitura após o primeiro recebimento** (pedido de luis em 03/12/2026, no aceite funcional da D-082): hoje a troca do nome é recusada ao salvar; mostrar o campo somente leitura, mantendo e-mail e contato editáveis. Sem tarefa aberta.
+- **Espaçamento inferior das telas no celular** (pedido de luis em 03/12/2026, no aceite funcional da D-082): revisar para evitar que a barra de navegação sobreponha botões. Sem defeito funcional confirmado. Sem tarefa aberta.
 
 ## Filtro para toda história
 

@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Claude Code; `concluida` quanto à parte técnica (homologação funcional pendente, no roteiro da D-082). Autorizado por luis em 03/12/2026, antes da homologação funcional.
+- **Responsável / estado:** Claude Code; `concluida`; D-082 com aceite funcional de luis em 03/12/2026 (data local), na `main` `b4e1a83`, com ressalvas de evidência. Autorizado por luis em 03/12/2026, antes da homologação funcional.
 - **Branch / base:** `claude/historico-d082-rotulos`; `main` `2f227ef` (integrada por merge). PR funcional separado do #124 (documental), em rascunho.
 - **Reservas:** liberadas na conclusão técnica (código, testes, entrada no `BACKLOG.md` e no `IA_ESTADO.md`).
-- **Próximo passo:** homologação funcional por luis, [passo 12 do roteiro](../HOMOLOGACAO_D082.md). A criação de fornecedor sem auditoria segue no `BACKLOG.md`.
+- **Próximo passo:** nenhum nesta tarefa. Passo 12 aceito com a ressalva registrada no [resultado](../HOMOLOGACAO_D082.md#resultado). A criação de fornecedor sem auditoria segue no `BACKLOG.md`.
 
 ## Decisões
 

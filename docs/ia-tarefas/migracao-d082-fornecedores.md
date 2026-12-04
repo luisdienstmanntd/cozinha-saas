@@ -1,11 +1,12 @@
 # Aplicação das migrações da D-082 (categoria e fornecedores)
 
-## Estado atual — 03/12/2026, após a aplicação
+## Estado atual — aceite funcional registrado
 
-- **Responsável / estado:** Claude Code; `aguardando_aceite`. **Aplicação técnica concluída; homologação funcional pendente** ([roteiro](../HOMOLOGACAO_D082.md)).
+- **Responsável / estado:** Claude Code; `aguardando_aceite`. **Aplicação técnica concluída; D-082 funcionalmente aceita por luis** em 03/12/2026, com ressalvas ([resultado](../HOMOLOGACAO_D082.md#resultado)). Aguarda revisão independente do #124.
 - **Branch / PR / base:** `claude/project-thread-89el0a`, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124) rascunho; `main` `b4e1a83` (integrada por merge em 04/12). Só documentação.
 - **Não reaplicar** as migrações `20261203000000`, `20261203000100` e `20261203000200`.
-- **Próximo passo:** luis executa a homologação pelo roteiro definitivo. O defeito de rótulos no Histórico foi corrigido no #125. O #124 não se mescla antes da homologação; D-082 não declarada homologada.
+- **Arquivos reservados:** só documentação deste PR (`HOMOLOGACAO_D082.md`, entradas da D-082 em `DECISOES.md`, `BACKLOG.md` e `IA_ESTADO.md`, registros das tarefas da D-082).
+- **Próximo passo:** revisão independente do #124 e autorização de luis para o merge (publica o site). Sem merge antes disso.
 
 As seções de parâmetros e conferências abaixo são o registro anterior à aplicação.
 
@@ -62,3 +63,9 @@ As seções de parâmetros e conferências abaixo são o registro anterior à ap
 - #125 aceito e integrado (`main` `b4e1a83`). Passo 12 reescrito com os registros esperados; passos 6, 9 e 10 ganharam valores fixos; seção do defeito trocada por limitações conhecidas.
 - Textos esperados conferidos no código (`history.ts`, gatilhos das migrações) e no E2E; o roteiro em si não foi executado.
 - Pendências preservadas no `BACKLOG.md`: restrição pela API de e-mail e contato (prioridade pré-piloto) e auditoria da criação de fornecedores.
+
+## Checkpoint — aceite funcional
+
+- Registrado o relato de luis dos 15 passos (`main` `b4e1a83`, 03/12/2026, data local), com ressalvas de evidência, nomes das unidades usadas, duas melhorias e as pendências anteriores no `BACKLOG.md`.
+- Só documentação: nenhum código, banco, RLS, migração ou dependência alterado; nenhuma migração reaplicada; nenhuma captura anexada.
+- Gates do SHA final: no corpo do #124.

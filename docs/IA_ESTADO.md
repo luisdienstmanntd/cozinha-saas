@@ -16,7 +16,7 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 ## Histórico: categorias e fornecedores — 03/12/2026
 
-- Claude Code, branch `claude/historico-d082-rotulos`: correção de apresentação autorizada por luis; `concluido` tecnicamente: #125 integrado em 04/12/2026 (merge `b4e1a83`), reservas liberadas; homologação funcional pendente no roteiro da D-082. [Registro](ia-tarefas/historico-d082-rotulos.md).
+- Claude Code, branch `claude/historico-d082-rotulos`: correção de apresentação autorizada por luis; `concluido` tecnicamente: #125 integrado em 04/12/2026 (merge `b4e1a83`), reservas liberadas; D-082 com aceite funcional de luis em 03/12/2026 (data local), na `main` `b4e1a83`, com ressalvas de evidência. [Registro](ia-tarefas/historico-d082-rotulos.md).
 
 ## Tempo do job banco-api-e2e — 03/12/2026
 
@@ -256,12 +256,12 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 ## Cartões de categoria com ícones (D-082) — 03/12/2026
 
-- Claude Code, branch `claude/cadastro-producao-cartoes`, base `main` `ff9cf66`. Categoria opcional no produto (migração `20261203000000_product_category.sql`, **não aplicada** no hospedado) e escolha por cartões com ícone em Produtos, Recebimentos e Produção. Estado: `aguardando_aceite`. Registro: [cadastro-producao-cartoes.md](ia-tarefas/cadastro-producao-cartoes.md).
+- Claude Code, branch `claude/cadastro-producao-cartoes`, base `main` `ff9cf66`. Categoria opcional no produto (migração `20261203000000_product_category.sql`, aplicada depois pelo D-081) e escolha por cartões com ícone em Produtos, Recebimentos e Produção. Estado: `concluida` (aceite funcional de luis em 03/12/2026 (data local), na `main` `b4e1a83`, com ressalvas de evidência). Registro: [cadastro-producao-cartoes.md](ia-tarefas/cadastro-producao-cartoes.md).
 
 ## Fornecedores (#111) integrados sobre as categorias (#122) — 03/12/2026
 
-- Claude Code, branch `claude/fornecedores-sobre-categorias` (PR empilhado sobre o #122), por autorização de luis em 03/12/2026. Merge (sem rebase) de `codex/gestao-fornecedores-20261130` (`bdef11b`) sobre `claude/cadastro-producao-cartoes`; migrações provisórias renomeadas para `20261203000100` e `20261203000200` sem mudar o conteúdo; **nada aplicado** no hospedado. A branch e o PR #111 do Codex ficam intactos. Estado: `aguardando_aceite`. Registro: [fornecedores-sobre-categorias.md](ia-tarefas/fornecedores-sobre-categorias.md).
+- Claude Code, branch `claude/fornecedores-sobre-categorias` (PR empilhado sobre o #122), por autorização de luis em 03/12/2026. Merge (sem rebase) de `codex/gestao-fornecedores-20261130` (`bdef11b`) sobre `claude/cadastro-producao-cartoes`; migrações provisórias renomeadas para `20261203000100` e `20261203000200` sem mudar o conteúdo; migrações aplicadas depois pelo D-081. A branch e o PR #111 do Codex ficam intactos. Estado: `concluida` (aceite funcional de luis em 03/12/2026 (data local), na `main` `b4e1a83`, com ressalvas de evidência). Registro: [fornecedores-sobre-categorias.md](ia-tarefas/fornecedores-sobre-categorias.md).
 
 ## Aplicação das migrações da D-082 — 03/12/2026
 
-- Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). **Homologação funcional pendente** ([roteiro](HOMOLOGACAO_D082.md)). Publicação do site antes da migração registrada como desvio de sequência. Em 04/12, após o aceite do #125 (`main` `b4e1a83`), o roteiro ficou definitivo, com o passo 12 atualizado; a D-082 **não** está homologada e o #124 não se mescla antes disso. [Registro](ia-tarefas/migracao-d082-fornecedores.md).
+- Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). D-082 **funcionalmente aceita** por luis ([resultado e ressalvas](HOMOLOGACAO_D082.md#resultado)). Publicação do site antes da migração registrada como desvio de sequência. Em 04/12, após o aceite do #125 (`main` `b4e1a83`), o roteiro ficou definitivo, com o passo 12 atualizado. Aceite funcional registrado no #124, que está `aguardando_aceite` (revisão independente antes do merge). [Registro](ia-tarefas/migracao-d082-fornecedores.md).
