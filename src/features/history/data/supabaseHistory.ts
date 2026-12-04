@@ -5,8 +5,9 @@ import type { HistoryGateway } from '../application/historyGateway';
 import {
   NO_ACTOR,
   quantityWithUnit,
+  deletedSupplier,
+  registryDetail,
   registryTitle,
-  registryValue,
   sortEvents,
   type HistoryEvent,
 } from '../domain/history';
@@ -110,6 +111,8 @@ const registrySchema = z.object({
   changed_by: id.nullable(),
   changed_at: instant,
 });
+
+const removalSchema = z.object({ entity_id: id, old_value: text });
 
 const batchSchema = z.object({
   id,
@@ -303,13 +306,45 @@ export function createHistoryGateway(client: SupabaseClient): HistoryGateway {
           .map((r) => r.entity_id),
         ...batchRows.map((b) => b.product_id),
       ]);
-      const supplierIds = unique(rows.receipts.map((r) => r.supplier_id));
+      const supplierIds = unique([
+        ...rows.receipts.map((r) => r.supplier_id),
+        ...rows.registry
+          .filter((r) => r.entity === 'supplier')
+          .map((r) => r.entity_id),
+      ]);
       const [productRows, supplierRows] = await Promise.all([
         byIds('products', 'id,name', named, productIds),
         byIds('suppliers', 'id,name', named, supplierIds),
       ]);
       const products = new Map(productRows.map((p) => [p.id, p.name]));
       const suppliers = new Map(supplierRows.map((s) => [s.id, s.name]));
+      // Fornecedor já excluído não vem na consulta: o nome sai da própria auditoria da exclusão.
+      const removedSuppliers = new Map(
+        rows.registry
+          .filter((r) => r.entity === 'supplier' && r.field === 'deleted')
+          .map((r) => [r.entity_id, deletedSupplier(r.old_value)?.name]),
+      );
+      // A exclusão pode estar fora do período lido (ou do limite da consulta): busca só as que faltam,
+      // na mesma auditoria, com a mesma RLS e o mesmo escopo.
+      const unnamed = supplierIds.filter(
+        (key) => !suppliers.has(key) && !removedSuppliers.get(key),
+      );
+      for (const part of chunks(unnamed)) {
+        const { data, error } = await client
+          .from('entity_changes')
+          .select('entity_id,old_value')
+          .eq('organization_id', scope.organizationId)
+          .eq('establishment_id', scope.establishmentId)
+          .eq('entity', 'supplier')
+          .eq('field', 'deleted')
+          .in('entity_id', part);
+        if (error) throw failed();
+        for (const row of removalSchema.array().parse(data))
+          removedSuppliers.set(
+            row.entity_id,
+            deletedSupplier(row.old_value)?.name,
+          );
+      }
       const containers = new Map(
         containerRows.map((c) => [c.id, c.short_code]),
       );
@@ -476,7 +511,12 @@ export function createHistoryGateway(client: SupabaseClient): HistoryGateway {
           title: registryTitle(r.entity, r.field),
           product:
             r.entity === 'product' ? (products.get(r.entity_id) ?? null) : null,
-          detail: `${registryValue(r.field, r.old_value)} → ${registryValue(r.field, r.new_value)}`,
+          detail: registryDetail(
+            r,
+            suppliers.get(r.entity_id) ??
+              removedSuppliers.get(r.entity_id) ??
+              null,
+          ),
           actor: r.changed_by ? who(r.changed_by) : 'Administração do sistema',
         });
 

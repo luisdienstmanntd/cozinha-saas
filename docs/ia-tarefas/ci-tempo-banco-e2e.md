@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Claude Code; `aguardando_aceite`. Autorizado por luis em 03/12/2026.
-- **Branch / base:** `claude/ci-timeout-banco-e2e`; `main` `427d49b`. PR independente em rascunho.
-- **Arquivos reservados:** `.github/workflows/quality.yml` (só o limite do job `banco-api-e2e`), este registro, entrada própria no `IA_ESTADO.md`. Nenhum PR aberto alterava `.github/` ao conferir.
+- **Responsável / estado:** Claude Code; `concluido`. Autorizado por luis em 03/12/2026.
+- **Branch / base:** `claude/ci-timeout-banco-e2e`; `main` `427d49b`. PR #126 integrado em 03/12/2026 (merge `2f227ef`) a partir do SHA aceito `bd561a3`, após revisão independente e CI 47171842462 aprovada.
+- **Reservas:** liberadas na conclusão (`quality.yml`, este registro e a entrada no `IA_ESTADO.md`).
 - **Fora do escopo:** testes, limites internos dos testes, dependências, workflow de migrações hospedadas (D-081), #125, trabalhos do Codex.
-- **Próximo passo:** CI do PR e revisão de luis. Depois da integração autorizada, atualizar o #125 e repetir a CI completa. Sem merge nem deploy.
+- **Próximo passo:** nenhum nesta tarefa. As propostas abaixo seguem documentadas, sem implementação. A CI da `main` após a integração fica no painel `IA_ATIVAS.md` (PR #116).
 
 ## Evidência
 
