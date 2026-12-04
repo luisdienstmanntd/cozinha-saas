@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Claude Code; `aguardando_aceite` (revisão independente). Autorizado por luis em 03/12/2026, antes da homologação funcional.
+- **Responsável / estado:** Claude Code; `concluida`; D-082 com aceite funcional de luis em 03/12/2026 (data local), na `main` `b4e1a83`, com ressalvas de evidência. Autorizado por luis em 03/12/2026, antes da homologação funcional.
 - **Branch / base:** `claude/historico-d082-rotulos`; `main` `2f227ef` (integrada por merge). PR funcional separado do #124 (documental), em rascunho.
-- **Arquivos reservados:** `src/features/history/domain/history.ts`, `src/features/history/data/supabaseHistory.ts`, `src/features/history/historyD082.test.tsx`, `tests/e2e/history-d082.spec.mjs`. Nenhum PR aberto os alterava ao conferir (#124, #120, #118, #117, #116, #114, #112, #102, #98).
-- **Próximo passo:** CI do PR e revisão independente. Sem merge nem publicação sem autorização.
+- **Reservas:** liberadas na conclusão técnica (código, testes, entrada no `BACKLOG.md` e no `IA_ESTADO.md`).
+- **Próximo passo:** nenhum nesta tarefa. Passo 12 aceito com a ressalva registrada no [resultado](../HOMOLOGACAO_D082.md#resultado). A criação de fornecedor sem auditoria segue no `BACKLOG.md`.
 
 ## Decisões
 
@@ -30,3 +30,8 @@
 - Criação de fornecedor sem auditoria: registrada no `BACKLOG.md`.
 - `main` `2f227ef` (#126, limite de 45 min no `banco-api-e2e`) integrada por merge em 03/12/2026, sem rebase nem push forçado; as duas entradas novas do `IA_ESTADO.md` mantidas.
 - Gates do HEAD final: ver o corpo do PR #125.
+
+## Integração — 04/12/2026
+
+- Revisão independente (ChatGPT, informada por luis) e aceite de luis no SHA `9a0b1fd`; #125 mesclado em `b4e1a83` (árvore idêntica à do SHA aceito), o que publica o site. Sem acesso ao banco hospedado.
+- CI do PR: [47232967631](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47232967631) aprovada. CI da `main` após a integração: no painel `IA_ATIVAS.md` (PR #116).
