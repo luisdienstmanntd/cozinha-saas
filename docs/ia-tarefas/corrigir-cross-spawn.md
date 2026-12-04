@@ -2,8 +2,8 @@
 
 ## Estado atual
 
-- **Responsável / estado:** Codex; em_andamento, 03/12/2026; main 427d49b integrada, validação completa no novo HEAD pendente.
-- **Branch / worktree / base:** `codex/corrigir-cross-spawn-20261202`; `D:/codex-corrigir-cross-spawn-20261202`; `origin/main` `427d49b7c11b8627791e712b8fb920157ed3f9db`.
+- **Responsável / estado:** Codex; em_andamento, 04/12/2026; main 65b649e integrada, validação completa do novo HEAD pendente.
+- **Branch / worktree / base:** `codex/corrigir-cross-spawn-20261202`; `D:/codex-corrigir-cross-spawn-20261202`; `origin/main` `65b649ee8efe138001936860c077eda0e418f669`.
 - **Autorização:** luis aprovou o diagnóstico `687a315` e autorizou atualização isolada de `cross-spawn` 7.0.6 para 7.1.0, sem outras dependências, código, banco, deploy ou merge. PR rascunho; minimatch só diagnóstico.
 - **Recursos reservados:** `package-lock.json`, este registro e entrada própria em `docs/IA_ESTADO.md`; sem alterar painel #116. D-080 e correções pgTAP são de Claude; não modificar seus arquivos.
 - **Critérios:** lockfile limitado e reproduzível com metadados npm; `npm ci` normal, árvore/explain/audit, gates Windows e Linux, PR próprio e resultados reais. Falhas pgTAP conhecidas bloqueiam validação final até integração da correção da main.
@@ -57,3 +57,7 @@
 
 - luis autorizou atualizar #118: main confirmada `65b649ee8efe138001936860c077eda0e418f669`, HEAD `d371b66399b07182afc9e50221e07f991a8814fa`, CI [47148352732](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47148352732) concluída com sucesso, painel #116 `44e2441` lido. D-082 encerrada; timeout de 45 minutos integra a main. Sem alterações de package.json ou lock na main desde base.
 - Próximo: integrar main nesta branch, sem rebase/force; preservar D-082 e timeout, confirmar lock exclusivo cross-spawn e repetir npm ci, audit, ls, explain, format LF e CI completa no HEAD. db push apenas em bancos descartáveis de testes já autorizados. Nenhum hospedado, merge, deploy ou alterações nos PRs preservados.
+
+## Integração da nova main — 04/12/2026
+
+- Main `65b649e` incorporada automaticamente sem conflitos; D-082 e workflow com timeout 45 minutos preservados. Após merge, verificar diferença do lockfile, `npm ci`, auditoria, árvores e CI em runner descartável. Nenhuma operação no hospedado; sem deploy.
