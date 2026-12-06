@@ -2,17 +2,17 @@
 
 - **ID:** validade-regras-cadastro
 - **Responsável / sessão:** Claude Code (thread "Planejar validade automática" do projeto)
-- **Estado:** em_andamento
+- **Estado:** aguardando_aceite (homologação funcional por luis)
 - **Objetivo e aceite:** cadastro e gerenciamento de regras de validade (regras, versões, liberação técnica) e categoria Pastosos/doces, **sem efeito nos fluxos operacionais**. Desenho e critérios em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md](../PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md) (§§1–7, na branch `claude/plano-validade-automatica`, PR #117), aprovado por luis em 06/12/2026 02:19 UTC (D-084 (D-083 está proposta no #127), limite único 1–8760 h = 365 dias, só proprietário).
 - **Branch / worktree / base:** `claude/validade-regras-cadastro`, worktree de nuvem, base `main` `65b649e`
 - **Arquivos e recursos em uso:** duas migrações novas (`202612060000xx`), `supabase/tests/expiry_rules*.test.sql`, `src/features/expiry-rules/*`, `src/features/catalog` (só a lista de categorias), `docs/DECISOES.md` (D-084), este registro e a entrada em `IA_ESTADO.md`
 - **Dependências e riscos:** reserva do Codex em `src/features/catalog/*` (#98/#102 fornecedores, só contatos): conferir antes de tocar; migrações de fornecedores têm timestamps `20261203…`, as novas ficam depois. Aplicação no hospedado só pelo D-081 com autorização específica; sem merge, deploy nem subagentes.
-- **Próximo passo:** revisão independente do SHA final.
+- **Próximo passo:** homologação funcional por luis ([roteiro](../HOMOLOGACAO_D084.md)).
 
 ## Estado atual
 
-- **Status:** em_andamento
-- **Branch / worktree / PR:** `claude/validade-regras-cadastro` / clone de nuvem / PR rascunho (ver GitHub)
+- **Status:** aguardando_aceite
+- **Branch / worktree / PR:** `claude/validade-regras-cadastro` / clone de nuvem / [#128](https://github.com/luisdienstmanntd/cozinha-saas/pull/128) mesclado
 - **Commit base:** `65b649e`
 - **Último commit de código testado:** nenhum
 - **Alterações locais não publicadas:** nenhuma
@@ -55,3 +55,11 @@
 - **Testes:** pgTAP 1863; ci-scripts 95; integração 84; hosted-db 65; Playwright (subconjunto de área, menu e equipe) 7; advisors sem alertas; lint, tipos e formatação ok.
 - **Pendências / riscos:** nada aplicado no hospedado; sem merge nem deploy.
 - **Próximo passo:** nova revisão independente.
+
+### 06/12/2026 22:44 UTC (BRT 19:44) — Claude Code (integração autorizada por luis)
+
+- **Planejado / feito:** luis informou a aplicação concluída e autorizou o merge do #128 sob 7 conferências. Conferido de forma independente (API do GitHub): execução [47711287464](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47711287464) (#11, `prevalidar-e-aplicar`, sucesso; pré-validar e aplicar verdes, ensaio pulado) sobre a tag `migracoes-2026-12-06-1` no commit `65b649e` da `main`; entradas `commit` `b25b0239f9106c18d11a1ff9d6523fd032cafba8`, migrações `20261206000000_category_pastosos_doces.sql,20261206000100_expiry_rules.sql`, sha256 `f5036ebf6f308a1d933e573bcdba2a1edb3d06d6fe93c808a5c07744465ed893`; no log: CI do commit exato verde, ambiente com aprovação, marcador `testes`, histórico 35 (última `20261203000200`), dry-run só com os arquivos aprovados, backup de 51 tabelas conferido, artefato 16013846559 (181229 bytes, não expirado) baixado de volta e idêntico, validação posterior: 37 migrações, nada pendente, contagens iguais em 51 tabelas, nenhuma tabela nova sem RLS, nenhum advisor novo.
+- **Alterações e commits:** PR #128 estava com HEAD exato `b25b023`, base `main` `65b649e`, limpo, CI verde; marcado como pronto e mesclado com commit de merge `c5c868b` (pai 1 `65b649e`, pai 2 `b25b023`); árvore da `main` `54e9b3e` idêntica à do SHA aprovado. Migrações **não reaplicadas**; outros PRs e tarefas do Codex intocados.
+- **Testes:** CI do PR verde no SHA aprovado; CI da `main` no merge `c5c868b` **verde**: `quality` e `banco-api-e2e` ([execução 47712063576](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47712063576)) e Cloudflare Pages com "Deploy successful" para `c5c868b` (a sessão de nuvem não alcança o site publicado; a verificação visual fica na homologação).
+- **Pendências / riscos:** homologação funcional por luis; motor de cálculo e reavaliação seguem fora; D-083 do #127 segue livre.
+- **Próximo passo:** luis executa o roteiro de homologação.
