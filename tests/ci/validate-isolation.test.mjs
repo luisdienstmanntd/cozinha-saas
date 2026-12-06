@@ -9,6 +9,7 @@ import {
   TABLES,
   WRITE_TABLES,
   accountProblems,
+  isNotDeployed,
   assertTarget,
   attemptRow,
   classifyWrite,
@@ -497,4 +498,12 @@ test('a lista de tabelas confere com as migrações', () => {
     [...created].sort(),
     [...TABLES, ...FUNCTION_ONLY_TABLES].sort(),
   );
+});
+
+test('objeto ainda não implantado é tolerado; qualquer outro erro continua falha', () => {
+  for (const code of ['42P01', '42883', 'PGRST205', 'PGRST202'])
+    assert.equal(isNotDeployed({ code }), true);
+  for (const code of ['42501', '23505', 'PGRST301', undefined])
+    assert.equal(isNotDeployed({ code }), false);
+  assert.equal(isNotDeployed(null), false);
 });

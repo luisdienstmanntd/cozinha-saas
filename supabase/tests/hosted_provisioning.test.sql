@@ -104,11 +104,36 @@ update public.organizations set name = 'Empresa Um Editada' where name = 'Empres
 select cmp_ok((select count(*) from public.entity_changes), '>=', 1::bigint, 'há auditoria antes do reset');
 select throws_ok($$delete from public.entity_changes$$, '55000', null, 'histórico segue protegido antes do reset');
 
+-- D-084: regras de validade são configuração do estabelecimento (sobrevivem ao reset operacional).
+insert into public.expiry_rules(id, organization_id, scope, event, storage_condition, intent_id, created_by)
+  select 'f0000000-0000-4000-8000-000000000001', m.organization_id, 'general', 'opening', 'ambient',
+         'f0000000-0000-4000-8000-000000000011', m.user_id
+    from public.memberships m where m.user_id = 'a0000000-0000-0000-0000-000000000001' and m.role = 'owner' limit 1;
+insert into public.expiry_rule_versions(id, organization_id, rule_id, version, kind, duration_value, duration_unit, day_counting,
+    mode, technical_source_kind, technical_source_reference, intent_id, created_by)
+  select 'f0000000-0000-4000-8000-000000000002', organization_id, id, 1, 'fixed_duration', 3, 'days', 'elapsed',
+         'manual_reference', 'technical_procedure', 'POP fictício', 'f0000000-0000-4000-8000-000000000012', created_by
+    from public.expiry_rules where id = 'f0000000-0000-4000-8000-000000000001';
+insert into public.expiry_rule_releases(id, organization_id, rule_id, rule_version_id, technical_responsible_name, technical_reference,
+    released_by, released_by_name, released_at, effective_from, intent_id)
+  select 'f0000000-0000-4000-8000-000000000003', organization_id, id, 'f0000000-0000-4000-8000-000000000002', 'Responsável fictício',
+         'Documento fictício', created_by, 'Ana', now(), now(), 'f0000000-0000-4000-8000-000000000013'
+    from public.expiry_rules where id = 'f0000000-0000-4000-8000-000000000001';
+select throws_ok($$delete from public.expiry_rule_releases$$, '55000', null, 'liberações seguem protegidas antes do reset');
+
 select lives_ok($$create temporary table reset1 as select * from private.reset_test_environment('operational', 'ZERAR AMBIENTE DE TESTES')$$, 'reset operacional roda');
 select cmp_ok((select rows_removed from reset1 where table_name = 'entity_changes'), '>=', 1::bigint, 'o resultado informa o que foi removido');
 select is((select count(*) from public.entity_changes), 0::bigint, 'auditoria zerada');
 select is((select count(*) from public.organizations) + (select count(*) from public.memberships), 5::bigint, 'empresas e vínculos mantidos no reset operacional');
 select is((select tgenabled::text from pg_trigger where tgname = 'entity_changes_append_only'), 'A', 'gatilho append-only restaurado como ENABLE ALWAYS');
+select is((select count(*) from public.expiry_rules) || ':' || (select count(*) from public.expiry_rule_versions) || ':' || (select count(*) from public.expiry_rule_releases),
+  '1:1:1', 'reset operacional preserva regras, versões e liberações');
+select is((select count(*) from reset1 where table_name like 'expiry_rule%' and rows_removed <> 0), 0::bigint, 'o reset operacional não relata remoção de regras');
+select is((select string_agg(tgname::text || ':' || tgenabled::text, ',' order by tgname) from pg_trigger
+            where tgrelid in ('public.expiry_rule_versions'::regclass, 'public.expiry_rule_releases'::regclass) and not tgisinternal and tgname like '%append_only'),
+  'expiry_rule_releases_append_only:A,expiry_rule_versions_append_only:A', 'gatilhos append-only das regras seguem ENABLE ALWAYS');
+select throws_ok($$delete from public.expiry_rule_releases$$, '55000', null, 'liberações seguem protegidas depois do reset operacional');
+select throws_ok($$update public.expiry_rule_versions set note = 'x'$$, '55000', null, 'versões seguem imutáveis depois do reset operacional');
 update public.organizations set name = 'Empresa Um Final' where name = 'Empresa Um Editada';
 select throws_ok($$delete from public.entity_changes$$, '55000', null, 'histórico volta a recusar apagar depois do reset');
 select lives_ok($$select private.assert_history_protected()$$, 'proteção do histórico íntegra');
@@ -121,6 +146,12 @@ select is((select count(*) from private.session_activity where session_id = 'b00
 select is((select kind from private.environment_marker), 'testes', 'o marcador do ambiente não é tocado pelo reset');
 select is((select count(*) from public.organizations) + (select count(*) from public.establishments) + (select count(*) from public.memberships), 0::bigint, 'reset completo apaga empresas, unidades e vínculos');
 select is((select count(*) from auth.users), 4::bigint, 'contas de acesso não são tocadas');
+select is((select count(*) from public.expiry_rules) + (select count(*) from public.expiry_rule_versions) + (select count(*) from public.expiry_rule_releases),
+  0::bigint, 'reset completo apaga regras, versões e liberações');
+select is((select string_agg(tgname::text || ':' || tgenabled::text, ',' order by tgname) from pg_trigger
+            where tgrelid in ('public.expiry_rule_versions'::regclass, 'public.expiry_rule_releases'::regclass) and not tgisinternal and tgname like '%append_only'),
+  'expiry_rule_releases_append_only:A,expiry_rule_versions_append_only:A', 'depois do reset completo os gatilhos das regras voltam a ENABLE ALWAYS');
+select lives_ok($$select private.assert_history_protected()$$, 'proteção do histórico íntegra depois do reset completo');
 
 -- Produção é irreversível ---------------------------------------------------------------------------
 select lives_ok($$select private.declare_environment('producao', 'PRODUCAO COM MFA OBRIGATORIO')$$, 'declara produção com a frase de confirmação');

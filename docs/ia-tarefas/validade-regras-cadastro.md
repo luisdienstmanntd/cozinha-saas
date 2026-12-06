@@ -41,3 +41,10 @@
 - **Testes:** pgTAP 1841 ok; vitest 920 ok; lint, typecheck, prettier, build, test:ci-scripts ok. Não executados nesta sessão: `test:integration` e Playwright.
 - **Pendências / riscos:** sem teste de concorrência com duas sessões; nada aplicado no hospedado; sem merge nem deploy.
 - **Próximo passo:** revisão independente.
+
+### 06/12/2026 — Claude Code (correções da revisão independente, SHA anterior `cd00be0`)
+
+- **Planejado / feito:** P1 (identidade conferida também na corrida do create), P2 (vigência na comparação da liberação repetida), P3 (9 testes com duas sessões psql no banco local descartável), P4 (testes de reset operacional e completo com regras, lista da proteção do histórico conferida nas duas listas, isolamento tolerante a migração ainda não aplicada), P5 (`service_role` sem nenhum acesso às três tabelas; limpeza da fixture de testes consulta pelo banco local).
+- **Testes:** pgTAP 1855; vitest 920; ci-scripts 93; integração 84 (inclui concorrência); hosted-db 65; Playwright 69 (rodado com o Chromium pré-instalado, sem rastros); advisors de segurança sem alertas. A CI do SHA anterior falhou só no e2e `bottom-nav` (lista do menu Mais sem a nova área): expectativa atualizada e e2e novo da área.
+- **Pendências / riscos:** nada aplicado no hospedado; sem merge nem deploy.
+- **Próximo passo:** nova revisão independente.

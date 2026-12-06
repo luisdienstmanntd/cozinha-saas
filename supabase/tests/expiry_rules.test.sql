@@ -45,10 +45,12 @@ select is(
      cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p(priv)
     where has_table_privilege(r.role, t::regclass, p.priv)),
   '', 'a aplicação não lê nem escreve as tabelas diretamente (só por funções do proprietário)');
-select ok(not has_table_privilege('service_role', 'public.expiry_rule_releases', 'SELECT'),
-  'nem o service_role lê as liberações (nome e registro profissional são dados pessoais)');
-select ok(has_table_privilege('service_role', 'public.expiry_rules', 'SELECT')
-  and not has_table_privilege('service_role', 'public.expiry_rules', 'INSERT'), 'service_role só lê as regras');
+select is(
+  (select coalesce(string_agg(t || ':' || p.priv, ',' order by 1), '')
+     from unnest(array['public.expiry_rules', 'public.expiry_rule_versions', 'public.expiry_rule_releases']) t
+     cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p(priv)
+    where has_table_privilege('service_role', t::regclass, p.priv)),
+  '', 'nem o service_role lê ou escreve as regras, versões e liberações (referências técnicas, observações e nomes são dados da empresa)');
 select is(
   (select coalesce(string_agg(p.proname, ',' order by 1), '') from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in ('create_expiry_rule', 'add_expiry_rule_version',
@@ -56,6 +58,13 @@ select is(
       or has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute'))),
   '', 'funções públicas são SECURITY INVOKER, fechadas para anon e abertas para authenticated');
 select lives_ok($$select private.assert_history_protected()$$, 'proteção do histórico inclui as novas tabelas');
+select is(
+  (select count(*)::int from unnest(array['batch_receipts', 'containers', 'stock_movements', 'entity_changes', 'container_handlings',
+      'handling_voids', 'occurrences', 'occurrence_decisions', 'location_moves', 'batch_productions', 'production_voids',
+      'production_label_downloads', 'production_temperatures', 'expiry_rule_versions', 'expiry_rule_releases']) t(name)
+    where (length(pg_get_functiondef('private.assert_history_protected()'::regprocedure))
+         - length(replace(pg_get_functiondef('private.assert_history_protected()'::regprocedure), chr(39) || t.name || chr(39), ''))) / (length(t.name) + 2) = 2),
+  15, 'a proteção do histórico confere as 13 tabelas anteriores e as 2 novas, cada uma nas duas listas (nada foi retirado)');
 select is(
   (select count(*)::int from pg_trigger g where g.tgrelid in ('public.expiry_rule_versions'::regclass, 'public.expiry_rule_releases'::regclass)
     and g.tgname like '%append_only' and g.tgenabled = 'A'), 2, 'versões e liberações têm o gatilho append-only habilitado');
@@ -261,6 +270,15 @@ select isnt(pg_temp.rel(4, pg_temp.vid(2), 'Dra. Teste', 'Manual técnico rev. 4
   'versão 2 liberada com vigência futura');
 select isnt(pg_temp.rel(5, pg_temp.vid(3), 'Dra. Teste', 'Manual técnico rev. 5', null, now() + interval '3 days'), null,
   'versão 3 liberada com vigência ainda mais futura');
+select is(pg_temp.rel(4, pg_temp.vid(2), 'Dra. Teste', 'Manual técnico rev. 4', null, now() + interval '1 day'),
+  pg_temp.rel(4, pg_temp.vid(2), 'Dra. Teste', 'Manual técnico rev. 4', null, now() + interval '1 day'),
+  'repetir a liberação com a mesma data explícita devolve a mesma');
+select throws_ok($$select pg_temp.rel(4, pg_temp.vid(2), 'Dra. Teste', 'Manual técnico rev. 4', null, now() + interval '2 days')$$,
+  '23505', 'Identificador já utilizado com outros dados.', 'mesma tentativa com outra data de vigência é recusada');
+select throws_ok($$select pg_temp.rel(4, pg_temp.vid(2), 'Dra. Teste', 'Manual técnico rev. 4')$$,
+  '23505', 'Identificador já utilizado com outros dados.', 'data explícita repetida como liberação imediata é recusada');
+select throws_ok($$select pg_temp.rel(1, pg_temp.vid(1), 'Dra. Teste', 'Manual técnico rev. 3', 'CRN-0 000', now() + interval '9 days')$$,
+  '23505', 'Identificador já utilizado com outros dados.', 'liberação imediata repetida com data explícita é recusada');
 reset role;
 select is(private.expiry_rule_current_version((select general_prod from t_rules), now() - interval '1 minute'), null, 'antes da primeira vigência não há versão vigente');
 select is(private.expiry_rule_current_version((select general_prod from t_rules), now() + interval '12 hours'),
@@ -339,6 +357,13 @@ select is(public.set_product_category('e2000000-0000-4000-8000-00000000000a', 'e
   'pastosos_doces', 'produto pode ser classificado como Pastosos/doces');
 select is(public.set_product_category('e2000000-0000-4000-8000-00000000000a', 'e3000000-0000-4000-8000-0000000000a1', 'e4000000-0000-4000-8000-000000000001', 'laticinios'),
   'laticinios', 'as categorias antigas continuam valendo');
+select is(
+  (select string_agg(public.set_product_category('e2000000-0000-4000-8000-00000000000a', 'e3000000-0000-4000-8000-0000000000a1',
+      'e4000000-0000-4000-8000-000000000001', c), ',' order by c)
+     from unnest(array['carnes', 'aves', 'peixes', 'laticinios', 'ovos', 'hortalicas', 'frutas', 'graos', 'paes', 'bebidas',
+       'temperos', 'molhos', 'outros']) c),
+  'aves,bebidas,carnes,frutas,graos,hortalicas,laticinios,molhos,outros,ovos,paes,peixes,temperos',
+  'as 13 categorias anteriores continuam aceitas, uma a uma');
 select throws_ok($$select public.set_product_category('e2000000-0000-4000-8000-00000000000a', 'e3000000-0000-4000-8000-0000000000a1', 'e4000000-0000-4000-8000-000000000001', 'pastosos')$$,
   '22023', 'Categoria inválida.', 'valor fora da lista continua recusado');
 reset role;

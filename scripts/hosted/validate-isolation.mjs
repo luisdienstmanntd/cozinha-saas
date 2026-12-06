@@ -76,6 +76,13 @@ export const FUNCTION_ONLY_TABLES = [
   'expiry_rules',
 ];
 
+// Objeto ainda não implantado no banco validado (a migração da D-084 entra pelo fluxo D-081, depois do
+// código ou antes dele): relação ou função inexistente não é falha de isolamento, e a validação apenas
+// registra que a conferência não se aplica ainda. Qualquer outro erro continua sendo falha.
+export function isNotDeployed(error) {
+  return ['42P01', '42883', 'PGRST205', 'PGRST202'].includes(error?.code);
+}
+
 // Tabelas em que as tentativas de escrita são feitas. Cada tentativa usa uma linha com TODAS as colunas
 // obrigatórias e valores válidos: só a permissão ou a RLS podem barrá-la. Um erro de formato ou de
 // referência (que não seja 42501) NÃO conta como recusa: é "inconclusivo" e interrompe a validação.
@@ -717,14 +724,20 @@ export async function runValidation({
         );
       const rows = embedded.data ?? [];
       const directDenied = [];
+      const pending = [];
       for (const table of FUNCTION_ONLY_TABLES) {
         const { data, error } = await x.client.from(table).select('*').limit(1);
-        if (!error || error.code !== '42501' || (data?.length ?? 0) > 0)
+        if (isNotDeployed(error)) pending.push(table);
+        else if (!error || error.code !== '42501' || (data?.length ?? 0) > 0)
           directDenied.push(table);
       }
       const listed = await x.client.rpc('list_expiry_rules', {
         p_organization_id: y.org,
       });
+      if (pending.length > 0 || isNotDeployed(listed.error))
+        report.note(
+          `${title}: regras de validade ainda não implantadas neste banco; conferência não se aplica`,
+        );
       const results = [
         report.check(
           `${title}: tabelas só por função negam a leitura direta`,
@@ -733,7 +746,7 @@ export async function runValidation({
         ),
         report.check(
           `${title}: a função de regras de validade recusa a empresa alheia`,
-          listed.error?.code === '42501',
+          listed.error?.code === '42501' || isNotDeployed(listed.error),
           'a função devolveu dado ou erro inesperado',
         ),
         report.check(

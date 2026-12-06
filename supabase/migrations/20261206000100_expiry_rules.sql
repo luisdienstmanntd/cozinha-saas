@@ -177,10 +177,10 @@ alter table public.expiry_rules enable row level security;
 alter table public.expiry_rule_versions enable row level security;
 alter table public.expiry_rule_releases enable row level security;
 -- Sem leitura nem escrita direta para a aplicação: tudo por funções do proprietário (privacidade dos dados
--- técnicos). service_role lê regras e versões (suporte e testes); nada lê a tabela de liberações.
+-- técnicos). Nem o service_role lê as três tabelas: nenhum fluxo de suporte precisa delas, e as referências técnicas
+-- e observações são dados da empresa (privilégio mínimo).
 revoke all on public.expiry_rules, public.expiry_rule_versions, public.expiry_rule_releases
   from public, anon, authenticated, service_role;
-grant select on public.expiry_rules, public.expiry_rule_versions to service_role;
 
 create trigger expiry_rule_versions_append_only before update or delete or truncate on public.expiry_rule_versions
   for each statement execute function private.reject_history_change();
@@ -297,6 +297,12 @@ begin
     select * into v_existing from public.expiry_rules
      where organization_id = p_organization_id and intent_id = p_intent_id;
     if found then
+      -- Mesma conferência de autor e dados do caminho sem corrida.
+      if v_existing.created_by is distinct from v_user or v_existing.scope is distinct from p_scope
+         or v_existing.category is distinct from p_category or v_existing.product_id is distinct from p_product_id
+         or v_existing.event is distinct from p_event or v_existing.storage_condition is distinct from p_storage then
+        raise exception 'Identificador já utilizado com outros dados.' using errcode = '23505';
+      end if;
       return v_existing.id;
     end if;
     raise exception 'Já existe uma regra ativa para este alvo, evento e conservação.' using errcode = '23505';
@@ -422,7 +428,9 @@ begin
     if v_existing.rule_version_id is distinct from p_version_id or v_existing.released_by is distinct from v_user
        or v_existing.technical_responsible_name is distinct from v_name
        or v_existing.technical_reference is distinct from v_ref
-       or v_existing.professional_registration is distinct from v_reg then
+       or v_existing.professional_registration is distinct from v_reg
+       or v_existing.effective_from is distinct from
+          (case when p_effective_from is null then v_existing.released_at else p_effective_from end) then
       raise exception 'Identificador já utilizado com outros dados.' using errcode = '23505';
     end if;
     return v_existing.id;
