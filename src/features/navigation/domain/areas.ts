@@ -17,6 +17,7 @@ export const AREA_IDS = [
   'preparacoes',
   'config-unidade',
   'config-equipe',
+  'config-regras',
   'config-organizacao',
   'config-conta',
 ] as const;

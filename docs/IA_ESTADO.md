@@ -265,3 +265,7 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 ## Aplicação das migrações da D-082 — 03/12/2026
 
 - Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). D-082 **funcionalmente aceita** por luis ([resultado e ressalvas](HOMOLOGACAO_D082.md#resultado)). Publicação do site antes da migração registrada como desvio de sequência. Em 04/12, após o aceite do #125 (`main` `b4e1a83`), o roteiro ficou definitivo, com o passo 12 atualizado. Aceite funcional registrado no #124, que está `aguardando_aceite` (revisão independente antes do merge). [Registro](ia-tarefas/migracao-d082-fornecedores.md).
+
+## Regras de validade: cadastro e gerenciamento (D-084) — 06/12/2026
+
+- Claude Code, branch `claude/validade-regras-cadastro`, base `main` `65b649e`, PR rascunho. Primeira fatia do plano do #117, aprovada por luis: tabelas de regras, versões e liberações técnicas (só proprietário, vigência determinística, dados técnicos sem leitura direta), categoria aditiva "Pastosos e doces" e a área "Regras de validade". Sem efeito nos fluxos, sem reavaliação nem motor. Migrações `20261206000000` e `20261206000100` **não aplicadas no hospedado**. Numeração D-084 porque o #127 propõe D-083. Detalhes em [validade-regras-cadastro.md](ia-tarefas/validade-regras-cadastro.md).

@@ -35,6 +35,8 @@ export function workspaceAreas(
   if (owner)
     areas.push(
       { id: 'config-equipe', label: 'Equipe' },
+      // D-084: cadastro das regras de validade (sem efeito nos fluxos), só para o proprietário.
+      { id: 'config-regras', label: 'Regras de validade' },
       { id: 'config-organizacao', label: 'Organização' },
     );
   // Senha e acesso está disponível a todos os perfis.

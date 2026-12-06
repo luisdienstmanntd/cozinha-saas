@@ -81,6 +81,7 @@ test('proprietário no celular: 4 atalhos em um toque, Mais com foco, Escape e a
       'Preparações próprias',
       'Unidade',
       'Equipe',
+      'Regras de validade',
       'Organização',
       'Senha e acesso',
     ]);

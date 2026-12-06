@@ -28,6 +28,7 @@ import { AccountPanel } from '../features/account/components/AccountPanel';
 import { UnitMetricsPanel } from '../features/metrics/components/UnitMetricsPanel';
 import { HistoryPanel } from '../features/history/components/HistoryPanel';
 import { TeamPanel } from '../features/team/components/TeamPanel';
+import { ExpiryRulesPanel } from '../features/expiry-rules/components/ExpiryRulesPanel';
 import {
   parseContainerParam,
   parsePlace,
@@ -373,6 +374,15 @@ function Workspace({
             organizationName={unit.organizationName}
             timezone={timezone}
             gateway={configuration.team}
+          />
+        )}
+        {area === 'config-regras' && canCreate && (
+          <ExpiryRulesPanel
+            organizationId={organizationId}
+            timezone={timezone}
+            gateway={configuration.expiryRules}
+            catalog={configuration.catalog}
+            scope={scope}
           />
         )}
         {canCreate && (

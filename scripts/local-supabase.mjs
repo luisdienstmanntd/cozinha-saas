@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { createClient } from '@supabase/supabase-js';
 
@@ -49,4 +50,68 @@ export function checked(result) {
     );
   }
   return result.data;
+}
+
+// Contêiner do banco local descartável autorizado para comandos `docker exec` + `psql`. Não basta existir um
+// único contêiner `supabase_db_*`: o nome precisa ser o do projeto local (`project_id` de supabase/config.toml),
+// ele precisa estar rodando e publicar a porta do banco local configurada (`[db] port`). Quem chama ainda deve
+// provar que é o MESMO banco da API local (ver `assertSameDatabase`).
+export function localDbContainer() {
+  const config = readFileSync('supabase/config.toml', 'utf8');
+  const projectId = /^project_id\s*=\s*"([^"]+)"/m.exec(config)?.[1];
+  const dbPort = /^\[db\][^[]*?^port\s*=\s*(\d+)/ms.exec(config)?.[1];
+  if (!projectId || !dbPort)
+    throw new Error('Configuração local do Supabase não encontrada.');
+  const name = `supabase_db_${projectId}`;
+  const info = JSON.parse(
+    execFileSync('docker', ['inspect', '-f', '{{json .}}', name], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }),
+  );
+  const published = (info.NetworkSettings?.Ports?.['5432/tcp'] ?? []).map(
+    (binding) => binding.HostPort,
+  );
+  if (info.State?.Running !== true || !published.includes(dbPort))
+    throw new Error(
+      'O contêiner do banco local não está rodando na porta configurada.',
+    );
+  return name;
+}
+
+// `psql` como superusuário dentro do contêiner autorizado (só banco local descartável).
+export function localPsql(container, sql) {
+  return execFileSync(
+    'docker',
+    [
+      'exec',
+      container,
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-X',
+      '-q',
+      '-t',
+      '-A',
+      '-c',
+      sql,
+    ],
+    { encoding: 'utf8' },
+  ).trim();
+}
+
+// Prova de que o contêiner é o banco da API local: as empresas aleatórias criadas pela API (127.0.0.1:54321)
+// existem nele. Sem isso, nenhum comando `docker exec` deve ser confiável.
+export function assertSameDatabase(container, organizationIds) {
+  const list = organizationIds.map((id) => `'${id}'`).join(',');
+  const found = localPsql(
+    container,
+    `select count(*) from public.organizations where id in (${list})`,
+  );
+  if (found !== String(organizationIds.length))
+    throw new Error(
+      'O contêiner do banco não é o mesmo banco da API local; comandos recusados.',
+    );
 }

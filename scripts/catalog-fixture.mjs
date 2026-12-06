@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { checked, localSupabase } from './local-supabase.mjs';
+import {
+  assertSameDatabase,
+  checked,
+  localDbContainer,
+  localPsql,
+  localSupabase,
+} from './local-supabase.mjs';
 
 export async function withCatalogFixture(run) {
   const { admin, client } = localSupabase();
@@ -71,7 +77,26 @@ export async function withCatalogFixture(run) {
 // cadastros que ele referencia. Cada execução usa
 // organizações, unidades e e-mails aleatórios, então dados deixados por um teste não aparecem em
 // outro. Para começar de um banco vazio localmente: npm run db:reset (a CI parte de banco novo).
+// Regras de validade (D-084): nem o service_role as lê (privilégio mínimo) e o histórico delas é append-only,
+// então a limpeza consulta pelo banco local descartável. Sem conseguir consultar, deixa tudo como está.
+function expiryRulesExist(orgIds) {
+  try {
+    const container = localDbContainer();
+    assertSameDatabase(container, orgIds);
+    const list = orgIds.map((id) => `'${id}'`).join(',');
+    return (
+      localPsql(
+        container,
+        `select count(*) from public.expiry_rules where organization_id in (${list})`,
+      ) !== '0'
+    );
+  } catch {
+    return true;
+  }
+}
+
 async function cleanupCatalogFixture(admin, orgIds, users) {
+  if (expiryRulesExist(orgIds)) return;
   for (const table of [
     'batch_receipts',
     'containers',
