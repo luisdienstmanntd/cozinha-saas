@@ -26,6 +26,7 @@
 ## Checkpoints
 
 ### 06/12/2026 02:30 UTC — Claude Code
+
 - **Planejado / feito:** luis aprovou o desenho (cartão de decisão). Antes da primeira alteração: `main` `65b649e`, PRs abertos e painel conferidos; branch e worktree criados; dependências instaladas; Docker iniciado.
 - **Alterações e commits:** só este registro.
 - **Testes:** nenhum ainda.
@@ -34,6 +35,7 @@
 - **Próximo passo:** migração 1, testes, migração 2.
 
 ### 06/12/2026 — Claude Code (fechamento da fatia)
+
 - **Planejado / feito:** migrações, testes de banco, script de isolamento, interface (área "Regras de validade", só proprietário) e testes. D-084 escrita.
 - **Alterações e commits:** WIP `c44e75d` e commit final desta sessão; `src/features/catalog/*` tocado só na lista de categorias e no ícone (área reservada pelo Codex, #98/#102).
 - **Testes:** pgTAP 1841 ok; vitest 920 ok; lint, typecheck, prettier, build, test:ci-scripts ok. Não executados nesta sessão: `test:integration` e Playwright.
