@@ -1,4 +1,5 @@
 import type {
+  ProductCategory,
   StorageCondition,
   CatalogInput,
   CatalogItem,
@@ -13,6 +14,12 @@ export interface CatalogGateway {
     scope: CatalogScope,
     input: CatalogInput,
   ): Promise<CatalogItem>;
+  updateSupplier?(
+    scope: CatalogScope,
+    id: string,
+    input: CatalogInput,
+  ): Promise<CatalogItem>;
+  deleteSupplier?(scope: CatalogScope, id: string): Promise<void>;
   // Define a conservação do produto uma única vez (set_product_storage_condition).
   setStorageCondition(
     scope: CatalogScope,
@@ -38,4 +45,10 @@ export interface CatalogGateway {
     productId: string,
     archived: boolean,
   ): Promise<string | null>;
+  // D-082: categoria do produto (tipo de alimento); null volta a "sem categoria". Só o proprietário.
+  setCategory?(
+    scope: CatalogScope,
+    productId: string,
+    category: ProductCategory | null,
+  ): Promise<ProductCategory | null>;
 }

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { ItemPicker } from '../../catalog/components/ItemPicker';
 import type { CatalogGateway } from '../../catalog/application/catalogGateway';
 import type { CatalogItem, CatalogScope } from '../../catalog/domain/catalog';
 import type { BatchGateway } from '../application/batchGateway';
@@ -1215,6 +1216,16 @@ function BatchContents({
                         </small>
                       )}
                     </p>
+                    <ItemPicker
+                      items={visibleProducts}
+                      value={productId}
+                      searching={!!productNeedle}
+                      noun={{ singular: 'produto', plural: 'produtos' }}
+                      onChange={(id) => {
+                        setProductId(id);
+                        setTemperatureStatus('');
+                      }}
+                    />
                     <p>
                       <label>
                         Produto{' '}
