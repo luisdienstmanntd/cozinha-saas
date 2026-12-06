@@ -239,7 +239,7 @@ Precedência resultante (com M3): **produto (da unidade) > particularidade da un
 - (c) Nenhuma exceção: valeria só o calculado.
 - Visibilidade da justificativa: só proprietário / proprietário e permissão de exceção / toda a equipe.
 
-**Atualização (06/12/2026):** luis pediu uma operação própria de **reavaliação de validade** (alternativa **(d)**: alongar só por reavaliação autorizada, com limite máximo desde a abertura original). O desenho está em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md §9](PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md#9-reavaliação-de-validade-pedido-de-luis-06122026-revisão-da-p6); fora da primeira fatia.
+**Atualização (06/12/2026):** luis pediu uma operação própria de **reavaliação de validade** (alternativa **(d)**: alongar só por reavaliação autorizada, com limite máximo desde a primeira abertura). **Decidida por luis em 05/12/2026 (R1 a R8 e ajustes), só como planejamento.** O desenho está em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md §9](PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md#9-reavaliação-de-validade-pedido-de-luis-06122026-revisão-da-p6); fora da primeira fatia.
 
 **Recomendação para discussão:** (a). Alongar na operação contorna a regra técnica e abre o erro mais grave (prazo maior que o definido). (c) impede a reação a um problema real da cozinha. A visibilidade restrita segue a linha da anulação de recebimentos (E05 do #112).
 

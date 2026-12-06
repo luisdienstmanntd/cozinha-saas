@@ -35,7 +35,7 @@ Base: `main` `65b649e` (06/12/2026; D-082 mesclada e aceita; próximo número li
 | P6 (exceções na operação), P7 (mecânica de congelar/descongelar), P8 (hora na etiqueta/QR) | luis (P7 e P6 mistas) | Pendentes; só importam a partir da V5. O bloqueio de recongelar já está decidido |
 | T1–T10 (RT) | RT | Pendentes, em especial T1 (prazos), T3 (horário-base da produção), T4 (descongelar) |
 | Validação técnica dos prazos informados para o piloto | RT | Pendente. Em particular **30 dias para seco aberto**: não consta nos itens lidos da norma gaúcha e não é prazo legal universal ([Fontes §6](PLANO_VALIDADE_AUTOMATICA_FONTES.md)) |
-| Reavaliação de validade (R1 a R8 do §9.9): P6 alternativa (d) | luis / RT | Pendente; **fora da primeira fatia**; depende da V4 |
+| Reavaliação de validade (§9): R1 a R8 e ajustes **decididos**; falta definir quem suspende, janela preventiva, QR exato | luis / RT | **Fora da primeira fatia**; depende da V4; só documental |
 | Consumo de recipiente **fechado** com o motor ativo (permitir sem abrir, ou exigir a abertura) | luis | Pendente (§8.3). Não afeta a primeira fatia |
 | P-LIM (limites de entrada) | mista | Os limites só recusam erro de digitação e **não são prazo sanitário**; valores a definir (§5.2) |
 | Q10 (RT do piloto), retenção, teste físico de impressão | luis/RT | Pendentes, fora desta fatia |
@@ -255,9 +255,34 @@ Valem como critérios de aceite da futura V6; os que descrevem comportamento atu
 
 Na **primeira fatia** estes testes não são escritos para o motor; o teste **T-NAO-EFEITO** (§6) já garante que `handle_container` e o consumo não mudam.
 
-## 9. Reavaliação de validade (pedido de luis, 06/12/2026: revisão da P6)
+## 9. Reavaliação de validade (pedido de luis, 06/12/2026: revisão da P6; decisões R1 a R8 adotadas)
 
 Luis quer incluir no planejamento uma **operação própria de reavaliação**: depois do prazo de revisão, uma pessoa autorizada pode emitir nova etiqueta, dentro de um limite máximo contado desde a abertura original, só para produtos cujo procedimento técnico autorize isso. **Não entra na primeira fatia e não altera nenhum fluxo existente.** Este capítulo é desenho para discussão; nada foi decidido além do que luis escreveu, e todo prazo é da regra do estabelecimento, nunca do código. Sem declaração de conformidade sanitária.
+
+### 9.0 Decisões de luis sobre a reavaliação (R1 a R8, 05/12/2026 23:14, horário de Brasília)
+
+Adotadas após a revisão independente do §9 no SHA `5ad527f`. **Continuam valendo só no planejamento:** a reavaliação **fica fora da primeira fatia**, o #117 segue **exclusivamente documental**, e nem o motor nem a operação são implementados agora. Todo intervalo, limite e critério técnico é definido pelo estabelecimento com validação técnica; **nenhum prazo padrão no código**.
+
+| ID | Decisão |
+|---|---|
+| R1 | Reavaliação só por **regra específica do produto**, com procedimento técnico registrado. **Nunca** habilitada automaticamente para uma categoria inteira |
+| R2 | **Limite máximo de validade obrigatório**, contado desde a **primeira abertura**. Número máximo de reavaliações **configurável** na regra |
+| R3 | Reavaliar **antes do prazo (preventiva)** ou com a revisão **pendente**, desde que a validade máxima **ainda não tenha sido atingida** |
+| R4 | **Proprietário e colaboradores com permissão específica**. **Dupla checagem configurável** |
+| R5 | **Número da revisão no QR Code**; etiquetas antigas identificadas como **substituídas** |
+| R6 | **Cada recipiente é reavaliado individualmente**. Porções **herdam** o prazo vigente, a hora original da abertura, o limite máximo e o **número de revisões já realizadas** |
+| R7 | Painel e etiquetas **distinguem** prazo de revisão e validade máxima. Novo estado **"Revisão pendente"**, distinto de "Vencido" |
+| R8 | Inicialmente, **apenas produtos abertos, refrigerados ou em ambiente**, que tenham procedimento técnico autorizando a reavaliação. Outras condições (congelado, fechado, produção própria) dependem de **decisão técnica própria** |
+
+**Ajustes complementares adotados:**
+
+- **A1 — Suspensão ou revogação** da autorização de novas revisões por motivo técnico, **sem apagar histórico** (§9.4-A).
+- **A2 — Atomicidade, idempotência e concorrência** (§9.4-B).
+- **A3 — Nada reinicia a contagem de revisões**: porcionar, transferir, trocar de recipiente ou reimprimir/gerar nova etiqueta **herdam** o número de revisões e o teto (§9.4-C).
+- **A4 — Etiquetas anteriores preservadas e marcadas como substituídas** (§9.7).
+- **A5 — Sem uso após o prazo de revisão** enquanto não houver reavaliação autorizada (revisão pendente bloqueia).
+- **A6 — Nunca prorrogar após a validade máxima**, nem acima dos limites sanitários e do fabricante.
+- **A7 — Cumprir o procedimento técnico**, não apenas justificar nem avaliar visualmente (§9.4-D).
 
 ### 9.1 Mudança na P6 e o que ela reabre
 
@@ -356,35 +381,75 @@ Regra de ouro: **reimprimir ou corrigir cadastro nunca prorroga validade**; só 
 - **Auditoria:** cada reavaliação aparece no Histórico (D-079) e no CSV, com os campos de §9.5; a justificativa tem leitura restrita (pode conter dados pessoais).
 - **Segurança e isolamento:** permissão própria, registro por empresa, nenhuma escrita direta; T-ISO.
 
-### 9.9 Pontos para luis decidir (e para a RT)
+### 9.4-A Suspensão e revogação da autorização de revisões
 
-| ID | Pergunta | Quem | Recomendação para discussão |
-|---|---|---|---|
-| R1 | Quais produtos podem ter revisão? Só os cuja regra tenha referência técnica **e** `review_allowed`; nunca por categoria inteira? | luis / RT | Por **regra**, não por padrão |
-| R2 | Quantas reavaliações? Só o teto de tempo, ou também um máximo de vezes (`max_reviews`)? | RT | Teto de tempo sempre; contagem opcional |
-| R3 | Reavaliar **depois** do prazo de revisão vencido (revisão pendente) ou também **antes**? | luis | Só quando pendente ou no dia do prazo; nunca antes |
-| R4 | Quem autoriza? só proprietário, permissão própria, segunda pessoa? | luis | Permissão própria, dupla opcional (P5) |
-| R5 | O número de revisão entra no QR? | luis | Sim, só o número, para avisar etiqueta antiga |
-| R6 | Reavaliar um **derivado** (porção) ou a família inteira? | luis / RT | Cada recipiente, pelo mesmo limite desde a abertura original |
-| R7 | O prazo de revisão (e não a validade máxima) é o que o painel chama "vence"? | luis | Sim; a máxima aparece como segundo prazo |
-| R8 | Reavaliação em recipiente **congelado**, **fechado** ou **produção própria**? | RT | Só abertos refrigerados/ambiente, até a RT dizer outra coisa |
+- A regra (produto) tem **estado de autorização de revisão**, controlado por **eventos append-only** (`expiry_review_authorizations`: `authorized`, `suspended`, `revoked`, `resumed`), cada um com autor, data, hora e **motivo técnico obrigatório**. Nunca se edita nem se apaga o evento anterior.
+- **Suspensa ou revogada:** nenhuma **nova** reavaliação (preventiva ou pendente) é aceita para os recipientes daquela regra, a partir do instante do evento; os registros anteriores, as etiquetas e o histórico **permanecem**. Recipientes com revisão pendente ficam bloqueados (só descarte) até a retomada.
+- **Efeito sobre os já reavaliados:** o prazo vigente de recipiente já reavaliado **não é encurtado retroativamente** (nenhum recálculo retroativo); se a RT exigir encurtar, é decisão e operação própria (encurtar, P6 alternativa a), nunca automática.
+- Quem pode: proprietário, ou colaborador com a permissão de **suspender revisões** (a definir em P5; recomendação: só proprietário).
 
-### 9.10 Testes de regressão futuros (RV-1 a RV-12)
+### 9.4-B Atomicidade, idempotência e concorrência
+
+- A operação roda **em uma transação**: trava o recipiente (`select … for update`), reconfere saldo, estado de autorização, versão da regra, número de revisões, teto e **prazo vigente no instante**, grava a revisão, atualiza o prazo vigente (por registro, não por `update` do recipiente) e libera a etiqueta. Falhou, nada fica gravado.
+- **Idempotência:** `intent_id` único por empresa; repetir devolve a revisão já gravada. `unique (container_id, review_number)` impede duas revisões com o mesmo número.
+- **Concorrência:** duas pessoas reavaliando o mesmo recipiente ao mesmo tempo: uma vence; a outra recebe "revisão já registrada" (conferência do `review_number` esperado, enviado pela tela) e **não** soma prazo. Reavaliação concorrente com consumo, descarte ou porcionamento é serializada pelo mesmo bloqueio do recipiente.
+- **Dupla checagem configurável (R4):** com a opção ligada na regra, a revisão nasce **proposta** por uma pessoa e só vale após **confirmação de outra** com permissão (autor da proposta ≠ confirmador). Proposta não confirmada **não** prorroga nem tira o recipiente do estado pendente; propostas vencem após prazo curto configurável, sem efeito.
+
+### 9.4-C Contagem de revisões e herança
+
+- Cada recipiente carrega `review_count`, `opened_at` (**hora da primeira abertura**) e `max_validity_at`, herdados por **porções, transferências, trocas de recipiente e novas etiquetas**: nenhum desses eventos zera nem reduz a contagem, nem recalcula o teto.
+- Porção de recipiente reavaliado nasce com o **prazo vigente** do pai, o mesmo teto e a mesma contagem; cada porção pode ser reavaliada **individualmente**, e a contagem de uma não afeta a da outra, mas ambas partem do mesmo número herdado.
+- O limite de revisões (`max_reviews`) vale **por recipiente (e herdado)**; nunca reinicia ao mudar de recipiente.
+
+### 9.4-D Cumprimento do procedimento técnico
+
+- A regra com `review_allowed` guarda a **referência do procedimento** e a **lista de verificações do procedimento** (textos escritos pelo estabelecimento e liberados com a versão pela liberação técnica; **o sistema não traz itens prontos**).
+- A operação exige a **confirmação item a item** de cada verificação, com nome de quem confirmou, hora e (se a regra pedir) um valor ou observação por item. **Justificativa livre e "avaliação visual" não bastam**: sem todos os itens confirmados a operação é recusada.
+- O registro da revisão guarda os itens confirmados (cópia dos textos da versão vigente no ato). O sistema **não valida** se o procedimento foi de fato cumprido na cozinha; ele registra a declaração de quem confirmou. Nada aqui afirma conformidade sanitária.
+
+### 9.4-E Revisão preventiva e pendente (R3)
+
+- **Preventiva:** antes do prazo de revisão, a partir de uma janela configurável na regra (ex.: "nas últimas X horas antes do prazo", valor do estabelecimento); o novo prazo conta **a partir do instante da reavaliação**, mas **nunca ultrapassa** a validade máxima.
+- **Pendente:** passado o prazo de revisão e antes da validade máxima.
+- Em ambos os casos o novo prazo é `min(agora + intervalo, validade máxima, origem do fabricante)` e o prazo vigente **não pode ser menor** do que o já vigente (nada a prorrogar → recusada).
+
+### 9.9 Decisões e pontos que continuam abertos
+
+| ID | Situação |
+|---|---|
+| R1 a R8 | **Decididas** por luis (§9.0) |
+| A1 a A7 | **Adotados** (§9.0) |
+| Quem suspende ou revoga a autorização | Pendente (recomendação: só proprietário) |
+| Janela da revisão preventiva, prazo de validade das propostas da dupla checagem | Pendentes; são valores do estabelecimento, sem padrão no código |
+| Lista de verificações do procedimento e valores de cada regra | Do estabelecimento, com validação técnica da RT |
+| Condições além de abertos refrigerados ou em ambiente (R8) | Dependem de decisão técnica própria |
+| Conteúdo exato do QR com número de revisão | Pendente de desenho: só o número, sem dado pessoal; página avisa "etiqueta substituída" |
+
+### 9.10 Testes de regressão futuros (RV-1 a RV-20)
+
+Valem para a futura etapa V7b (depende da V4). **Nenhum é escrito na primeira fatia.** RV-1 a RV-12 são os anteriores, revistos; RV-13 a RV-20 são novos.
 
 | Teste | Garante |
 |---|---|
-| RV-1 | Sem `review_allowed` na versão que calculou, a operação é recusada |
-| RV-2 | Antes do prazo de revisão, recusada |
-| RV-3 | Novo prazo = `min(agora + intervalo, validade máxima, origem)`; nunca acima de nenhum dos três |
-| RV-4 | Chegou à validade máxima: recusada; só descarte; sem renovação automática |
-| RV-5 | Hora de abertura original, saldo, ID, código curto, lote e `handled_by` idênticos antes e depois |
-| RV-6 | Registro com prazo anterior, novo prazo, responsável, data/hora e justificativa; justificativa vazia ou ausência de permissão recusa |
-| RV-7 | Revisão pendente bloqueia consumo, porcionamento e uso; só descarte e reavaliação |
-| RV-8 | Reimprimir e corrigir cadastro nunca alteram prazo nem criam revisão |
-| RV-9 | Alterar a regra depois não muda recipientes existentes (T-RETRO); reavaliação usa a versão original |
-| RV-10 | Reenvio com o mesmo `intent_id` devolve a mesma revisão (idempotência); nenhuma revisão por agendamento ou gatilho |
-| RV-11 | Porcionar depois da revisão herda prazo vigente, hora de abertura e teto; nenhum derivado passa do teto |
-| RV-12 | Duas empresas: regra, revisão e justificativa nunca vazam (T-ISO); texto novo passa no teste 16 |
+| RV-1 | Sem regra **específica do produto** com `review_allowed` e procedimento técnico registrado, a operação é recusada; regra de **categoria** nunca habilita reavaliação (R1) |
+| RV-2 | **Preventiva** (dentro da janela da regra) e **pendente** são aceitas; fora da janela e antes dela, recusada (R3) |
+| RV-3 | Novo prazo = `min(agora + intervalo, validade máxima, origem do fabricante)`; nunca acima de nenhum dos três; nunca menor que o vigente |
+| RV-4 | Validade máxima atingida: recusada; só descarte; nenhuma renovação automática ou indefinida (A6). `max_reviews` atingido: recusada |
+| RV-5 | Hora da **primeira abertura**, saldo, ID, código curto, lote e `handled_by` idênticos antes e depois |
+| RV-6 | Registro com prazo anterior, novo prazo, responsável(is), data, hora, justificativa e itens do procedimento; justificativa vazia, item do procedimento não confirmado ou falta de permissão recusam (A7) |
+| RV-7 | **Revisão pendente** bloqueia consumo, porcionamento e uso; só descarte e reavaliação; estado distinto de "Vencido" (R7, A5) |
+| RV-8 | Reimprimir e corrigir cadastro **nunca** alteram prazo nem criam revisão |
+| RV-9 | Alterar a regra depois não muda recipientes existentes (T-RETRO); a reavaliação usa a versão que calculou o prazo, e as verificações do procedimento são as dessa versão |
+| RV-10 | Reenvio com o mesmo `intent_id` devolve a mesma revisão; nenhuma revisão por agendamento, gatilho ou tarefa em segundo plano |
+| RV-11 | Porcionar depois da revisão: porção herda prazo vigente, hora da primeira abertura, teto e **número de revisões**; nenhum derivado passa do teto (R6) |
+| RV-12 | Duas empresas: regra, revisão, itens do procedimento e justificativa nunca vazam (T-ISO); texto novo passa no teste 16 |
+| RV-13 | **Concorrência:** duas reavaliações simultâneas do mesmo recipiente: só uma grava; a outra recebe "revisão já registrada" e não soma prazo (A2) |
+| RV-14 | **Atomicidade:** falha no meio (etiqueta, auditoria) não deixa revisão, prazo nem número parcial |
+| RV-15 | Porcionar, transferir, trocar de recipiente e gerar nova etiqueta **não reiniciam** nem reduzem `review_count` (A3) |
+| RV-16 | **Suspensão ou revogação** impede novas revisões, preserva todo o histórico e etiquetas, e **não** recalcula prazos já gravados (A1) |
+| RV-17 | **Dupla checagem** ligada: proposta sem confirmação não prorroga; confirmador ≠ proponente; proposta vencida não vale (R4) |
+| RV-18 | **QR** inclui o número da revisão; etiqueta de revisão anterior mostra "substituída"; histórico de etiquetas preservado (R5, A4) |
+| RV-19 | Apenas recipientes **abertos, refrigerados ou em ambiente** (R8); congelado, fechado e produção própria recusados até decisão técnica própria |
+| RV-20 | O painel mostra prazo de revisão e validade máxima distintos, e "Revisão pendente" ≠ "Vencido"; ordenação por `container_deadline` |
 
 Nada disto altera a primeira fatia: o T-NAO-EFEITO (§6) já garante que nenhum fluxo muda, e as tabelas e campos do §9 **não** são criados agora.
-

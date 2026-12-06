@@ -82,3 +82,8 @@
 - **Testes:** nenhum (sem código).
 - **Próximo passo:** discussão do desenho com luis.
 
+### 06/12/2026 02:40 UTC — Claude Code
+- **Feito:** registradas as decisões R1 a R8 e os ajustes de luis (05/12 23:14 BRT) sobre reavaliação: §9.0 e §9.4-A a E em `PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md` (suspensão/revogação por eventos, atomicidade e concorrência, herança da contagem, procedimento técnico item a item, preventiva e pendente), testes RV-1 a RV-20, plano V7b e P6 atualizados. Reavaliação segue fora da primeira fatia; #117 só documental.
+- **Testes:** nenhum (sem código).
+- **Próximo passo:** confirmar com luis o que falta para iniciar a primeira fatia (número D, limites de entrada, permissões) e, só então, abrir a branch de implementação.
+
