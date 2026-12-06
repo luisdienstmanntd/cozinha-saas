@@ -24,6 +24,7 @@ Base: `main` `ff9cf66` (02/12/2026, D-080 mesclada e concluída). Produto: SaaS 
 - [P10 — Registro da liberação técnica](#p10--registro-da-liberação-técnica)
 - [P11 — Recipientes já existentes](#p11--recipientes-já-existentes)
 - [Itens complementares (P-LIM, P-ORD)](#itens-complementares-p-lim-p-ord)
+- [Respostas de luis em 05/12/2026](#respostas-de-luis-em-05122026-2239-horário-de-brasília)
 - [Resumo das recomendações](#resumo-das-recomendações)
 
 ## Como ler
@@ -361,6 +362,29 @@ Precedência resultante (com M3): **produto (da unidade) > particularidade da un
 
 - **P-LIM — limites de entrada** (mista). Valores mínimo e máximo aceitos numa regra (em horas e em dias), só para recusar erro de digitação, como as janelas da D-055. **Não são prazo sanitário**; os números ficam para definir com a RT. Nenhuma recomendação de valor aqui.
 - **P-ORD — ordem com os outros trabalhos** (comercial e operacional). Situação em 02/12: a D-080 está concluída na `main`; seguem abertos o #111 (fornecedores, Codex, mesmo catálogo), o #112 (anulação de recebimentos, Codex, mesmas funções de manipulação, lista e etiqueta), o #114 (mudança de local, Codex, sem conflito), o #118 e o #120 (ajustes do fluxo de migrações D-081, Codex) e o #116 (painel). Recomendação para discussão: etapas V1 a V3 (categorias, permissões, regras sem efeito) depois do #111; V4 em diante só depois de combinar com a fatia E (#112); qualquer migração depois do #118/#120, para usar o fluxo D-081 já corrigido.
+
+## Respostas de luis em 05/12/2026 (22:39, horário de Brasília)
+
+Registro das entradas de luis, sem interpretar além do que foi dito. As dúvidas de leitura estão marcadas e foram perguntadas na thread.
+
+- **P12 (decidida por luis):** as condições de conservação continuam **ambiente, refrigerado e congelado**. Sem manutenção a quente.
+- **Fonte dos prazos (entrada de produto):** luis informou que serão usados os prazos da norma estadual do RS e, para o manipulado, o prazo da norma de SP. **Este documento não verifica essas normas** nem afirma conformidade; os valores abaixo são os informados por luis e continuam sujeitos à liberação técnica (T1, P10).
+- **Prazos informados por luis (após aberto):**
+
+  | Situação | Prazo após aberto |
+  |---|---|
+  | Manipulado / refrigerado | 3 dias |
+  | Seco (ambiente) | 30 dias |
+  | Congelado | 90 dias |
+  | Pastosos (exemplos: creme de avelã, doce de leite, geleias, pasta de pistache) | segue a validade do fabricante |
+
+### O que essas respostas mudam no desenho
+
+1. **Regra geral por condição (novo nível, P14 para discussão).** Os prazos informados dependem da **conservação**, não da categoria. Isso cabe como um nível novo, abaixo da categoria: *regra geral da empresa por evento × conservação*. Precedência resultante (para discussão): produto > categoria > **geral por conservação** > sem regra; sempre com teto na validade de origem.
+2. **Regra "segue a validade do fabricante" (P15 para discussão).** Os pastosos não ganham prazo: a validade após aberto é a mesma da origem. O motor precisa de um tipo de regra explícito "manter a validade de origem", para que um pastoso refrigerado não caia na regra geral de 3 dias.
+3. **Pastosos não são uma categoria da D-082.** A lista fechada (carnes, aves, peixes, laticínios, ovos, hortaliças, frutas, grãos, pães, bebidas, temperos, molhos, outros) não tem "pastosos" nem "doces". Alternativas: (a) regra por produto em cada pastoso; (b) nova categoria na lista da D-082 (mudança na D-082, com migração); (c) uma marca no produto "validade após aberto = do fabricante". A escolha é de luis.
+4. **Os valores não entram no código nem em migração.** Seguindo D-004 e R1, eles seriam **cadastrados pelo estabelecimento piloto** na tela de regras (depois da V1) e liberados com a referência técnica. Oferecer esses valores como modelo para todo cliente novo seria um valor padrão do sistema: só com decisão própria de luis, e por estado, já que as normas variam (art. 2º da RDC 216).
+5. **Contagem de "3 dias" (T2).** Falta definir se conta dias corridos a partir da hora da abertura ou até o fim do dia civil.
 
 ## Resumo das recomendações
 
