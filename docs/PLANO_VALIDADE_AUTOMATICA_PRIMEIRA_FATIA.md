@@ -35,6 +35,7 @@ Base: `main` `65b649e` (06/12/2026; D-082 mesclada e aceita; próximo número li
 | P6 (exceções na operação), P7 (mecânica de congelar/descongelar), P8 (hora na etiqueta/QR) | luis (P7 e P6 mistas) | Pendentes; só importam a partir da V5. O bloqueio de recongelar já está decidido |
 | T1–T10 (RT) | RT | Pendentes, em especial T1 (prazos), T3 (horário-base da produção), T4 (descongelar) |
 | Validação técnica dos prazos informados para o piloto | RT | Pendente. Em particular **30 dias para seco aberto**: não consta nos itens lidos da norma gaúcha e não é prazo legal universal ([Fontes §6](PLANO_VALIDADE_AUTOMATICA_FONTES.md)) |
+| Reavaliação de validade (R1 a R8 do §9.9): P6 alternativa (d) | luis / RT | Pendente; **fora da primeira fatia**; depende da V4 |
 | Consumo de recipiente **fechado** com o motor ativo (permitir sem abrir, ou exigir a abertura) | luis | Pendente (§8.3). Não afeta a primeira fatia |
 | P-LIM (limites de entrada) | mista | Os limites só recusam erro de digitação e **não são prazo sanitário**; valores a definir (§5.2) |
 | Q10 (RT do piloto), retenção, teste físico de impressão | luis/RT | Pendentes, fora desta fatia |
@@ -253,3 +254,137 @@ Valem como critérios de aceite da futura V6; os que descrevem comportamento atu
 | RG-AB-11 | Duas empresas: a regra de uma empresa nunca calcula a abertura da outra (T-ISO) |
 
 Na **primeira fatia** estes testes não são escritos para o motor; o teste **T-NAO-EFEITO** (§6) já garante que `handle_container` e o consumo não mudam.
+
+## 9. Reavaliação de validade (pedido de luis, 06/12/2026: revisão da P6)
+
+Luis quer incluir no planejamento uma **operação própria de reavaliação**: depois do prazo de revisão, uma pessoa autorizada pode emitir nova etiqueta, dentro de um limite máximo contado desde a abertura original, só para produtos cujo procedimento técnico autorize isso. **Não entra na primeira fatia e não altera nenhum fluxo existente.** Este capítulo é desenho para discussão; nada foi decidido além do que luis escreveu, e todo prazo é da regra do estabelecimento, nunca do código. Sem declaração de conformidade sanitária.
+
+### 9.1 Mudança na P6 e o que ela reabre
+
+- A P6 recomendava **só encurtar** na operação e **nunca alongar** (alternativa a). A reavaliação é uma **quarta alternativa (d)**: alongar **somente** por operação própria, autorizada, justificada, limitada por regra e com teto absoluto. Quem a escolhe é luis; a RT diz em quais produtos e com que limites (T1, T10).
+- Continuam valendo: encurtar com justificativa (a); nada alonga fora desta operação; **nenhum prazo passa a validade de origem do fabricante** nem o limite sanitário aplicável; congelar nunca prorroga (P-EXT segue independente).
+- Reaberto: o princípio "sem prorrogação" (R3, D-021: a validade nunca é posterior à da origem) continua sobre a **origem**. A reavaliação não ultrapassa a origem; ela só permite que **um prazo operacional mais curto** seja renovado, em etapas, até um teto técnico que também está dentro da origem.
+
+### 9.2 Dois prazos que o sistema precisa distinguir
+
+| Conceito | O que é | Quem define | O que acontece ao chegar |
+|---|---|---|---|
+| **Prazo de revisão** (`review_due_at`) | Até quando o alimento pode ser usado **sem nova avaliação** | Regra (intervalo de revisão, ex.: A dias, valor simbólico) | A revisão fica **pendente**: uso bloqueado, só reavaliar ou descartar |
+| **Validade máxima** (`max_validity_at`) | Teto técnico contado **desde a abertura original** (e nunca acima da origem do fabricante) | Regra (limite máximo), definido pela RT | Acabou: **vencido**, só descarte; nenhuma reavaliação possível |
+
+- O prazo de revisão é sempre `<=` a validade máxima. A validade que o painel e a etiqueta mostram como "vence" passa a ser, nos produtos com revisão, o **prazo de revisão vigente**; a validade máxima aparece ao lado.
+- Produtos **sem** revisão na regra funcionam como hoje e como no plano: um único prazo.
+
+### 9.3 O que a regra passa a conter (versão da regra, só no futuro)
+
+Campos novos na versão da regra, **adiados** (não existem na primeira fatia; hoje `expiry_rule_versions` não os tem):
+
+```text
+review_allowed        boolean   -- a regra autoriza reavaliação
+review_interval_value int, review_interval_unit ('hours'|'days')   -- intervalo de cada revisão
+max_validity_value int, max_validity_unit ('hours'|'days')         -- teto desde a abertura original (obrigatório se review_allowed)
+max_reviews           int null  -- opcional: número máximo de reavaliações (tem de ser finito)
+review_requires_second_person boolean  -- opcional (liga à dupla checagem da P5)
+review_source_reference text  -- procedimento técnico que autoriza a prática (obrigatório se review_allowed)
+```
+
+- `review_allowed` só pode ser verdadeiro com **referência técnica e liberação técnica** da versão (P10). Sem as duas, a reavaliação não existe para aquela regra.
+- O intervalo de revisão e o limite máximo são **valores da regra**; o sistema não traz padrão. As duas grandezas respeitam também a instrução do fabricante após aberto (P15): se o fabricante limita, o teto é o menor.
+- `review_interval <= max_validity` e `max_validity <=` validade de origem (conferido na criação da versão e de novo na operação, com a origem real do recipiente).
+
+### 9.4 A operação
+
+`reevaluate_expiry(org, container, intent_id, justification, [new_due_at opcional menor])` (nome provisório), escrita só no banco, idempotente por `intent_id` (padrão das outras operações).
+
+1. **Quando pode:** o recipiente tem saldo, a regra vigente **naquele momento do registro original** (a versão que calculou o prazo, não a atual) autoriza revisão, e o prazo de revisão chegou (ou está pendente). Antes de chegar o prazo: **recusada**.
+2. **Novo prazo:** `min(agora + intervalo da regra, validade máxima, validade de origem)`. O banco calcula; a tela só mostra a prévia (padrão da P2/§7.2). A pessoa pode **encurtar**, nunca alongar além do calculado.
+3. **Bloqueio de prorrogação:** se `agora >= validade máxima`, a operação é recusada e o recipiente fica **vencido** (só descarte). Se o novo prazo calculado não passa do atual, recusada ("nada a prorrogar"). Se `max_reviews` foi atingido, recusada.
+4. **Sem automatismo:** nenhuma revisão acontece por tempo, gatilho ou tarefa agendada. Cada prorrogação é um ato humano com justificativa. Não existe "renovar sempre".
+5. **Autorização e justificativa:** permissão própria `expiry_review` (P5; só proprietário nesta fatia de planejamento, sem tabela de capacidades ainda) e justificativa obrigatória (1..500). Opcionalmente, segunda pessoa (a mesma dupla checagem da P5). Quem pediu e quem autorizou ficam gravados.
+6. **Preservado:** data e hora da **abertura original** (`opened_at`, herdada por derivados), saldo, recipiente, lote, ID e código curto, `handled_by`, origem. A reavaliação **não cria recipiente**, não gera movimento de saldo e não passa por `handle_container`.
+7. **Etiqueta:** a operação libera a emissão de uma **nova etiqueta** com número de revisão. O histórico das anteriores é preservado (§9.7).
+8. **Uso enquanto pendente:** recipiente com revisão pendente **não pode ser consumido, porcionado, movido para consumo nem usado como insumo** (mesma recusa de D-048 para vencido), exceto **descarte** e a própria reavaliação. Isso vale por instante, com a função de prazo (§7.4 do plano).
+
+### 9.5 Registro (tabela nova, append-only, futura)
+
+```text
+container_expiry_reviews
+  id, organization_id, establishment_id, container_id (FK composta), intent_id (único por empresa)
+  review_number int            -- 1, 2, 3…
+  rule_version_id              -- versão que autorizou (a do cálculo original)
+  opened_at                    -- hora original da abertura (cópia, para a leitura)
+  previous_due_at, new_due_at  -- prazo anterior e novo
+  max_validity_at              -- teto vigente na ocasião
+  justification text (1..500)
+  requested_by, authorized_by, authorized_by_name (cópia)
+  reviewed_at timestamptz default now()
+  late_reason null             -- se a reavaliação foi feita depois do prazo (ver §9.8)
+```
+
+- Append-only (`assert_history_protected`); `container_deadline` passa a considerar a **última** reavaliação do recipiente (sem alterar `containers`, que é append-only e tem FK por `(id, expiry_date)`).
+- Isolamento: FKs compostas por empresa, RLS por conjunto, `revoke` de escrita direta.
+
+### 9.6 Distinguir reavaliação, correção de cadastro e reimpressão
+
+| | Reavaliação de validade | Correção de erro de cadastro | Reimpressão de etiqueta |
+|---|---|---|---|
+| **Pergunta** | "O alimento ainda pode ser usado depois do prazo de revisão?" | "O que gravamos estava errado" | "Perdi ou estragou a etiqueta" |
+| **Muda o prazo?** | Sim, até o teto e dentro da regra | Só por evento próprio que preserve auditoria (D-080: nome do produto, não prazo); prazo errado = anular a manipulação (D-040) | **Nunca** |
+| **Grava registro?** | Sim (revisão nº N, autorização, justificativa) | Sim, na própria auditoria | **Não** (D-044: reimpressão não grava) |
+| **Etiqueta nova?** | Sim, com nº de revisão | Conforme o caso | Mesma etiqueta, mesmo conteúdo |
+| **Permissão** | `expiry_review` (e dupla opcional) | proprietário (D-080) | quem já imprime |
+| **Pode ser usada para** | Prorrogar uma vez por revisão, até o teto | Corrigir cadastro, nunca "dar mais prazo" | Reproduzir a etiqueta vigente |
+
+Regra de ouro: **reimprimir ou corrigir cadastro nunca prorroga validade**; só a reavaliação, dentro da regra.
+
+### 9.7 Etiquetas, QR e histórico das anteriores
+
+- A etiqueta de reavaliação traz: designação, **hora da abertura original**, **"Reavaliada nº N em [data/hora]"**, **"Usar até"** (prazo de revisão novo, com hora) e **"Validade máxima"**. Texto passa pelo teste 16 ("reavaliada", sem "aprovada/conforme").
+- **QR:** continua levando URL e ID do recipiente (D-... fixa isso). A página mostra sempre o **estado atual** (prazo vigente, validade máxima, revisão pendente ou vencido). Problema: o QR de uma **etiqueta antiga** aponta para a mesma página, que agora mostra o prazo novo; a etiqueta física antiga ainda diz o prazo velho. Mitigação proposta: a etiqueta carrega o **número de revisão** impresso e dentro do QR (parâmetro opcional, sem dado pessoal), e a página avisa "esta etiqueta foi substituída pela revisão nº N". **A decisão de mudar o conteúdo do QR é de luis** (hoje só URL e ID).
+- **Histórico das anteriores:** cada reavaliação é um registro; a etiqueta de qualquer revisão pode ser **reconstruída** a partir da manipulação original + revisão nº K, sem gravar PDF. Reimprimir a etiqueta da revisão K não grava nada, mas rotula "2ª via da revisão K". Pergunta aberta: guardar também um registro de emissão (`label_issues`) para contar impressões? Recomendação: **não** na primeira versão (mantém D-044).
+
+### 9.8 Impactos
+
+- **P6:** nova alternativa (d); a recomendação anterior (a) fica para o caso geral, e (d) vale só para regras com `review_allowed`.
+- **Modelo de regras:** campos do §9.3; regra e versão continuam imutáveis; mudar o limite cria versão nova, **sem afetar recipientes já abertos** (T-RETRO), que seguem a versão que os calculou.
+- **Painel de validades:** novo estado "**Revisão pendente**" (distinto de "vence hoje" e "vencido"), contagem e filtro; mostra prazo de revisão e validade máxima; ordenação continua por `container_deadline`. Nenhuma tela existente muda na primeira fatia.
+- **Banco:**
+  - `containers.expiry_date` é referenciado por FK `(id, expiry_date)` e por `CHECK (expiry_date <= source_expiry_date)`; a validade efetiva, com revisão, **não pode** viver nessa coluna. Só `container_deadline` (função) mistura data original, `expires_at` e revisões.
+  - A reavaliação depende da V4 (`expires_at` com hora, `container_deadline` e teto **por instante**); sem isso o prazo de revisão em horas não é representável.
+  - Porcionar depois de uma revisão: o derivado herda o **prazo vigente**, a **hora de abertura original** e o **teto**, e a restrição de data `expiry_date <= source_expiry_date` precisa ser trocada na V4 por `expires_at <= teto` (já previsto em §9.3 do plano). Cada derivado passa a ter revisão **própria**.
+  - D-048 e D-029: o bloqueio por revisão pendente reaproveita a recusa de consumo vencido.
+- **Auditoria:** cada reavaliação aparece no Histórico (D-079) e no CSV, com os campos de §9.5; a justificativa tem leitura restrita (pode conter dados pessoais).
+- **Segurança e isolamento:** permissão própria, registro por empresa, nenhuma escrita direta; T-ISO.
+
+### 9.9 Pontos para luis decidir (e para a RT)
+
+| ID | Pergunta | Quem | Recomendação para discussão |
+|---|---|---|---|
+| R1 | Quais produtos podem ter revisão? Só os cuja regra tenha referência técnica **e** `review_allowed`; nunca por categoria inteira? | luis / RT | Por **regra**, não por padrão |
+| R2 | Quantas reavaliações? Só o teto de tempo, ou também um máximo de vezes (`max_reviews`)? | RT | Teto de tempo sempre; contagem opcional |
+| R3 | Reavaliar **depois** do prazo de revisão vencido (revisão pendente) ou também **antes**? | luis | Só quando pendente ou no dia do prazo; nunca antes |
+| R4 | Quem autoriza? só proprietário, permissão própria, segunda pessoa? | luis | Permissão própria, dupla opcional (P5) |
+| R5 | O número de revisão entra no QR? | luis | Sim, só o número, para avisar etiqueta antiga |
+| R6 | Reavaliar um **derivado** (porção) ou a família inteira? | luis / RT | Cada recipiente, pelo mesmo limite desde a abertura original |
+| R7 | O prazo de revisão (e não a validade máxima) é o que o painel chama "vence"? | luis | Sim; a máxima aparece como segundo prazo |
+| R8 | Reavaliação em recipiente **congelado**, **fechado** ou **produção própria**? | RT | Só abertos refrigerados/ambiente, até a RT dizer outra coisa |
+
+### 9.10 Testes de regressão futuros (RV-1 a RV-12)
+
+| Teste | Garante |
+|---|---|
+| RV-1 | Sem `review_allowed` na versão que calculou, a operação é recusada |
+| RV-2 | Antes do prazo de revisão, recusada |
+| RV-3 | Novo prazo = `min(agora + intervalo, validade máxima, origem)`; nunca acima de nenhum dos três |
+| RV-4 | Chegou à validade máxima: recusada; só descarte; sem renovação automática |
+| RV-5 | Hora de abertura original, saldo, ID, código curto, lote e `handled_by` idênticos antes e depois |
+| RV-6 | Registro com prazo anterior, novo prazo, responsável, data/hora e justificativa; justificativa vazia ou ausência de permissão recusa |
+| RV-7 | Revisão pendente bloqueia consumo, porcionamento e uso; só descarte e reavaliação |
+| RV-8 | Reimprimir e corrigir cadastro nunca alteram prazo nem criam revisão |
+| RV-9 | Alterar a regra depois não muda recipientes existentes (T-RETRO); reavaliação usa a versão original |
+| RV-10 | Reenvio com o mesmo `intent_id` devolve a mesma revisão (idempotência); nenhuma revisão por agendamento ou gatilho |
+| RV-11 | Porcionar depois da revisão herda prazo vigente, hora de abertura e teto; nenhum derivado passa do teto |
+| RV-12 | Duas empresas: regra, revisão e justificativa nunca vazam (T-ISO); texto novo passa no teste 16 |
+
+Nada disto altera a primeira fatia: o T-NAO-EFEITO (§6) já garante que nenhum fluxo muda, e as tabelas e campos do §9 **não** são criados agora.
+

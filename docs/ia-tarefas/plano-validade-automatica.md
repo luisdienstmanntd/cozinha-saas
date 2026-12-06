@@ -77,3 +77,8 @@
 - **Testes:** nenhum (sem código).
 - **Próximo passo:** revisão do desenho; implementação só depois.
 
+### 06/12/2026 02:35 UTC — Claude Code
+- **Feito:** pedido de luis (05/12 23:09 BRT) de operação de reavaliação de validade (revisão da P6). Novo §9 em `PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md`: prazo de revisão x validade máxima, campos da regra, operação, tabela de revisões, distinção entre reavaliação, correção de cadastro e reimpressão, QR e etiquetas, impactos (P6, regras, painel, banco, auditoria), decisões R1–R8 e testes RV-1 a RV-12. P6 ganha a alternativa (d); plano ganha V7b (sem aceite). Fora da primeira fatia; nenhum fluxo alterado.
+- **Testes:** nenhum (sem código).
+- **Próximo passo:** discussão do desenho com luis.
+
