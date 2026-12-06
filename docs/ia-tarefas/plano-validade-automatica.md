@@ -16,10 +16,10 @@
 - **Commit base:** `ff403e0`; `main` `ff9cf66` incorporada por merge em 02/12
 - **Último commit de código testado:** nenhum (só documentação; nenhum teste executado, pois não há código alterado)
 - **Alterações locais não publicadas:** nenhuma após o push
-- **Atualizado em:** 02/12/2026 17:10 UTC
-- **Arquivos e recursos reservados:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, `docs/ia-tarefas/plano-validade-automatica.md`
+- **Atualizado em:** 06/12/2026 01:50 UTC
+- **Arquivos e recursos reservados:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, `docs/PLANO_VALIDADE_AUTOMATICA_FONTES.md`, `docs/ia-tarefas/plano-validade-automatica.md`
 - **Dependências:** #111, #112, #118/#120 (só para a implementação futura); #105 resolvido
-- **Último marco concluído:** decisões P0–P11 detalhadas para discussão e plano atualizado para a `main` `ff9cf66`
+- **Último marco concluído:** leitura da RDC 216/2004 mapeada para P0–P11 (P12 e P13 novas); P1 revisto pela D-082; `main` `65b649e` incorporada
 - **Próxima ação:** discussão das decisões P0–P11 com luis (nenhuma decidida); perguntas T1–T10 vão para a RT
 - **Bloqueios / autorizações pendentes:** aceite do plano; nenhuma implementação autorizada
 
@@ -51,3 +51,8 @@
 - **Testes:** nenhum (sem código).
 - **Pendências / riscos:** discussão e escolhas de luis; RT.
 - **Próximo passo:** aguardar a discussão de luis.
+
+### 06/12/2026 01:50 UTC — Claude Code
+- **Planejado / feito:** luis retomou a frente (06/12 01:29 UTC). Situação conferida: `main` `65b649e`; D-082 (categoria fixa no produto, #122/#123) mesclada e aceita, o que revê P1 e consome o número citado como exemplo (próximo livre D-083). Proposta da primeira fatia (cadastro de regras sem efeito) enviada a luis na thread, aguardando P1, P3, P9, P10 e aprovação. luis enviou a RDC 216/2004: novo `docs/PLANO_VALIDADE_AUTOMATICA_FONTES.md` com os itens que tocam a validade, parafraseados e citados por número, sem afirmar conformidade; P12 (manutenção a quente) e P13 (faixa de temperatura da guarda) novas, para discussão. `main` incorporada por merge (conflito só em `IA_ESTADO.md`, mantidas as duas entradas).
+- **Testes:** nenhum (sem código).
+- **Próximo passo:** respostas de luis às decisões e à proposta da primeira fatia.

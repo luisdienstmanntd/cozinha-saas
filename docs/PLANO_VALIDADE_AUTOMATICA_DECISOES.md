@@ -110,6 +110,8 @@ Precedência resultante (com M3): **produto (da unidade) > particularidade da un
 
 **Natureza:** comercial / produto (luis). Ver também a [análise especial](#análise-especial-categorias-da-empresa-com-particularidades-por-unidade).
 
+> **Atualização de 06/12/2026:** a D-082 (mesclada e aceita por luis em 03/12) já criou `products.category`, uma **lista fechada de 13 tipos de alimento** escolhida pelo proprietário, auditada e trocável. Isso muda as alternativas abaixo: em vez de uma tabela nova de categorias por empresa, as regras de categoria podem usar **empresa × categoria da D-082**, sem cadastro duplicado (alternativa M2' recomendada para discussão). Categorias próprias por empresa (tabela nova) ficam como evolução, se o piloto pedir (a D-082 já prevê revisar nesse caso). Também: o número D-082 que o plano citava como exemplo foi usado; a próxima decisão livre é D-083.
+
 **Hoje.** Não há categorias. Produtos são por unidade.
 
 **Proposta.** Categorias de produto criadas pelo cliente, por **empresa**; o produto da unidade aponta para uma categoria da empresa (opcional). Regras de categoria também por empresa. Regras de produto, por consequência, ficam na unidade do produto.
