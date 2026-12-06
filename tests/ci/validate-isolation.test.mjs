@@ -5,6 +5,7 @@ import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 import {
   ALLOWED_PROJECT_REF,
+  FUNCTION_ONLY_TABLES,
   TABLES,
   WRITE_TABLES,
   accountProblems,
@@ -492,5 +493,8 @@ test('a lista de tabelas confere com as migrações', () => {
     ))
       created.add(match[1]);
   }
-  assert.deepEqual([...created].sort(), [...TABLES].sort());
+  assert.deepEqual(
+    [...created].sort(),
+    [...TABLES, ...FUNCTION_ONLY_TABLES].sort(),
+  );
 });

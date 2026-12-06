@@ -68,6 +68,14 @@ export const UNIT_NAMES = {
 // Papel esperado de cada conta na sua empresa (colaborador = "member").
 export const EXPECTED_ROLES = { A: 'owner', B: 'owner', C: 'member' };
 
+// Tabelas sem leitura nem escrita direta para a aplicação (D-084: regras de validade; só o proprietário, por
+// funções). A validação confere que a leitura direta é negada e que a função recusa a empresa alheia.
+export const FUNCTION_ONLY_TABLES = [
+  'expiry_rule_releases',
+  'expiry_rule_versions',
+  'expiry_rules',
+];
+
 // Tabelas em que as tentativas de escrita são feitas. Cada tentativa usa uma linha com TODAS as colunas
 // obrigatórias e valores válidos: só a permissão ou a RLS podem barrá-la. Um erro de formato ou de
 // referência (que não seja 42501) NÃO conta como recusa: é "inconclusivo" e interrompe a validação.
@@ -708,7 +716,26 @@ export async function runValidation({
           'id,establishments(organization_id),memberships(organization_id)',
         );
       const rows = embedded.data ?? [];
+      const directDenied = [];
+      for (const table of FUNCTION_ONLY_TABLES) {
+        const { data, error } = await x.client.from(table).select('*').limit(1);
+        if (!error || error.code !== '42501' || (data?.length ?? 0) > 0)
+          directDenied.push(table);
+      }
+      const listed = await x.client.rpc('list_expiry_rules', {
+        p_organization_id: y.org,
+      });
       const results = [
+        report.check(
+          `${title}: tabelas só por função negam a leitura direta`,
+          directDenied.length === 0,
+          `tabelas: ${directDenied.join(', ')}`,
+        ),
+        report.check(
+          `${title}: a função de regras de validade recusa a empresa alheia`,
+          listed.error?.code === '42501',
+          'a função devolveu dado ou erro inesperado',
+        ),
         report.check(
           `${title}: leitura de qualquer tabela devolve 0 linhas da outra empresa`,
           foreign.length === 0,

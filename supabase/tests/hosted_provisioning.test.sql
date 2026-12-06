@@ -87,7 +87,7 @@ reset role;
 select is(
   (select string_agg(c.relname, ',' order by c.relname collate "C") from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p')),
-  'batch_productions,batch_receipts,container_balances,container_handlings,containers,entity_changes,establishment_settings,establishments,handling_voids,location_moves,memberships,occurrence_decisions,occurrences,organizations,production_label_downloads,production_temperatures,production_voids,products,stock_movements,storage_locations,suppliers',
+  'batch_productions,batch_receipts,container_balances,container_handlings,containers,entity_changes,establishment_settings,establishments,expiry_rule_releases,expiry_rule_versions,expiry_rules,handling_voids,location_moves,memberships,occurrence_decisions,occurrences,organizations,production_label_downloads,production_temperatures,production_voids,products,stock_movements,storage_locations,suppliers',
   'tabelas do schema public conferem com as listas do reset (atualize private.reset_test_environment ao criar tabela)');
 select throws_ok($$select * from private.reset_test_environment('operational', 'ZERAR AMBIENTE DE TESTES')$$, '55000',
   'Recusado: este banco não está declarado como ambiente de testes.', 'sem marcador, o reset é recusado');
