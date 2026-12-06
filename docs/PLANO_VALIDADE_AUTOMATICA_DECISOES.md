@@ -1,6 +1,8 @@
 # Validade automática: decisões P0 a P11 para discussão
 
-> **Situação (02/12/2026):** documento de **discussão**, complemento do [plano](PLANO_VALIDADE_AUTOMATICA.md), no PR rascunho #117. **Nenhuma decisão foi tomada.** Cada item traz uma recomendação para discussão, mas a escolha é de luis (decisões comerciais e operacionais) ou da responsável técnica (decisões técnicas). Nada foi implementado, nenhuma migração criada, nenhuma regra atual alterada e nenhum trabalho do Codex tocado.
+> **Reconciliado em 06/12/2026:** em 05/12/2026 luis decidiu P1, P3, P9, P10, P12, P13, P14 e P15 e a categoria Pastosos/doces; ver [decisões vigentes e primeira fatia](PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md), que **prevalece** sobre as recomendações "para discussão" abaixo e lista o que segue pendente (P0, P2, P4 a P8, P-LIM, T1 a T10). Onde o texto abaixo diz "nenhuma decisão foi tomada", leia o documento vigente. P15 deixou de ser "manter a validade de origem" e passou a "respeitar a validade aplicável do fabricante após aberto".
+>
+> **Situação (02/12/2026, texto original):** documento de **discussão**, complemento do [plano](PLANO_VALIDADE_AUTOMATICA.md), no PR rascunho #117. **Nenhuma decisão foi tomada.** Cada item traz uma recomendação para discussão, mas a escolha é de luis (decisões comerciais e operacionais) ou da responsável técnica (decisões técnicas). Nada foi implementado, nenhuma migração criada, nenhuma regra atual alterada e nenhum trabalho do Codex tocado.
 >
 > **Sem prazos.** Os exemplos usam prazos simbólicos ("A horas", "B dias"). Não são sugestão nem valor padrão: prazos reais só existem quando o estabelecimento os cadastra e libera.
 

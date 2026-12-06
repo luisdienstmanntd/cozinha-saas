@@ -7,7 +7,7 @@
 - **Branch / worktree / base:** `claude/plano-validade-automatica`, clone de nuvem, base `main` `ff403e0`
 - **Arquivos e recursos em uso:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, este registro, a própria entrada em `IA_ESTADO.md`
 - **Dependências e riscos:** a implementação futura depende do #111 (fornecedores) no catálogo (o #105/D-080 foi concluído em 02/12) e precisa ser sequenciada com a Fatia E (#112). D-082 citada só como referência, não reservada.
-- **Próximo passo:** aguardar a revisão de luis; nenhuma etapa V1+ começa sem aceite próprio.
+- **Próximo passo:** revisão do desenho da primeira fatia; a implementação (cadastro de regras sem efeito nos fluxos) só começa depois, em branch própria.
 
 ## Estado atual
 
@@ -16,12 +16,12 @@
 - **Commit base:** `ff403e0`; `main` `ff9cf66` incorporada por merge em 02/12
 - **Último commit de código testado:** nenhum (só documentação; nenhum teste executado, pois não há código alterado)
 - **Alterações locais não publicadas:** nenhuma após o push
-- **Atualizado em:** 06/12/2026 01:50 UTC
-- **Arquivos e recursos reservados:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, `docs/PLANO_VALIDADE_AUTOMATICA_FONTES.md`, `docs/ia-tarefas/plano-validade-automatica.md`
+- **Atualizado em:** 06/12/2026 02:25 UTC
+- **Arquivos e recursos reservados:** `docs/PLANO_VALIDADE_AUTOMATICA.md`, `docs/PLANO_VALIDADE_AUTOMATICA_DECISOES.md`, `docs/PLANO_VALIDADE_AUTOMATICA_FONTES.md`, `docs/PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md`, `docs/ia-tarefas/plano-validade-automatica.md`
 - **Dependências:** #111, #112, #118/#120 (só para a implementação futura); #105 resolvido
 - **Último marco concluído:** leitura da RDC 216/2004 mapeada para P0–P11 (P12 e P13 novas); P1 revisto pela D-082; `main` `65b649e` incorporada
-- **Próxima ação:** discussão das decisões P0–P11 com luis (nenhuma decidida); perguntas T1–T10 vão para a RT
-- **Bloqueios / autorizações pendentes:** aceite do plano; nenhuma implementação autorizada
+- **Próxima ação:** luis revisa o desenho da primeira fatia; só depois a implementação, em branch e PR próprios; pendências P0, P2, P4–P8 e T1–T10 seguem abertas
+- **Bloqueios / autorizações pendentes:** revisão do desenho da primeira fatia; aplicação no hospedado só pelo D-081 com autorização; sem merge nem deploy
 
 ## Checkpoints
 
@@ -65,3 +65,9 @@
 - **Feito:** registradas as respostas de luis (05/12 22:42 BRT): 3 dias vale para aberto refrigerado e preparações próprias; pastosos como categoria nova na lista da D-082; prazos só para o piloto no RS; contagem a partir da hora da abertura.
 - **Próximo passo:** luis decidir P1, P3, P9, P10 e aprovar a primeira fatia.
 
+### 06/12/2026 02:25 UTC — Claude Code
+- **Planejado / feito:** luis adotou decisões (05/12 22:51 BRT): P1, P3, P9, P10, P12, P13, P14, P15, categoria Pastosos/doces e regras fundamentais; aprovou iniciar só o cadastro de regras, sem efeito nos fluxos. Conferidos `main` `65b649e`, PRs abertos (#98, #102, #112, #114, #116, #117, #118, #127) e `IA_ATIVAS`. Lida a Portaria SES/RS 799/2023 (itens 9.8, 9.9, 10.09 a 10.11): novo §6 em `PLANO_VALIDADE_AUTOMATICA_FONTES.md`, parafraseado, com a distinção entre industrializado aberto, preparado pelo estabelecimento e item sem condição especial; 30 dias para seco não consta e fica para validação técnica. Novo `docs/PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md` (decisões vigentes, pendências, reconciliação, desenho de banco, permissões, versionamento e critérios de aceite). Cabeçalhos dos três documentos antigos apontam para ele. Para ler a portaria foi liberado o host `saude.rs.gov.br` na rede do ambiente (aprovado por luis no cartão).
+- **Alterações e commits:** só documentação, na branch `claude/plano-validade-automatica` (hash no Git), sem `[skip ci]`.
+- **Testes:** nenhum (sem código).
+- **Pendências / riscos:** revisão do desenho; implementação **não** iniciada (luis pediu apresentar o desenho antes); P0, P2, P4–P8, T1–T10 abertas.
+- **Próximo passo:** revisão de luis e, se aprovado, branch `claude/validade-regras-cadastro` e PR rascunho próprio.

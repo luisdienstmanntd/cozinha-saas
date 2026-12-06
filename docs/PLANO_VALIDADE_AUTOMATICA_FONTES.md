@@ -1,6 +1,8 @@
 # Validade automática: leitura da RDC 216/2004 para o planejamento
 
-> **Situação (06/12/2026):** documento de **planejamento**, no PR rascunho #117. Lista quais itens da RDC 216/2004 (Anvisa, boas práticas para serviços de alimentação), enviada por luis em 06/12/2026, tocam o motor de validade e as decisões P0 a P11. **Não é avaliação de conformidade** do CozziGo nem de nenhum estabelecimento, e não substitui a responsável técnica (Q10 continua pendente). Os itens são **parafraseados e citados pelo número**, sem reprodução do texto. Nada aqui vira regra, valor padrão ou sugestão no sistema.
+> **Atualização (06/12/2026):** acrescentada a [Portaria SES/RS 799/2023](#6-portaria-sesrs-nº-7992023-indicada-por-luis-em-06122026) (§6), com a distinção entre industrializado aberto e preparado pelo estabelecimento. As decisões vigentes estão em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md](PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md). Onde a §3 diz "para discussão", P12 já está decidida e P13 foi decidida na forma (a) pela primeira versão.
+>
+> **Situação (06/12/2026, texto original):** documento de **planejamento**, no PR rascunho #117. Lista quais itens da RDC 216/2004 (Anvisa, boas práticas para serviços de alimentação), enviada por luis em 06/12/2026, tocam o motor de validade e as decisões P0 a P11. **Não é avaliação de conformidade** do CozziGo nem de nenhum estabelecimento, e não substitui a responsável técnica (Q10 continua pendente). Os itens são **parafraseados e citados pelo número**, sem reprodução do texto. Nada aqui vira regra, valor padrão ou sugestão no sistema.
 
 Complementa o [plano](PLANO_VALIDADE_AUTOMATICA.md) e as [decisões P0–P11](PLANO_VALIDADE_AUTOMATICA_DECISOES.md).
 
@@ -47,3 +49,23 @@ Nenhuma é decidida aqui.
 - Só a RDC 216/2004 enviada foi lida. Normas estaduais e municipais (art. 2º), outras resoluções e orientações de fabricantes não foram consultadas.
 - Nada aqui afirma que o CozziGo ou um estabelecimento atende à resolução. A interface continua proibida de citar norma ou órgão (teste 16).
 - Prazos e condições de cada estabelecimento seguem com a responsável técnica (T1–T10).
+
+## 6. Portaria SES/RS nº 799/2023 (indicada por luis em 06/12/2026)
+
+Segunda fonte, **estadual**, lida em 06/12/2026 a pedido de luis (indicada após revisão independente). Itens parafraseados, citados pelo número. Não é avaliação de conformidade, não vale para outros estados e a leitura continua sujeita à responsável técnica (RT). Na numeração da portaria, o item 10.09 é o mesmo que costuma aparecer como 10.9 em outras versões.
+
+| Item | Assunto (paráfrase) | Efeito no planejamento |
+|---|---|---|
+| 9.8 | Matéria-prima sem condição especial de conservação na rotulagem, usada só em parte: se fica na embalagem original, deve ser bem fechada, com as informações de procedência; se sai dela, vai a recipiente próprio para alimento com as informações obrigatórias da embalagem | A norma **não fixa prazo** aqui. Seco aberto não ganha prazo legal por este item |
+| 9.9 | Matéria-prima que exige conservação especial na rotulagem, ou que se altera depois de aberta: mantém procedência, **data de abertura** e o **prazo de validade após aberto indicado pelo fabricante** | Base da regra P15 (respeitar a validade do fabricante após aberto). O prazo é do fabricante, não do estabelecimento nem da portaria |
+| 10.09 | Pré-preparado e preparado: recipiente fechado ou coberto, refrigerado a 5 °C ou menos, **por até 3 dias**, identificado com designação, data de pré-preparo ou preparo e validade | Os 3 dias valem para **pré-preparados e preparados pelo estabelecimento**, com condição de temperatura. **Não se estendem sozinhos** a alimento industrializado aberto |
+| 10.10 | Pré-preparado e preparado congelado: a −18 °C ou menos, **por até 90 dias** | Mesma distinção: o teto de 90 dias é de preparação própria congelada, com a condição de temperatura |
+| 10.11 | Descongelado: mantido refrigerado, usado de imediato e **não recongelado** | Reforça o bloqueio fixo de recongelar descongelado (P7) |
+
+### O que isso muda para os prazos informados por luis
+
+- **Industrializado aberto** (refrigerado, seco, congelado, pastoso): a base normativa lida é a **validade após aberto indicada pelo fabricante** (9.9). Um prazo fixo de 3 ou 90 dias para esse grupo **não** decorre da portaria; só vale como regra mais curta cadastrada pelo estabelecimento e liberada pela RT, nunca acima do que o fabricante indica.
+- **Preparado ou pré-preparado pelo estabelecimento**: 3 dias refrigerado e 90 dias congelado têm base nos itens 10.09 e 10.10, **com as condições de temperatura** (5 °C ou menos; −18 °C ou menos). O sistema ainda não registra temperatura de equipamento (P13), então a RT define o prazo sabendo disso.
+- **30 dias para seco aberto**: **não consta** nos itens lidos e **não deve ser apresentado como prazo legal universal**. É um valor informado para o piloto e precisa de validação técnica da RT antes da liberação.
+- O mapa fica em três grupos de regra: industrializado aberto, pré-preparado ou preparado pelo estabelecimento, e produto sem rótulo de conservação especial. A modelagem está em [Decisões](PLANO_VALIDADE_AUTOMATICA_DECISOES.md).
+- Nenhum desses valores entra em código, seed ou migração.
