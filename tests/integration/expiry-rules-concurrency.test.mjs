@@ -1,28 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { withCatalogFixture } from '../../scripts/catalog-fixture.mjs';
-import { checked } from '../../scripts/local-supabase.mjs';
+import {
+  assertSameDatabase,
+  checked,
+  localDbContainer,
+  localPsql,
+} from '../../scripts/local-supabase.mjs';
 
 // D-084: concorrência real das regras de validade, com duas sessões psql independentes (duas transações
 // abertas ao mesmo tempo) no banco Supabase local descartável. A sessão A executa a operação e segura a
 // transação aberta; a sessão B começa depois e disputa os mesmos dados. Só a API local 127.0.0.1:54321 é
 // aceita (local-supabase.mjs) e o contêiner precisa ser o único banco Supabase local.
 const HOLD_SECONDS = 3;
-
-function localDbContainer() {
-  const names = execFileSync(
-    'docker',
-    ['ps', '--format', '{{.Names}}', '--filter', 'name=supabase_db_'],
-    { encoding: 'utf8' },
-  )
-    .trim()
-    .split('\n')
-    .filter(Boolean);
-  assert.equal(names.length, 1, 'esperado exatamente um banco Supabase local');
-  return names[0];
-}
 
 // Abre uma sessão como o usuário autenticado, executa as instruções e devolve saída e erro.
 // Com hold, sinaliza SESSAO_PRONTA depois da operação e segura a transação aberta antes de confirmar.
@@ -61,7 +53,11 @@ function session(container, userId, statements, { hold = false } = {}) {
   const closed = new Promise((resolve) =>
     child.on('close', (code) => {
       markReady();
-      resolve({ code, out, err });
+      const ids = out
+        .split('\n')
+        .filter((line) => line.startsWith('ID='))
+        .map((line) => line.slice(3).trim());
+      resolve({ code, out, err, ids });
     }),
   );
   child.stdin.end(
@@ -76,13 +72,13 @@ function session(container, userId, statements, { hold = false } = {}) {
 }
 
 const createSql = (org, intent, event, storage) =>
-  `select public.create_expiry_rule('${org}','${intent}','general',null,null,'${event}','${storage}');`;
+  `select 'ID=' || public.create_expiry_rule('${org}','${intent}','general',null,null,'${event}','${storage}');`;
 const versionSql = (org, intent, rule, days) =>
-  `select public.add_expiry_rule_version('${org}','${intent}','${rule}','fixed_duration',${days},'days','manual_reference','technical_procedure','POP fictício',null);`;
+  `select 'ID=' || public.add_expiry_rule_version('${org}','${intent}','${rule}','fixed_duration',${days},'days','manual_reference','technical_procedure','POP fictício',null);`;
 const releaseSql = (org, intent, version, effective = 'null') =>
-  `select public.release_expiry_rule_version('${org}','${intent}','${version}','Responsável fictício','Documento fictício',null,${effective});`;
+  `select 'ID=' || public.release_expiry_rule_version('${org}','${intent}','${version}','Responsável fictício','Documento fictício',null,${effective});`;
 const retireSql = (org, rule) =>
-  `select public.retire_expiry_rule('${org}','${rule}','Motivo fictício');`;
+  `select 'ID=' || public.retire_expiry_rule('${org}','${rule}','Motivo fictício');`;
 
 // A começa e segura; B começa depois e disputa. Devolve os dois resultados.
 async function race(container, userId, a, b) {
@@ -130,24 +126,10 @@ test('regras de validade: disputas reais entre duas sessões', async (t) => {
         p_source_reference: 'POP fictício',
         p_note: null,
       });
-    const psqlOwner = (sql) =>
-      execFileSync(
-        'docker',
-        [
-          'exec',
-          container,
-          'psql',
-          '-U',
-          'postgres',
-          '-X',
-          '-q',
-          '-t',
-          '-A',
-          '-c',
-          sql,
-        ],
-        { encoding: 'utf8' },
-      ).trim();
+    assertSameDatabase(container, [org]);
+    const psqlOwner = (sql) => localPsql(container, sql);
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
     await t.test(
       'criação simultânea da mesma regra: a segunda espera e é recusada',
@@ -163,6 +145,13 @@ test('regras de validade: disputas reais entre duas sessões', async (t) => {
         assert.equal(r.a.code, 0, r.a.err);
         assert.notEqual(r.b.code, 0);
         assert.match(r.b.err, /Já existe uma regra ativa/);
+        assert.equal(r.b.ids.length, 0);
+        assert.equal(
+          psqlOwner(
+            `select id from public.expiry_rules where intent_id='${a}'`,
+          ),
+          r.a.ids[0],
+        );
         assert.ok(r.waited > 1000, 'B deve esperar A confirmar');
         assert.equal(
           psqlOwner(
@@ -181,9 +170,17 @@ test('regras de validade: disputas reais entre duas sessões', async (t) => {
         const r = await race(container, user, sql, sql);
         assert.equal(r.a.code, 0, r.a.err);
         assert.equal(r.b.code, 0, r.b.err);
-        const idA = r.a.out.trim().split('\n')[0];
-        const idB = r.b.out.trim().split('\n')[0];
-        assert.equal(idA, idB);
+        // IDs efetivamente devolvidos pela operação (linhas ID=), não a saída do set_config da sessão.
+        assert.equal(r.a.ids.length, 1);
+        assert.equal(r.b.ids.length, 1);
+        assert.match(r.a.ids[0], uuid);
+        assert.equal(r.a.ids[0], r.b.ids[0]);
+        assert.equal(
+          psqlOwner(
+            `select id from public.expiry_rules where intent_id='${intent}'`,
+          ),
+          r.a.ids[0],
+        );
         assert.equal(
           psqlOwner(
             `select count(*) from public.expiry_rules where intent_id='${intent}'`,
@@ -228,6 +225,15 @@ test('regras de validade: disputas reais entre duas sessões', async (t) => {
         assert.equal(r.a.code, 0, r.a.err);
         assert.equal(r.b.code, 0, r.b.err);
         assert.ok(r.waited > 1000, 'B deve esperar a trava da regra');
+        assert.match(r.a.ids[0], uuid);
+        assert.match(r.b.ids[0], uuid);
+        assert.notEqual(r.a.ids[0], r.b.ids[0]);
+        assert.equal(
+          psqlOwner(
+            `select count(*) from public.expiry_rule_versions where id in ('${r.a.ids[0]}','${r.b.ids[0]}') and rule_id='${rule}'`,
+          ),
+          '2',
+        );
         assert.equal(
           psqlOwner(
             `select string_agg(version::text, ',' order by version) from public.expiry_rule_versions where rule_id='${rule}'`,

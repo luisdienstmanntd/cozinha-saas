@@ -157,12 +157,16 @@ create table public.expiry_rule_releases (
   released_by_name text not null check (length(released_by_name) between 1 and 40),
   released_at timestamptz not null default now(),
   effective_from timestamptz not null,
+  -- Pedido de vigência imediata (sem data) ou com data explícita: faz parte do contrato da idempotência, mesmo que a
+  -- data explícita coincida com o instante da liberação.
+  effective_immediate boolean not null default false,
   intent_id uuid not null,
   constraint expiry_rule_releases_version_key unique (rule_version_id),
   -- Um instante de vigência por regra: a ordem das liberações é total e a vigente é determinística.
   constraint expiry_rule_releases_rule_effective_key unique (rule_id, effective_from),
   constraint expiry_rule_releases_intent_key unique (organization_id, intent_id),
   constraint expiry_rule_releases_effective_check check (effective_from >= released_at and isfinite(effective_from)),
+  constraint expiry_rule_releases_immediate_check check (not effective_immediate or effective_from = released_at),
   constraint expiry_rule_releases_version_fk foreign key (rule_id, rule_version_id)
     references public.expiry_rule_versions (rule_id, id),
   constraint expiry_rule_releases_rule_fk foreign key (organization_id, rule_id)
@@ -429,8 +433,8 @@ begin
        or v_existing.technical_responsible_name is distinct from v_name
        or v_existing.technical_reference is distinct from v_ref
        or v_existing.professional_registration is distinct from v_reg
-       or v_existing.effective_from is distinct from
-          (case when p_effective_from is null then v_existing.released_at else p_effective_from end) then
+       or v_existing.effective_immediate is distinct from (p_effective_from is null)
+       or (not v_existing.effective_immediate and v_existing.effective_from is distinct from p_effective_from) then
       raise exception 'Identificador já utilizado com outros dados.' using errcode = '23505';
     end if;
     return v_existing.id;
@@ -457,9 +461,9 @@ begin
   select * into v_member from public.memberships
    where organization_id = p_organization_id and user_id = v_user and revoked_at is null;
   insert into public.expiry_rule_releases(organization_id, rule_id, rule_version_id, technical_responsible_name,
-      technical_reference, professional_registration, released_by, released_by_name, released_at, effective_from, intent_id)
+      technical_reference, professional_registration, released_by, released_by_name, released_at, effective_from, effective_immediate, intent_id)
   values (p_organization_id, v_rule.id, p_version_id, v_name, v_ref, v_reg, v_user,
-      coalesce(v_member.display_name, 'Proprietário'), v_now, v_effective, p_intent_id)
+      coalesce(v_member.display_name, 'Proprietário'), v_now, v_effective, p_effective_from is null, p_intent_id)
   returning id into v_id;
   return v_id;
 end;

@@ -1,6 +1,11 @@
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { checked, localSupabase } from './local-supabase.mjs';
+import {
+  assertSameDatabase,
+  checked,
+  localDbContainer,
+  localPsql,
+  localSupabase,
+} from './local-supabase.mjs';
 
 export async function withCatalogFixture(run) {
   const { admin, client } = localSupabase();
@@ -76,34 +81,15 @@ export async function withCatalogFixture(run) {
 // então a limpeza consulta pelo banco local descartável. Sem conseguir consultar, deixa tudo como está.
 function expiryRulesExist(orgIds) {
   try {
-    const names = execFileSync(
-      'docker',
-      ['ps', '--format', '{{.Names}}', '--filter', 'name=supabase_db_'],
-      { encoding: 'utf8' },
-    )
-      .trim()
-      .split('\n')
-      .filter(Boolean);
-    if (names.length !== 1) return true;
+    const container = localDbContainer();
+    assertSameDatabase(container, orgIds);
     const list = orgIds.map((id) => `'${id}'`).join(',');
-    const out = execFileSync(
-      'docker',
-      [
-        'exec',
-        names[0],
-        'psql',
-        '-U',
-        'postgres',
-        '-X',
-        '-q',
-        '-t',
-        '-A',
-        '-c',
+    return (
+      localPsql(
+        container,
         `select count(*) from public.expiry_rules where organization_id in (${list})`,
-      ],
-      { encoding: 'utf8' },
+      ) !== '0'
     );
-    return out.trim() !== '0';
   } catch {
     return true;
   }

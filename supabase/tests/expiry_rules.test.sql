@@ -312,6 +312,30 @@ reset role;
 select is((select retired_reason from public.expiry_rules where id = (select freezing from t_rules)), 'Procedimento revisado', 'o motivo e a autoria originais permanecem');
 select is((select retired_by::text from public.expiry_rules where id = (select freezing from t_rules)), 'e1000000-0000-4000-8000-000000000001', 'guarda quem aposentou');
 
+-- 5.6) Caso-limite da idempotência: data explícita igual ao instante da liberação não é liberação imediata ----------------
+select isnt(pg_temp.rule(80, 'category', 'molhos', null, 'opening', 'ambient'), null, 'regra para o caso-limite da vigência');
+select isnt(pg_temp.ver(81, (select id from public.expiry_rules where intent_id = 'e7000000-0000-4000-8000-000000000080'), 'fixed_duration', 2, 'days'),
+  null, 'versão para o caso-limite da vigência');
+reset role;
+insert into t_vers select right(intent_id::text, 2)::int, id from public.expiry_rule_versions where intent_id = 'e8000000-0000-4000-8000-000000000081' on conflict do nothing;
+set local role authenticated;
+select pg_temp.as_user('e1000000-0000-4000-8000-000000000001');
+select isnt(pg_temp.rel(82, pg_temp.vid(81), 'Dra. Teste', 'Manual técnico rev. 3', null, now()), null,
+  'liberação com data explícita igual ao instante da liberação');
+select is(pg_temp.rel(82, pg_temp.vid(81), 'Dra. Teste', 'Manual técnico rev. 3', null, now()),
+  pg_temp.rel(82, pg_temp.vid(81), 'Dra. Teste', 'Manual técnico rev. 3', null, now()), 'repetir com a mesma data explícita devolve a mesma');
+select throws_ok($$select pg_temp.rel(82, pg_temp.vid(81), 'Dra. Teste', 'Manual técnico rev. 3')$$, '23505',
+  'Identificador já utilizado com outros dados.', 'a mesma data explícita não vale como pedido de vigência imediata');
+reset role;
+select is((select effective_immediate from public.expiry_rule_releases where intent_id = 'e9000000-0000-4000-8000-000000000082'), false,
+  'a liberação com data explícita fica registrada como não imediata');
+select is((select effective_immediate from public.expiry_rule_releases where intent_id = 'e9000000-0000-4000-8000-000000000001'), true,
+  'a liberação sem data fica registrada como imediata');
+select throws_ok($$update public.expiry_rule_releases set effective_immediate = false$$, '55000', null, 'o pedido registrado não é alterado');
+set local role authenticated;
+select pg_temp.as_user('e1000000-0000-4000-8000-000000000001');
+reset role;
+
 -- 6) Imutabilidade --------------------------------------------------------------------------------------------------
 select throws_ok($$update public.expiry_rule_versions set mode = 'mandatory'$$, '55000', null, 'versão não é alterada');
 select throws_ok($$delete from public.expiry_rule_versions$$, '55000', null, 'nem apagada');

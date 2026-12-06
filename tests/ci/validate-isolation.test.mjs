@@ -9,6 +9,7 @@ import {
   TABLES,
   WRITE_TABLES,
   accountProblems,
+  assessExpiryRulesSchema,
   isNotDeployed,
   assertTarget,
   attemptRow,
@@ -506,4 +507,67 @@ test('objeto ainda não implantado é tolerado; qualquer outro erro continua fal
   for (const code of ['42501', '23505', 'PGRST301', undefined])
     assert.equal(isNotDeployed({ code }), false);
   assert.equal(isNotDeployed(null), false);
+});
+
+const permissionDenied = { code: '42501' };
+const missing = { code: '42P01' };
+const tablesWith = (error) =>
+  ['expiry_rule_releases', 'expiry_rule_versions', 'expiry_rules'].map(
+    (table) => ({ table, error, rows: null }),
+  );
+const failed = (r) => r.checks.filter((c) => !c.ok).length;
+
+test('regras de validade: esquema da D-084 aplicado exige tabelas e função, ausência é falha', () => {
+  assert.equal(
+    failed(
+      assessExpiryRulesSchema({
+        tables: tablesWith(permissionDenied),
+        listedError: permissionDenied,
+      }),
+    ),
+    0,
+  );
+  const absent = assessExpiryRulesSchema({
+    tables: tablesWith(missing),
+    listedError: { code: 'PGRST202' },
+  });
+  assert.equal(failed(absent), 2);
+  assert.match(absent.checks[0].detail, /ausentes/);
+  assert.equal(absent.note, null);
+  // leitura direta que devolve linha ou não é recusada por permissão também falha
+  assert.equal(
+    failed(
+      assessExpiryRulesSchema({
+        tables: [{ table: 'expiry_rules', error: null, rows: [{}] }],
+        listedError: permissionDenied,
+      }),
+    ),
+    1,
+  );
+  assert.equal(
+    failed(
+      assessExpiryRulesSchema({
+        tables: tablesWith(permissionDenied),
+        listedError: { code: '22023' },
+      }),
+    ),
+    1,
+  );
+});
+
+test('regras de validade: esquema declarado anterior à D-084 só passa se tudo estiver ausente', () => {
+  const before = assessExpiryRulesSchema({
+    tables: tablesWith(missing),
+    listedError: { code: 'PGRST202' },
+    schemaBeforeD084: true,
+  });
+  assert.equal(failed(before), 0);
+  assert.match(before.note, /não se aplica/);
+  const wrong = assessExpiryRulesSchema({
+    tables: tablesWith(permissionDenied),
+    listedError: permissionDenied,
+    schemaBeforeD084: true,
+  });
+  assert.equal(failed(wrong), 1);
+  assert.match(wrong.checks[0].detail, /rode sem --esquema-anterior-d084/);
 });

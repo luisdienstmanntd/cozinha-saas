@@ -21,8 +21,10 @@
 //    toda saída passa por `scrub`, que remove segredos conhecidos e tudo que pareça token ou chave.
 //
 // Uso (PowerShell, na pasta do repositório, com Node 24):
-//   node scripts/hosted/validate-isolation.mjs [--wait-inactivity]
+//   node scripts/hosted/validate-isolation.mjs [--wait-inactivity] [--esquema-anterior-d084]
 //   (pede: chave publicável, e-mail e senha de A, B e do colaborador; nada vem de variável de ambiente)
+// --esquema-anterior-d084: declara que o banco ainda NÃO tem as migrações das regras de validade (D-084); sem a
+//   opção, a ausência dessas tabelas e funções é falha. Se a declaração estiver errada, também falha.
 // --wait-inactivity: acrescenta o teste de expiração por inatividade (espera ~31 minutos sem usar a sessão).
 import { createHash, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
@@ -76,11 +78,56 @@ export const FUNCTION_ONLY_TABLES = [
   'expiry_rules',
 ];
 
-// Objeto ainda não implantado no banco validado (a migração da D-084 entra pelo fluxo D-081, depois do
-// código ou antes dele): relação ou função inexistente não é falha de isolamento, e a validação apenas
-// registra que a conferência não se aplica ainda. Qualquer outro erro continua sendo falha.
+// Objeto inexistente no banco validado (relação ou função).
 export function isNotDeployed(error) {
   return ['42P01', '42883', 'PGRST205', 'PGRST202'].includes(error?.code);
+}
+
+// Regras de validade (D-084): a conferência depende de uma DECLARAÇÃO explícita de quem roda o script.
+//  - Padrão (esquema da D-084 já aplicado): tabela ou função ausente é FALHA, não "não se aplica".
+//  - `--esquema-anterior-d084`: o banco ainda é anterior à migração. Tudo precisa estar ausente; se algum
+//    objeto existir, a declaração está errada e isso também é falha (nenhum dos dois lados é presumido).
+// `tables`: [{ table, error, rows }] da leitura direta; `listedError`: erro da função de listagem.
+export function assessExpiryRulesSchema({
+  tables,
+  listedError,
+  schemaBeforeD084 = false,
+}) {
+  const absent = tables.filter((t) => isNotDeployed(t.error));
+  const functionAbsent = isNotDeployed(listedError);
+  if (schemaBeforeD084) {
+    const present = tables.filter((t) => !isNotDeployed(t.error));
+    return {
+      note: 'regras de validade: esquema declarado anterior à D-084; conferência não se aplica',
+      checks: [
+        {
+          name: 'esquema declarado anterior à D-084 não tem as tabelas e a função de regras',
+          ok: present.length === 0 && functionAbsent,
+          detail: `já existem: ${present.map((t) => t.table).join(', ')}${functionAbsent ? '' : ' e a função'}; rode sem --esquema-anterior-d084`,
+        },
+      ],
+    };
+  }
+  const denied = tables.filter(
+    (t) => !t.error || t.error.code !== '42501' || (t.rows?.length ?? 0) > 0,
+  );
+  return {
+    note: null,
+    checks: [
+      {
+        name: 'tabelas só por função existem e negam a leitura direta',
+        ok: denied.length === 0,
+        detail: `tabelas: ${denied.map((t) => t.table).join(', ')}${absent.length > 0 ? ` (ausentes: ${absent.map((t) => t.table).join(', ')}; aplique as migrações da D-084 ou use --esquema-anterior-d084)` : ''}`,
+      },
+      {
+        name: 'a função de regras de validade existe e recusa a empresa alheia',
+        ok: listedError?.code === '42501',
+        detail: functionAbsent
+          ? 'função ausente (aplique as migrações da D-084 ou use --esquema-anterior-d084)'
+          : 'a função devolveu dado ou erro inesperado',
+      },
+    ],
+  };
 }
 
 // Tabelas em que as tentativas de escrita são feitas. Cada tentativa usa uma linha com TODAS as colunas
@@ -576,6 +623,7 @@ export async function runValidation({
   publishableKey,
   accounts,
   waitInactivity = false,
+  schemaBeforeD084 = false,
   testOrigin,
   log = () => {},
   inactivityMinutes = 31,
@@ -723,31 +771,23 @@ export async function runValidation({
           'id,establishments(organization_id),memberships(organization_id)',
         );
       const rows = embedded.data ?? [];
-      const directDenied = [];
-      const pending = [];
+      const tableResults = [];
       for (const table of FUNCTION_ONLY_TABLES) {
         const { data, error } = await x.client.from(table).select('*').limit(1);
-        if (isNotDeployed(error)) pending.push(table);
-        else if (!error || error.code !== '42501' || (data?.length ?? 0) > 0)
-          directDenied.push(table);
+        tableResults.push({ table, error, rows: data });
       }
       const listed = await x.client.rpc('list_expiry_rules', {
         p_organization_id: y.org,
       });
-      if (pending.length > 0 || isNotDeployed(listed.error))
-        report.note(
-          `${title}: regras de validade ainda não implantadas neste banco; conferência não se aplica`,
-        );
+      const rulesSchema = assessExpiryRulesSchema({
+        tables: tableResults,
+        listedError: listed.error,
+        schemaBeforeD084,
+      });
+      if (rulesSchema.note) report.note(`${title}: ${rulesSchema.note}`);
       const results = [
-        report.check(
-          `${title}: tabelas só por função negam a leitura direta`,
-          directDenied.length === 0,
-          `tabelas: ${directDenied.join(', ')}`,
-        ),
-        report.check(
-          `${title}: a função de regras de validade recusa a empresa alheia`,
-          listed.error?.code === '42501' || isNotDeployed(listed.error),
-          'a função devolveu dado ou erro inesperado',
+        ...rulesSchema.checks.map((c) =>
+          report.check(`${title}: ${c.name}`, c.ok, c.detail),
         ),
         report.check(
           `${title}: leitura de qualquer tabela devolve 0 linhas da outra empresa`,
@@ -1035,6 +1075,7 @@ async function main() {
   process.on('uncaughtException', fatal);
   process.on('unhandledRejection', fatal);
   const waitInactivity = process.argv.includes('--wait-inactivity');
+  const schemaBeforeD084 = process.argv.includes('--esquema-anterior-d084');
   const publishableKey = await ask('Chave publicável (sb_publishable_...): ');
   knownSecrets.push(publishableKey);
   const accounts = {};
@@ -1053,6 +1094,7 @@ async function main() {
     publishableKey,
     accounts,
     waitInactivity,
+    schemaBeforeD084,
     log: (line) => process.stdout.write(`${line}\n`),
   });
   process.stdout.write(`${report.lines.join('\n')}\n`);

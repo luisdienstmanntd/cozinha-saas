@@ -48,3 +48,10 @@
 - **Testes:** pgTAP 1855; vitest 920; ci-scripts 93; integração 84 (inclui concorrência); hosted-db 65; Playwright 69 (rodado com o Chromium pré-instalado, sem rastros); advisors de segurança sem alertas. A CI do SHA anterior falhou só no e2e `bottom-nav` (lista do menu Mais sem a nova área): expectativa atualizada e e2e novo da área.
 - **Pendências / riscos:** nada aplicado no hospedado; sem merge nem deploy.
 - **Próximo passo:** nova revisão independente.
+
+### 06/12/2026 — Claude Code (segunda revisão independente, SHA anterior `6951fac`)
+
+- **Planejado / feito:** (1) `validate-isolation.mjs` exige as tabelas e a função das regras por padrão e só tolera ausência com `--esquema-anterior-d084` (e falha se a declaração estiver errada); (2) o teste de concorrência lê os IDs de linhas `ID=` das operações, não da saída do `set_config`; (3) `docker exec`/`psql` só no contêiner do projeto local (nome e porta de `supabase/config.toml`), provado como o mesmo banco da API local; (4) a liberação grava `effective_immediate` e a repetição compara o pedido, então data explícita igual ao instante da liberação não vale como imediata; (5) corpo do PR atualizado.
+- **Testes:** pgTAP 1863; ci-scripts 95; integração 84; hosted-db 65; Playwright (subconjunto de área, menu e equipe) 7; advisors sem alertas; lint, tipos e formatação ok.
+- **Pendências / riscos:** nada aplicado no hospedado; sem merge nem deploy.
+- **Próximo passo:** nova revisão independente.
