@@ -3,11 +3,11 @@
 - **ID:** validade-regras-cadastro
 - **Responsável / sessão:** Claude Code (thread "Planejar validade automática" do projeto)
 - **Estado:** em_andamento
-- **Objetivo e aceite:** cadastro e gerenciamento de regras de validade (regras, versões, liberação técnica) e categoria Pastosos/doces, **sem efeito nos fluxos operacionais**. Desenho e critérios em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md](../PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md) (§§1–7, na branch `claude/plano-validade-automatica`, PR #117), aprovado por luis em 06/12/2026 02:19 UTC (D-083, limites 1–2160 h e 1–365 dias, só proprietário).
+- **Objetivo e aceite:** cadastro e gerenciamento de regras de validade (regras, versões, liberação técnica) e categoria Pastosos/doces, **sem efeito nos fluxos operacionais**. Desenho e critérios em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md](../PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md) (§§1–7, na branch `claude/plano-validade-automatica`, PR #117), aprovado por luis em 06/12/2026 02:19 UTC (D-084 (D-083 está proposta no #127), limite único 1–8760 h = 365 dias, só proprietário).
 - **Branch / worktree / base:** `claude/validade-regras-cadastro`, worktree de nuvem, base `main` `65b649e`
-- **Arquivos e recursos em uso:** duas migrações novas (`202612060000xx`), `supabase/tests/expiry_rules*.test.sql`, `src/features/expiry-rules/*`, `src/features/catalog` (só a lista de categorias), `docs/DECISOES.md` (D-083), este registro e a entrada em `IA_ESTADO.md`
+- **Arquivos e recursos em uso:** duas migrações novas (`202612060000xx`), `supabase/tests/expiry_rules*.test.sql`, `src/features/expiry-rules/*`, `src/features/catalog` (só a lista de categorias), `docs/DECISOES.md` (D-084), este registro e a entrada em `IA_ESTADO.md`
 - **Dependências e riscos:** reserva do Codex em `src/features/catalog/*` (#98/#102 fornecedores, só contatos): conferir antes de tocar; migrações de fornecedores têm timestamps `20261203…`, as novas ficam depois. Aplicação no hospedado só pelo D-081 com autorização específica; sem merge, deploy nem subagentes.
-- **Próximo passo:** migração 1 (categoria Pastosos/doces) e testes.
+- **Próximo passo:** revisão independente do SHA final.
 
 ## Estado atual
 
@@ -19,8 +19,8 @@
 - **Atualizado em:** 06/12/2026 02:30 UTC
 - **Arquivos e recursos reservados:** ver acima; banco local descartável da própria sessão
 - **Dependências:** #117 (só documental), D-081 para o hospedado
-- **Último marco concluído:** conferência de `main` `65b649e`, PRs abertos (#98, #102, #112, #114, #116, #117, #118, #127) e ambiente local (Docker, dependências)
-- **Próxima ação:** escrever e testar a migração da categoria
+- **Último marco concluído:** migrações, pgTAP (34 arquivos, 1841 testes), interface e testes (vitest 920), lint, tipos, formatação, build e `test:ci-scripts` verdes
+- **Próxima ação:** commit, PR rascunho e revisão independente
 - **Bloqueios / autorizações pendentes:** nenhum para a implementação local; hospedado e merge dependem de luis
 
 ## Checkpoints
@@ -32,3 +32,10 @@
 - **Estado do ambiente:** banco local descartável ainda não iniciado.
 - **Pendências / riscos:** imagens do Supabase local podem exigir espelho (registro da D-081).
 - **Próximo passo:** migração 1, testes, migração 2.
+
+### 06/12/2026 — Claude Code (fechamento da fatia)
+- **Planejado / feito:** migrações, testes de banco, script de isolamento, interface (área "Regras de validade", só proprietário) e testes. D-084 escrita.
+- **Alterações e commits:** WIP `c44e75d` e commit final desta sessão; `src/features/catalog/*` tocado só na lista de categorias e no ícone (área reservada pelo Codex, #98/#102).
+- **Testes:** pgTAP 1841 ok; vitest 920 ok; lint, typecheck, prettier, build, test:ci-scripts ok. Não executados nesta sessão: `test:integration` e Playwright.
+- **Pendências / riscos:** sem teste de concorrência com duas sessões; nada aplicado no hospedado; sem merge nem deploy.
+- **Próximo passo:** revisão independente.

@@ -191,6 +191,7 @@ it('PR-12: Mais abre a folha com as demais áreas por perfil, foco dentro, e Esc
     'Preparações próprias',
     'Unidade',
     'Equipe',
+    'Regras de validade',
     'Organização',
     'Senha e acesso',
   ]);

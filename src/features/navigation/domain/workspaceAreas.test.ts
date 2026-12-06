@@ -52,9 +52,10 @@ describe('páginas da Mesa operacional', () => {
   });
 
   it('Equipe (D-077) só aparece para o proprietário, entre Unidade e Organização', () => {
-    expect(owner.map(({ id }) => id).slice(-4)).toEqual([
+    expect(owner.map(({ id }) => id).slice(-5)).toEqual([
       'config-unidade',
       'config-equipe',
+      'config-regras',
       'config-organizacao',
       'config-conta',
     ]);
@@ -62,6 +63,14 @@ describe('páginas da Mesa operacional', () => {
       'Equipe',
     );
     expect(member.some(({ id }) => id === 'config-equipe')).toBe(false);
+    // D-084: regras de validade, só para o proprietário.
+    expect(owner.find(({ id }) => id === 'config-regras')?.label).toBe(
+      'Regras de validade',
+    );
+    expect(member.some(({ id }) => id === 'config-regras')).toBe(false);
+    expect(workspacePage('?area=config-regras', '', member)).toBe(
+      'visao-geral',
+    );
     expect(workspacePage('?area=config-equipe', '', owner)).toBe(
       'config-equipe',
     );
@@ -91,6 +100,7 @@ describe('PR-12: destinos da barra inferior do celular', () => {
       'preparacoes',
       'config-unidade',
       'config-equipe',
+      'config-regras',
       'config-organizacao',
       'config-conta',
     ]);

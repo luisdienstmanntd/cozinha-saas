@@ -58,6 +58,7 @@ export const productCategories = [
   'bebidas',
   'temperos',
   'molhos',
+  'pastosos_doces',
   'outros',
 ] as const;
 export type ProductCategory = (typeof productCategories)[number];
@@ -75,6 +76,7 @@ export const categoryLabels: Record<ProductCategory, string> = {
   bebidas: 'Bebidas',
   temperos: 'Temperos e condimentos',
   molhos: 'Molhos e caldos',
+  pastosos_doces: 'Pastosos e doces',
   outros: 'Outros',
 };
 export const NO_CATEGORY_LABEL = 'Sem categoria';
