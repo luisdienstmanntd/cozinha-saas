@@ -60,3 +60,8 @@
 ### 06/12/2026 01:55 UTC — Claude Code
 - **Feito:** registradas no documento de decisões as respostas de luis (05/12 22:39 BRT): P12 decidida (três condições); prazos após aberto informados por luis (norma do RS, manipulado pela de SP): refrigerado/manipulado 3 dias, seco 30 dias, congelado 90 dias, pastosos seguem o fabricante. Efeitos levantados para discussão: regra geral por conservação (P14), regra "manter validade de origem" (P15), pastosos fora da lista da D-082. Valores não entram em código nem migração.
 - **Próximo passo:** respostas de luis às perguntas da thread.
+
+### 06/12/2026 01:45 UTC — Claude Code
+- **Feito:** registradas as respostas de luis (05/12 22:42 BRT): 3 dias vale para aberto refrigerado e preparações próprias; pastosos como categoria nova na lista da D-082; prazos só para o piloto no RS; contagem a partir da hora da abertura.
+- **Próximo passo:** luis decidir P1, P3, P9, P10 e aprovar a primeira fatia.
+

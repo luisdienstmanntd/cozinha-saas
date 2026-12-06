@@ -386,6 +386,15 @@ Registro das entradas de luis, sem interpretar além do que foi dito. As dúvida
 4. **Os valores não entram no código nem em migração.** Seguindo D-004 e R1, eles seriam **cadastrados pelo estabelecimento piloto** na tela de regras (depois da V1) e liberados com a referência técnica. Oferecer esses valores como modelo para todo cliente novo seria um valor padrão do sistema: só com decisão própria de luis, e por estado, já que as normas variam (art. 2º da RDC 216).
 5. **Contagem de "3 dias" (T2).** Falta definir se conta dias corridos a partir da hora da abertura ou até o fim do dia civil.
 
+### Respostas de luis às perguntas de 05/12/2026 (22:42, horário de Brasília)
+
+1. **"Manipulado/refrigerado: 3 dias"** vale para qualquer produto aberto e guardado refrigerado **e também para as preparações próprias** (evento produção em refrigerado). Decisão de produto de luis; o valor segue sujeito à liberação técnica.
+2. **Pastosos:** **categoria nova** na lista da D-082 (ex.: "Pastosos/doces"). Exige alterar a lista fechada da D-082 por migração própria, com a regra "manter a validade do fabricante" ligada a essa categoria.
+3. **Escopo dos prazos:** **somente no estabelecimento piloto, no RS.** Nada de modelo ou valor padrão para outros clientes: os valores são cadastrados como regras do piloto, depois da fatia de cadastro.
+4. **Contagem:** a partir da **hora da abertura** (dias corridos; T2 = `elapsed`). Ex.: aberto às 15h de um dia, vence às 15h do terceiro dia seguinte, quando o prazo é de 3 dias.
+
+Consequências para o desenho: o nível "regra geral por conservação" (P14) e o tipo de regra "manter validade de origem" (P15) passam a ser necessários para atender o piloto; a contagem em horas exige a validade com hora (`expires_at`) já na primeira fatia que calcular.
+
 ## Resumo das recomendações
 
 Todas **para discussão**; nenhuma adotada.
