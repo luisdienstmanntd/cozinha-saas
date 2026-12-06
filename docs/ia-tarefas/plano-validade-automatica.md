@@ -71,3 +71,9 @@
 - **Testes:** nenhum (sem código).
 - **Pendências / riscos:** revisão do desenho; implementação **não** iniciada (luis pediu apresentar o desenho antes); P0, P2, P4–P8, T1–T10 abertas.
 - **Próximo passo:** revisão de luis e, se aprovado, branch `claude/validade-regras-cadastro` e PR rascunho próprio.
+
+### 06/12/2026 02:15 UTC — Claude Code
+- **Feito:** registrados os critérios de luis (05/12 23:00 BRT) sobre primeira abertura e consumos posteriores: novo §8 em `PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md` (como é hoje, critérios A1 a A8, pontos em aberto, testes de regressão RG-AB-1 a RG-AB-11) e remissão no §9.1 e na V6 do plano. Motor não entra na primeira fatia. Pendência nova: consumo de recipiente fechado com o motor ativo (§8.3).
+- **Testes:** nenhum (sem código).
+- **Próximo passo:** revisão do desenho; implementação só depois.
+

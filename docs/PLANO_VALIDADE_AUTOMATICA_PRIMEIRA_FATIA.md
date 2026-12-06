@@ -35,6 +35,7 @@ Base: `main` `65b649e` (06/12/2026; D-082 mesclada e aceita; próximo número li
 | P6 (exceções na operação), P7 (mecânica de congelar/descongelar), P8 (hora na etiqueta/QR) | luis (P7 e P6 mistas) | Pendentes; só importam a partir da V5. O bloqueio de recongelar já está decidido |
 | T1–T10 (RT) | RT | Pendentes, em especial T1 (prazos), T3 (horário-base da produção), T4 (descongelar) |
 | Validação técnica dos prazos informados para o piloto | RT | Pendente. Em particular **30 dias para seco aberto**: não consta nos itens lidos da norma gaúcha e não é prazo legal universal ([Fontes §6](PLANO_VALIDADE_AUTOMATICA_FONTES.md)) |
+| Consumo de recipiente **fechado** com o motor ativo (permitir sem abrir, ou exigir a abertura) | luis | Pendente (§8.3). Não afeta a primeira fatia |
 | P-LIM (limites de entrada) | mista | Os limites só recusam erro de digitação e **não são prazo sanitário**; valores a definir (§5.2) |
 | Q10 (RT do piloto), retenção, teste físico de impressão | luis/RT | Pendentes, fora desta fatia |
 | Número da decisão `D-` desta fatia | luis | Ver §6 |
@@ -201,3 +202,54 @@ Bateria inteira do repositório (`lint`, `typecheck`, `format`, `test`, `build`,
 - **Decisão `D-`:** a próxima livre na `main` é D-083; o #127 (privacidade de fornecedores) a cita como proposta, sem reserva. Antes de gravar a decisão desta fatia, confirmar o número com luis para não colidir.
 - **Branches e PRs:** o #117 permanece **só documental**. A implementação usa branch própria `claude/validade-regras-cadastro` e PR rascunho próprio, **sem merge nem deploy**, e termina com o SHA final para revisão independente. Sem subagentes e sem refatorações além do necessário.
 - **Não interferir:** nenhum arquivo dos PRs do Codex é alterado; `IA_ATIVAS.md` só pelo PR de consolidação (#116).
+
+## 8. Primeira abertura e consumos posteriores (critérios de luis, 06/12/2026)
+
+Critérios adotados por luis em 05/12/2026 (23:00, horário de Brasília), para o **futuro motor** (etapa V6, abertura e fracionamento). **Nada disto é implementado na primeira fatia** (§4): ela só cadastra regras. Aqui ficam registrados como planejamento e como testes de regressão futuros.
+
+### 8.1 Como é hoje (verificado em D-021, D-031, D-032/D-040 e `container_handlings`)
+
+- **Abrir** é uma manipulação (`kind = 'opening'`): gera **um derivado** com ID e código curto novos e etiqueta de produto aberto, com `handled_at` (hora real) e validade informada por uma pessoa, nunca posterior à da origem (restrição do banco).
+- A **sobra** da origem tem tratamento obrigatório: `sealed` (só se a origem é o recipiente integral e a pessoa confirma que o resto continua fechado), `discarded`, `portion` (só em porcionamento) ou `none`. A sobra que fica fechada **mantém a validade original**.
+- **Retirar quantidade para uso é consumo**, não manipulação (D-021): um movimento de saldo, sem etiqueta nova e sem tocar a validade. Consumo total zera o saldo.
+- **Porcionar aberto** hoje aceita validade informada menor ou igual à da origem; o plano já propõe que passe a **herdar** (§9.1).
+- A hora usada na etiqueta é `handled_at`, separada de `created_at` (D-031, janela de 2 horas, ocorrência tardia).
+
+### 8.2 Critérios, e como cada um se encaixa
+
+| # | Critério de luis | Como fica no planejamento |
+|---|---|---|
+| A1 | Abrir um produto fechado para o primeiro consumo **calcula automaticamente** a validade do saldo restante | Evento `opening`: o motor calcula a validade do **derivado aberto** (o saldo que passa a existir aberto) pela regra vigente, a partir da hora real da abertura, sempre com teto na validade de origem. Só com regra liberada e modo automático; sem regra, comportamento atual (validade informada). Fica para a V6 |
+| A2 | **Etiqueta do produto aberto** com data e hora da abertura e a nova validade | Etiqueta de produto aberto (D-044) passa a trazer **hora** da abertura e **hora** da validade quando houver (P8); a validade impressa é a gravada pelo banco, não a da tela |
+| A3 | **Consumos posteriores só reduzem o saldo**, sem reiniciar nem prolongar | Consumo não chama o motor e não altera a validade nem a hora da abertura. Já é assim hoje; vira teste de regressão para que nenhuma fatia futura mude isso |
+| A4 | **Consumo total encerra o saldo, sem nova etiqueta** | Saldo zerado encerra o recipiente; nenhuma etiqueta é gerada. Regressão do comportamento atual |
+| A5 | **Porcionar produto já aberto herda** a validade vigente | `opened → opened`: cada porção recebe a validade e a hora de abertura **da origem**, nunca recalculadas; é o mesmo princípio de "não renova" (§9.2) |
+| A6 | **Abertura parcial preserva a validade original** do que continua fechado | A sobra `sealed` na origem **mantém exatamente** `expiry_date` e `expires_at` de antes, sem recalcular; só o derivado aberto recebe o prazo da regra |
+| A7 | O cálculo usa a **hora real da primeira abertura**, não a do registro | Base do cálculo = `handled_at` informado (D-031), nunca `created_at`; registro tardio continua só com justificativa e ocorrência. A hora da primeira abertura fica gravada e é herdada pelos derivados |
+| A8 | **Preservar** rastreabilidade, saldo, auditoria e identidade dos recipientes | Nenhum recipiente muda de ID ou código; a conservação do saldo (D-037/D-038) e a anulação (D-040: a origem volta com a validade que tinha) seguem iguais; `handled_by` e histórico append-only intactos |
+
+### 8.3 Pontos que dependem de decisão de luis ou da RT
+
+- **"Aberto para o primeiro consumo" x consumo de recipiente fechado.** Hoje a pessoa pode registrar consumo direto de um recipiente que está fechado, sem manipulá-lo. Os critérios supõem que abrir é um ato registrado. Falta decidir se, com o motor ativo, o consumo de recipiente fechado continua permitido sem abertura (sem prazo novo), ou se passa a exigir a abertura antes. Não decidido; **não presumir**.
+- **Abertura parcial de recipiente que não é o integral** (por exemplo, um derivado fechado de uma porção anterior): hoje a sobra fechada só é permitida na origem integral. Manter essa regra é a recomendação, por ser a mais restritiva.
+- **Hora-base** exata em abertura tardia (ocorrência) continua sob T3, e o prazo do fabricante após aberto (P15) é **informado por quem abre**, com a validade de origem como teto.
+
+### 8.4 Testes de regressão para a V6 (e para qualquer etapa que toque estas funções)
+
+Valem como critérios de aceite da futura V6; os que descrevem comportamento atual podem ser escritos **antes** do motor, para travá-lo.
+
+| Teste | Garante |
+|---|---|
+| RG-AB-1 | Abrir com regra liberada e modo automático calcula pela regra vigente no registro, a partir de `handled_at`; sem regra, mantém a validade informada |
+| RG-AB-2 | O prazo calculado nunca passa a validade de origem (`capped_by_source`) e nunca passa o prazo do fabricante após aberto, quando informado |
+| RG-AB-3 | A hora usada é `handled_at`, mesmo registrando 1 h 59 min depois; `created_at` não entra no cálculo |
+| RG-AB-4 | Consumo parcial posterior não altera `expiry_date`, `expires_at` nem a hora da abertura do recipiente |
+| RG-AB-5 | Consumos sucessivos até zero encerram o saldo, sem etiqueta nem recipiente novo |
+| RG-AB-6 | Porcionar aberto: toda porção herda validade e hora de abertura da origem, byte a byte; informar prazo maior é recusado |
+| RG-AB-7 | Abertura parcial com sobra `sealed`: a origem fica com a validade e o `expires_at` de antes, intactos |
+| RG-AB-8 | Anular a abertura devolve a origem com a validade dela; nova abertura calcula de novo, a partir da **nova** hora real, sem prolongar o que já existia |
+| RG-AB-9 | Reimprimir, trocar de local e trocar de recipiente depois da abertura nunca produzem prazo posterior |
+| RG-AB-10 | Saldo e conservação (D-037/D-038), IDs, códigos curtos, `handled_by` e histórico append-only seguem idênticos aos de hoje |
+| RG-AB-11 | Duas empresas: a regra de uma empresa nunca calcula a abertura da outra (T-ISO) |
+
+Na **primeira fatia** estes testes não são escritos para o motor; o teste **T-NAO-EFEITO** (§6) já garante que `handle_container` e o consumo não mudam.
