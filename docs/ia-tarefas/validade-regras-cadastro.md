@@ -71,3 +71,11 @@
 - **Testes:** nenhum novo; CI do #128 e da `main` verdes (ver checkpoints anteriores).
 - **Pendências / riscos:** aceite preliminar, não sanitário; motor de cálculo e reavaliação fora, aguardam desenho e autorização; D-083 livre (#127).
 - **Próximo passo:** luis revisa o planejamento técnico do motor de cálculo.
+
+### 08/12/2026 00:50 UTC — Claude Code (planejamento do motor revisado)
+
+- **Planejado / feito:** luis aprovou a direção do motor (revisão independente do SHA `df25bdd`), decidiu D1 a D10 e pediu dez ajustes; `docs/PLANO_MOTOR_VALIDADE.md` foi revisado com todos (§0 mostra onde cada um entrou). D-085 conferida livre na `main`, nas branches e nos PRs abertos. Só a M0 foi autorizada, em branch e PR próprios.
+- **Alterações e commits:** só documentação neste PR (#130); a M0 vai em outro PR rascunho.
+- **Testes:** nenhum (documental); `prettier --check` do arquivo passou.
+- **Pendências / riscos:** conferência documental do novo SHA por luis antes do merge; M1 em diante não autorizada; o motor não está ativado nem implementado.
+- **Próximo passo:** luis confere o SHA; a M0 segue em PR próprio.
