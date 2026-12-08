@@ -2,16 +2,16 @@
 
 - **ID:** validade-regras-cadastro
 - **Responsável / sessão:** Claude Code (thread "Planejar validade automática" do projeto)
-- **Estado:** aguardando_aceite (homologação funcional por luis)
+- **Estado:** concluida (aceite funcional preliminar de luis em 08/12/2026)
 - **Objetivo e aceite:** cadastro e gerenciamento de regras de validade (regras, versões, liberação técnica) e categoria Pastosos/doces, **sem efeito nos fluxos operacionais**. Desenho e critérios em [PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md](../PLANO_VALIDADE_AUTOMATICA_PRIMEIRA_FATIA.md) (§§1–7, na branch `claude/plano-validade-automatica`, PR #117), aprovado por luis em 06/12/2026 02:19 UTC (D-084 (D-083 está proposta no #127), limite único 1–8760 h = 365 dias, só proprietário).
 - **Branch / worktree / base:** `claude/validade-regras-cadastro`, worktree de nuvem, base `main` `65b649e`
-- **Arquivos e recursos em uso:** duas migrações novas (`202612060000xx`), `supabase/tests/expiry_rules*.test.sql`, `src/features/expiry-rules/*`, `src/features/catalog` (só a lista de categorias), `docs/DECISOES.md` (D-084), este registro e a entrada em `IA_ESTADO.md`
+- **Arquivos e recursos em uso:** nenhum. Reservas **liberadas** em 08/12/2026: `src/features/expiry-rules/*`, `src/features/catalog` (lista de categorias e ícone), migrações `20261206000000` e `20261206000100`, `supabase/tests/expiry_rules.test.sql`, `tests/integration/expiry-rules-concurrency.test.mjs`, `tests/e2e/expiry-rules.spec.mjs`, mudanças em `validate-isolation.mjs`, `scripts/local-supabase.mjs` e `scripts/catalog-fixture.mjs`. Qualquer mudança futura nelas é nova tarefa.
 - **Dependências e riscos:** reserva do Codex em `src/features/catalog/*` (#98/#102 fornecedores, só contatos): conferir antes de tocar; migrações de fornecedores têm timestamps `20261203…`, as novas ficam depois. Aplicação no hospedado só pelo D-081 com autorização específica; sem merge, deploy nem subagentes.
-- **Próximo passo:** homologação funcional por luis ([roteiro](../HOMOLOGACAO_D084.md)).
+- **Próximo passo:** nenhum nesta tarefa (aceite funcional preliminar de luis registrado em 08/12/2026 UTC). O motor segue em tarefas próprias: planejamento no #130 e M0 no #131 (registro da M0 em `docs/ia-tarefas/validade-motor-m0.md`, no #131). Datas deste registro em UTC.
 
 ## Estado atual
 
-- **Status:** aguardando_aceite
+- **Status:** concluida
 - **Branch / worktree / PR:** `claude/validade-regras-cadastro` / clone de nuvem / [#128](https://github.com/luisdienstmanntd/cozinha-saas/pull/128) mesclado
 - **Commit base:** `65b649e`
 - **Último commit de código testado:** nenhum
@@ -63,3 +63,27 @@
 - **Testes:** CI do PR verde no SHA aprovado; CI da `main` no merge `c5c868b` **verde**: `quality` e `banco-api-e2e` ([execução 47712063576](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47712063576)) e Cloudflare Pages com "Deploy successful" para `c5c868b` (a sessão de nuvem não alcança o site publicado; a verificação visual fica na homologação).
 - **Pendências / riscos:** homologação funcional por luis; motor de cálculo e reavaliação seguem fora; D-083 do #127 segue livre.
 - **Próximo passo:** luis executa o roteiro de homologação.
+
+### 08/12/2026 00:30 UTC — Claude Code (aceite funcional preliminar)
+
+- **Planejado / feito:** luis informou que a homologação dos 15 passos foi executada e, a princípio, todos passaram, sem problemas. Registrado como **confirmação informada por luis**, distinta das evidências automatizadas (CI, testes locais, execução D-081); sem resultado por passo nem capturas conferidos por Claude. Reservas de arquivos da D-084 liberadas (acima).
+- **Alterações e commits:** só documentação (`HOMOLOGACAO_D084.md`, `DECISOES.md`, `IA_ESTADO.md`, este registro); painel no #116.
+- **Testes:** nenhum novo; CI do #128 e da `main` verdes (ver checkpoints anteriores).
+- **Pendências / riscos:** aceite preliminar, não sanitário; motor de cálculo e reavaliação fora, aguardam desenho e autorização; D-083 livre (#127).
+- **Próximo passo:** luis revisa o planejamento técnico do motor de cálculo.
+
+### 08/12/2026 00:50 UTC — Claude Code (planejamento do motor revisado)
+
+- **Planejado / feito:** luis aprovou a direção do motor (revisão independente do SHA `df25bdd`), decidiu D1 a D10 e pediu dez ajustes; `docs/PLANO_MOTOR_VALIDADE.md` foi revisado com todos (§0 mostra onde cada um entrou). D-085 conferida livre na `main`, nas branches e nos PRs abertos. Só a M0 foi autorizada, em branch e PR próprios.
+- **Alterações e commits:** só documentação neste PR (#130); a M0 vai em outro PR rascunho.
+- **Testes:** nenhum (documental); `prettier --check` do arquivo passou.
+- **Pendências / riscos:** conferência documental do novo SHA por luis antes do merge; M1 em diante não autorizada; o motor não está ativado nem implementado.
+- **Próximo passo:** luis confere o SHA; a M0 segue em PR próprio.
+
+### 08/12/2026 01:05 UTC — Claude Code (ajustes da revisão independente do planejamento)
+
+- **Planejado / feito:** luis aprovou a direção revisada e pediu ajustes documentais ao planejamento: `fixed_duration` também respeita o limite do fabricante (§3.2 e testes da M1a); proteção contra **criação** concorrente de regra mais específica por bloqueio consultivo (§3.7); testes da M1a em fusos com meia-noite inexistente e repetida, verificando se a fórmula preserva a semântica legada (§3.8); T3 e T9 registradas (§7, D7); distinção física aberto/lacrado fica para a M3 (§4). Corrigido o "próximo passo" desatualizado do cabeçalho deste registro. Datas em UTC.
+- **Alterações e commits:** só documentação (`PLANO_MOTOR_VALIDADE.md`, este registro).
+- **Testes:** nenhum (documental); `prettier --check` dos arquivos passou.
+- **Pendências / riscos:** o #130 só é mesclado com CI verde no SHA exato, por autorização específica de luis (publica o site). M1a **não** autorizada.
+- **Próximo passo:** CI verde no SHA do #130, merge autorizado, depois atualização do #131 pela `main`.
