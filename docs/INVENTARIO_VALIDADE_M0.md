@@ -1,6 +1,6 @@
 # Inventário de validade (D-085, M0)
 
-**Situação:** M0 do [planejamento do motor](PLANO_MOTOR_VALIDADE.md), autorizada por luis em 08/12/2026. **Só inventário e testes de regressão; nenhum código funcional foi alterado.** O motor não existe e não está ativado. Gerado a partir do banco local descartável (`supabase db reset` da `main` `95a3524`) e do código em `src/`. Sem acesso ao banco hospedado.
+**Situação (08/12/2026, UTC):** M0 do [planejamento do motor](PLANO_MOTOR_VALIDADE.md), autorizada por luis em 08/12/2026. **Só inventário e testes de regressão; nenhum código funcional foi alterado.** O motor não existe e não está ativado. Gerado a partir do banco local descartável (`supabase db reset` da `main` `95a3524`) e do código em `src/`. Sem acesso ao banco hospedado.
 
 ## 1. Semântica atual (o que os testes fixam)
 
@@ -38,7 +38,7 @@ Não leem validade (confirmado pela busca no corpo): `find_operation`, `private.
 | Etiquetas e QR      | `labels/domain/label.ts`, `labels/application/labelContent.ts`, `labels/data/supabaseLabels.ts`, `labels/components/LabelDirectory.tsx`, `labels/components/LabelView.tsx` (a etiqueta mostra **só a data**) |
 | Painéis e histórico | `overview/components/OperationsOverview.tsx`, `history/data/supabaseHistory.ts`, `pending/application/trackGateways.ts`                                                                                      |
 
-A guarda `tests/ci/expiry-inventory.test.mjs` exige que esta lista e o código coincidam.
+Apoio de teste (não é fluxo): `test/fakeContainers.ts`. Os caminhos acima são relativos a `src/features/`; a guarda `tests/ci/expiry-inventory.test.mjs` varre **todo `src/`** (arquivos que não são de teste) e exige que esta lista e o código coincidam.
 
 ## 4. Testes de regressão (o que fixa o comportamento atual)
 

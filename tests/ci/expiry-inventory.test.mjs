@@ -1,40 +1,41 @@
-// D-085 / M0: guarda do inventário de validade na interface. Se um arquivo novo de src/ passar a ler a
+// D-085 / M0: guarda do inventário de validade em todo src/. Se um arquivo novo de src/ passar a ler a
 // validade do legado (ou um deixar de ler), este teste falha até docs/INVENTARIO_VALIDADE_M0.md ser revisto.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { test } from 'node:test';
-import { URL } from 'node:url';
+import { URL, fileURLToPath } from 'node:url';
 
-const root = new URL('../../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const inventario = readFileSync(
   join(root, 'docs/INVENTARIO_VALIDADE_M0.md'),
   'utf8',
 );
 
 const esperados = [
-  'batches/components/BatchPanel.tsx',
-  'batches/data/supabaseBatches.ts',
-  'batches/data/supabaseContainers.ts',
-  'batches/domain/batch.ts',
-  'batches/domain/container.ts',
-  'batches/domain/expiryFilter.ts',
-  'batches/domain/expiryStatus.ts',
-  'handling/components/HandlingForm.tsx',
-  'handling/data/supabaseHandling.ts',
-  'handling/domain/family.ts',
-  'handling/domain/handling.ts',
-  'history/data/supabaseHistory.ts',
-  'labels/application/labelContent.ts',
-  'labels/components/LabelDirectory.tsx',
-  'labels/components/LabelView.tsx',
-  'labels/data/supabaseLabels.ts',
-  'labels/domain/label.ts',
-  'overview/components/OperationsOverview.tsx',
-  'pending/application/trackGateways.ts',
-  'production/components/ProductionPanel.tsx',
-  'production/data/supabaseProduction.ts',
-  'production/domain/production.ts',
+  'features/batches/components/BatchPanel.tsx',
+  'features/batches/data/supabaseBatches.ts',
+  'features/batches/data/supabaseContainers.ts',
+  'features/batches/domain/batch.ts',
+  'features/batches/domain/container.ts',
+  'features/batches/domain/expiryFilter.ts',
+  'features/batches/domain/expiryStatus.ts',
+  'features/handling/components/HandlingForm.tsx',
+  'features/handling/data/supabaseHandling.ts',
+  'features/handling/domain/family.ts',
+  'features/handling/domain/handling.ts',
+  'features/history/data/supabaseHistory.ts',
+  'features/labels/application/labelContent.ts',
+  'features/labels/components/LabelDirectory.tsx',
+  'features/labels/components/LabelView.tsx',
+  'features/labels/data/supabaseLabels.ts',
+  'features/labels/domain/label.ts',
+  'features/overview/components/OperationsOverview.tsx',
+  'features/pending/application/trackGateways.ts',
+  'features/production/components/ProductionPanel.tsx',
+  'features/production/data/supabaseProduction.ts',
+  'features/production/domain/production.ts',
+  'test/fakeContainers.ts',
 ];
 
 function arquivos(dir) {
@@ -44,20 +45,23 @@ function arquivos(dir) {
   });
 }
 
-test('arquivos de src/features que leem a validade coincidem com o inventário', () => {
-  const lidos = arquivos(join(root, 'src/features'))
+test('arquivos de src/ que leem a validade coincidem com o inventário', () => {
+  const lidos = arquivos(join(root, 'src'))
     .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f))
     .filter((f) =>
       /expiryDate|expiry_date|expiresAt/.test(readFileSync(f, 'utf8')),
     )
-    .map((f) => relative(join(root, 'src/features'), f).split(sep).join('/'))
+    .map((f) => relative(join(root, 'src'), f).split(sep).join('/'))
     .sort();
   assert.deepEqual(lidos, esperados);
 });
 
 test('cada arquivo inventariado aparece no documento de inventário', () => {
   for (const arquivo of esperados) {
-    assert.ok(inventario.includes(arquivo), `faltou no inventário: ${arquivo}`);
+    assert.ok(
+      inventario.includes(arquivo.replace(/^features\//, '')),
+      `faltou no inventário: ${arquivo}`,
+    );
   }
 });
 
