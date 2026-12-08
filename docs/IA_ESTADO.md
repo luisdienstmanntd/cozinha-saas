@@ -266,6 +266,10 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 - Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). D-082 **funcionalmente aceita** por luis ([resultado e ressalvas](HOMOLOGACAO_D082.md#resultado)). Publicação do site antes da migração registrada como desvio de sequência. Em 04/12, após o aceite do #125 (`main` `b4e1a83`), o roteiro ficou definitivo, com o passo 12 atualizado. Aceite funcional registrado no #124, que está `aguardando_aceite` (revisão independente antes do merge). [Registro](ia-tarefas/migracao-d082-fornecedores.md).
 
+## Motor de validade, M0: inventário e testes de regressão (D-085) — 08/12/2026
+
+- Claude Code, PR rascunho da M0 (autorizada por luis em 08/12/2026; planejamento revisado no #130). Só inventário e testes do comportamento atual: nenhum código funcional, migração ou workflow alterado; motor não implementado nem ativado; sem banco hospedado. D-085 conferida livre; só entra em `DECISOES.md` quando a fatia for aceita. Registro: [validade-motor-m0.md](ia-tarefas/validade-motor-m0.md); inventário: [INVENTARIO_VALIDADE_M0.md](INVENTARIO_VALIDADE_M0.md).
+
 ## Regras de validade: cadastro e gerenciamento (D-084) — 06/12/2026
 
 - Claude Code, [#128](https://github.com/luisdienstmanntd/cozinha-saas/pull/128) **mesclado** (`c5c868b`, árvore igual à do SHA aprovado `b25b023`) por autorização de luis, depois da aplicação das migrações `20261206000000` e `20261206000100` pelo D-081 ([execução 47711287464](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47711287464), tag `migracoes-2026-12-06-1`, 35 → 37 migrações, 51 tabelas com contagens iguais). Só cadastro e gerenciamento de regras (proprietário), sem efeito nos fluxos; sem motor de cálculo nem reavaliação. Homologação funcional pendente: [roteiro](HOMOLOGACAO_D084.md). Detalhes em [validade-regras-cadastro.md](ia-tarefas/validade-regras-cadastro.md).
