@@ -7,7 +7,7 @@
 - **Branch / worktree / base:** `claude/validade-regras-cadastro`, worktree de nuvem, base `main` `65b649e`
 - **Arquivos e recursos em uso:** nenhum. Reservas **liberadas** em 08/12/2026: `src/features/expiry-rules/*`, `src/features/catalog` (lista de categorias e ícone), migrações `20261206000000` e `20261206000100`, `supabase/tests/expiry_rules.test.sql`, `tests/integration/expiry-rules-concurrency.test.mjs`, `tests/e2e/expiry-rules.spec.mjs`, mudanças em `validate-isolation.mjs`, `scripts/local-supabase.mjs` e `scripts/catalog-fixture.mjs`. Qualquer mudança futura nelas é nova tarefa.
 - **Dependências e riscos:** reserva do Codex em `src/features/catalog/*` (#98/#102 fornecedores, só contatos): conferir antes de tocar; migrações de fornecedores têm timestamps `20261203…`, as novas ficam depois. Aplicação no hospedado só pelo D-081 com autorização específica; sem merge, deploy nem subagentes.
-- **Próximo passo:** nenhum nesta tarefa (aceite funcional preliminar de luis registrado em 08/12/2026 UTC). O motor segue em tarefas próprias: planejamento no #130 e M0 no #131 ([registro da M0](validade-motor-m0.md)). Datas deste registro em UTC.
+- **Próximo passo:** nenhum nesta tarefa (aceite funcional preliminar de luis registrado em 08/12/2026 UTC). O motor segue em tarefas próprias: planejamento no #130 e M0 no #131 (registro da M0 em `docs/ia-tarefas/validade-motor-m0.md`, no #131). Datas deste registro em UTC.
 
 ## Estado atual
 
@@ -79,3 +79,11 @@
 - **Testes:** nenhum (documental); `prettier --check` do arquivo passou.
 - **Pendências / riscos:** conferência documental do novo SHA por luis antes do merge; M1 em diante não autorizada; o motor não está ativado nem implementado.
 - **Próximo passo:** luis confere o SHA; a M0 segue em PR próprio.
+
+### 08/12/2026 01:05 UTC — Claude Code (ajustes da revisão independente do planejamento)
+
+- **Planejado / feito:** luis aprovou a direção revisada e pediu ajustes documentais ao planejamento: `fixed_duration` também respeita o limite do fabricante (§3.2 e testes da M1a); proteção contra **criação** concorrente de regra mais específica por bloqueio consultivo (§3.7); testes da M1a em fusos com meia-noite inexistente e repetida, verificando se a fórmula preserva a semântica legada (§3.8); T3 e T9 registradas (§7, D7); distinção física aberto/lacrado fica para a M3 (§4). Corrigido o "próximo passo" desatualizado do cabeçalho deste registro. Datas em UTC.
+- **Alterações e commits:** só documentação (`PLANO_MOTOR_VALIDADE.md`, este registro).
+- **Testes:** nenhum (documental); `prettier --check` dos arquivos passou.
+- **Pendências / riscos:** o #130 só é mesclado com CI verde no SHA exato, por autorização específica de luis (publica o site). M1a **não** autorizada.
+- **Próximo passo:** CI verde no SHA do #130, merge autorizado, depois atualização do #131 pela `main`.
