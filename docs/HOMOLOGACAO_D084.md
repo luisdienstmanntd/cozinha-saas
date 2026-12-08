@@ -1,6 +1,6 @@
 # Roteiro de homologação funcional da D-084 (regras de validade: cadastro e gerenciamento)
 
-**Situação:** migrações `20261206000000` e `20261206000100` **aplicadas** no banco de testes pelo D-081 ([execução 47711287464](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47711287464), tag `migracoes-2026-12-06-1`) e código integrado na `main` pelo [#128](https://github.com/luisdienstmanntd/cozinha-saas/pull/128). **Aguarda a execução por luis.** Executar no site publicado (https://cozinha-saas.pages.dev), recarregando a página antes de começar, **só com dados fictícios** e as empresas de teste (`CozziGo Teste A` e `CozziGo Teste B`). Nada aqui usa SQL, workflow ou tag, e as migrações **não devem ser reaplicadas**. O repositório é público: não anexe capturas com dados reais. Este roteiro não declara conformidade sanitária, e os prazos usados abaixo são **valores de teste, não recomendação**.
+**Situação:** migrações `20261206000000` e `20261206000100` **aplicadas** no banco de testes pelo D-081 ([execução 47711287464](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/47711287464), tag `migracoes-2026-12-06-1`) e código integrado na `main` pelo [#128](https://github.com/luisdienstmanntd/cozinha-saas/pull/128). **Executada por luis em 07–08/12/2026: aceite funcional preliminar** (ver [Resultado](#resultado)). Executar no site publicado (https://cozinha-saas.pages.dev), recarregando a página antes de começar, **só com dados fictícios** e as empresas de teste (`CozziGo Teste A` e `CozziGo Teste B`). Nada aqui usa SQL, workflow ou tag, e as migrações **não devem ser reaplicadas**. O repositório é público: não anexe capturas com dados reais. Este roteiro não declara conformidade sanitária, e os prazos usados abaixo são **valores de teste, não recomendação**.
 
 ## Contas e dados
 
@@ -41,4 +41,11 @@ Proprietário da Teste A (cadastra e altera), colaborador da Teste A (sem a áre
 
 ## Resultado
 
-_A preencher por luis depois da execução (passo, resultado e evidência sem dados reais)._
+**Aceite funcional preliminar, informado por luis em 08/12/2026 (00:30 UTC):** a homologação dos 15 passos foi executada por ele no site publicado e, "a princípio", **os 15 passaram, sem problemas identificados**. Este registro é a **confirmação informada por luis**; o texto dele não traz o resultado por passo, e **nenhuma evidência por passo, captura ou arquivo foi enviada ou conferida por Claude**.
+
+| Origem                                                           | O que comprova                                                                                                                                                    | O que NÃO comprova                                                             |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Confirmação de luis (preliminar, sem detalhe por passo)          | Que o roteiro foi executado e, na percepção dele, os 15 passos passaram                                                                                           | Cada subteste individualmente; isolamento pela API; qualquer aspecto sanitário |
+| Evidências automatizadas (CI do #128 e da `main`, testes locais) | pgTAP, vitest, integração com concorrência real, hosted-db, Playwright, advisors; aplicação D-081 (execução 47711287464) com histórico 35 → 37 e contagens iguais | Comportamento no site publicado com dados reais de uso; usabilidade            |
+
+Itens a completar se luis quiser tornar o aceite definitivo: anotar por passo o resultado e uma observação (sem dados reais) nas colunas "OK? / obs." acima. **Não é homologação sanitária, não declara conformidade e não autoriza o motor de cálculo, a reavaliação nem o piloto comercial.**
