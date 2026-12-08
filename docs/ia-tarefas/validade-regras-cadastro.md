@@ -7,7 +7,7 @@
 - **Branch / worktree / base:** `claude/validade-regras-cadastro`, worktree de nuvem, base `main` `65b649e`
 - **Arquivos e recursos em uso:** nenhum. Reservas **liberadas** em 08/12/2026: `src/features/expiry-rules/*`, `src/features/catalog` (lista de categorias e ícone), migrações `20261206000000` e `20261206000100`, `supabase/tests/expiry_rules.test.sql`, `tests/integration/expiry-rules-concurrency.test.mjs`, `tests/e2e/expiry-rules.spec.mjs`, mudanças em `validate-isolation.mjs`, `scripts/local-supabase.mjs` e `scripts/catalog-fixture.mjs`. Qualquer mudança futura nelas é nova tarefa.
 - **Dependências e riscos:** reserva do Codex em `src/features/catalog/*` (#98/#102 fornecedores, só contatos): conferir antes de tocar; migrações de fornecedores têm timestamps `20261203…`, as novas ficam depois. Aplicação no hospedado só pelo D-081 com autorização específica; sem merge, deploy nem subagentes.
-- **Próximo passo:** homologação funcional por luis ([roteiro](../HOMOLOGACAO_D084.md)).
+- **Próximo passo:** nenhum nesta tarefa (aceite funcional preliminar de luis registrado em 08/12/2026 UTC). O motor segue em tarefas próprias: planejamento no #130 e M0 no #131 ([registro da M0](validade-motor-m0.md)). Datas deste registro em UTC.
 
 ## Estado atual
 
