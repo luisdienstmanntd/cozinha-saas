@@ -4,17 +4,17 @@
 
 - **ID:** painel-ia-ativas
 - **Responsável:** Claude Code (thread do projeto "Criar painel IA_ATIVAS de coordenação"); consolidador inicial do painel, designado por luis em 01/12/2026 17:15 UTC
-- **Status:** aguardando_aceite (aceite documental dado; falta o merge autorizado, condicionado à CI)
+- **Status:** concluida (implementação do painel encerrada; a consolidação continua como rotina)
 - **Branch / worktree / PR:** `claude/painel-ia-ativas`; worktree de nuvem `/home/user/wt-ia-ativas` (efêmero); [#115](https://github.com/luisdienstmanntd/cozinha-saas/pull/115) rascunho
 - **Commit base:** `main` `90e7f5e`
 - **Último commit de código testado:** não se aplica (só documentação; verificações documentais nos checkpoints)
 - **Alterações locais não publicadas:** nenhuma após o push deste checkpoint
-- **Atualizado em:** 01/12/2026 17:40 UTC
+- **Atualizado em:** 01/12/2026 18:20 UTC
 - **Reservados:** `docs/IA_ATIVAS.md`, este registro, `docs/COORDENACAO_IA.md`, `docs/ia-tarefas/MODELO.md`, coordenação em `AGENTS.md` e `CLAUDE.md`, a própria entrada em `docs/IA_ESTADO.md`
 - **Dependências:** nenhuma; não altera PRs ativos
 - **Último marco:** ajustes da segunda revisão de luis (commit auditado `082155e`)
-- **Próxima ação:** nova revisão independente
-- **Bloqueios / autorizações pendentes:** nenhum; merge autorizado por luis se a CI deste HEAD ficar verde e o diff contra `48148e3` tiver só estes registros
+- **Próxima ação:** nenhuma desta tarefa; atualizações do painel seguem pelo PR de consolidação
+- **Bloqueios / autorizações pendentes:** nenhum
 
 ## Objetivo e aceite
 
@@ -88,3 +88,24 @@ Pedido de luis em 01/12/2026: painel compacto das tarefas ativas, ordem de leitu
 - **Tentativa de merge do `48148e3`:** CI disparada manualmente sobre ele ([46701091040](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46701091040): `quality` e `banco-api-e2e` verdes), mas a regra da `main` recusou ("2 of 2 required status checks are expected"). Sem contornar a proteção.
 - **Decisão de luis (17:35 UTC):** opção A, este commit só de registro, sem `[skip ci]`, CI normal do PR; merge do novo HEAD autorizado se a diferença para `48148e3` for só este registro e todos os checks obrigatórios estiverem verdes.
 - **CI do `db1d457`:** não rodou. A mensagem daquele commit citava a marca de pular CI no texto ("sem ... para a CI rodar"), e o GitHub a reconhece em qualquer parte da mensagem. Este commit seguinte repete só o registro, com mensagem sem a marca, para a CI do PR rodar.
+
+### 01/12/2026 18:20 UTC — Claude Code: encerramento da implementação
+
+- **Merge:** CI do PR no HEAD `99811cf245eb1b85af523cad450430ded5006be0` verde (execução [46707274085](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46707274085): `quality`, `banco-api-e2e`; prévia Cloudflare ok). Diferença para o aprovado `48148e3` só nos registros de aceite e consolidador. Merge do #115 por luis autorizado, feito com o SHA fixado: `main` `ff403e02774c432e14db73a4ea1cbd30aba17519`.
+- **Depois do merge:** CI da `main` [46711252415](https://github.com/luisdienstmanntd/cozinha-saas/actions/runs/46711252415) verde (`quality`, `banco-api-e2e`); check "Cloudflare Pages" da `main` com sucesso (publicação). O site não foi acessado daqui (a rede da sessão recusa o domínio). Os 7 documentos estão na `main`. As 8 branches antigas sem estado verificado seguem no remoto, intocadas. #105, #111, #112 e #114 não foram alterados.
+- **Retomada sem esta conversa:** painel em `docs/IA_ATIVAS.md` na `main`; atualizações posteriores ficam no PR de consolidação aberto (título "Painel IA_ATIVAS"); registros nas branches de cada tarefa.
+
+### 02/12/2026 12:55 UTC — Claude Code: consolidação pedida por luis no #116
+
+- **Gatilho:** comentário de luis no #116 registrando a tarefa Codex `codex/corrigir-utf8-d081-20261202` (base `ff403e0`, reservas declaradas). Antes de escrever, o GitHub foi relido: 8 PRs abertos além do #116, 3 branches novas do Codex sem PR (UTF-8, diagnóstico e investigação), HEADs novos em #105 (`a035606`), #114 (`b2856f2`) e na branch UTF-8 (`a76f920`, depois de registrar), `main` ainda `ff403e0`.
+- **Painel:** nova seção de dependência (`banco-api-e2e` vermelho por data fixa, correção no #119), tarefas em tabela, execuções ativas (2 `Qualidade`, nenhuma de `Migrações`), #111 e #112 recalculados contra a `main` atual (21 atrás). 60 linhas.
+- **Divergências anotadas, sem corrigir nos PRs alheios:** #119 sem registro de tarefa na branch; registro do #105 sem checkpoint desde 29/11; auditoria de formulários ainda `aguardando_aceite` no próprio registro.
+- **Fora do escopo:** #105 e #119 pertencem a outra sessão Claude e não foram tocados; nada alterado no código, nos workflows, no banco nem em outros PRs.
+- **Verificação documental:** links locais e âncoras: 0 problemas (7); os PRs, execuções e branches citados foram lidos pela API nesta consolidação; `git diff --check` abaixo. Este commit não usa a marca de pular CI.
+
+### 02/12/2026 13:12 UTC — Claude Code: edição de outra sessão na branch do painel
+
+- **Fato:** às 13:03 UTC a sessão Claude que cuida do #105 e do #119 publicou `0fe5ae8` direto na branch do #116, alterando 3 linhas de `docs/IA_ATIVAS.md`. A regra diz que só o consolidador edita o painel; a edição não foi combinada comigo.
+- **Conferência no GitHub (13:12 UTC):** #105 com HEAD `260f055` (registro, `quality` e Cloudflare ok, `banco-api-e2e` vermelho), merge da `main` em `cbfab77` e teste 52 corrigido em `a035606`; #119 com `quality`, `banco-api-e2e` e Cloudflare verdes em `ce06e47` (execução 46883682379), ainda aberto e em rascunho. Tudo bate; a frase do painel sobre "só `container_balance`" no `banco-api-e2e` do #105 é declarada pela outra sessão e não conferi no log.
+- **Decisão:** mantive a edição (exata), fiz fast-forward da minha branch sobre ela e registrei a origem no painel. Sem nova rodada de regras: a regra existente cobre o caso, e o aviso fica registrado aqui. Sem push em outros PRs.
+- **CI do #116:** `6d053e6` ficou vermelho no `banco-api-e2e` por `container_balance` com validade fixa (comentário no PR). Com o #119 verde, a CI deste PR deve passar depois que ele entrar na `main` e a branch receber a `main`.
