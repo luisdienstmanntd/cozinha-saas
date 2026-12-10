@@ -6,6 +6,10 @@ Leia `COORDENACAO_IA.md` antes de alterar o projeto. As tarefas atuais ficam no 
 
 - Codex: #119 corrigiu o bloqueio anterior de data fixa; correção UTF-8 com TDD aprovada tecnicamente. #120 atualizado com a main de 03/12; luis autorizou db push somente em testes descartáveis, e a CI completa no SHA 7876699 passou. Revisão independente aprovada; merge e publicação autorizados após nova CI e verificações. [Registro](ia-tarefas/corrigir-utf8-d081.md).
 
+## Proteção de mudança de local — 01/12/2026
+
+- Codex: correção limitada autorizada, em andamento na branch `codex/proteger-mudanca-local-20261201`; primeiro reproduzir falha. [Registro](ia-tarefas/proteger-mudanca-local.md).
+
 ## Equipe e segurança de senhas — 27/11/2026
 
 - PR #81 mesclado em `a0450ca`; migração aplicada no projeto de testes. luis aceitou temporariamente o aviso remoto sobre proteção contra senhas vazadas desativada no plano Free e pediu implementação após validação do piloto em uso real. A pendência continua aberta; ver [registro](ia-tarefas/equipe-empresa.md).
