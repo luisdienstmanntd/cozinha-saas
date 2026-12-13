@@ -53,9 +53,13 @@ node scripts/hosted/validate-isolation.mjs
 # opcional, leva ~31 minutos:  node scripts/hosted/validate-isolation.mjs --wait-inactivity
 # banco ainda SEM as migrações das regras de validade (D-084), antes de aplicá-las pelo D-081:
 #   node scripts/hosted/validate-isolation.mjs --esquema-anterior-d084
+# banco ainda SEM a migração aditiva do motor de validade (D-085, M1a), antes de aplicá-la pelo D-081:
+#   node scripts/hosted/validate-isolation.mjs --esquema-anterior-d085
+# (as duas opções podem ser combinadas se as duas migrações ainda não foram aplicadas)
 ```
 
 Depois que a D-084 for aplicada, rode **sem** `--esquema-anterior-d084`: tabela ou função de regras ausente passa a ser falha. Com a opção, a conferência só passa se tudo estiver ausente; se algum objeto já existir, a declaração está errada e também falha.
+Mesma lógica para o motor de validade aditivo (D-085, M1a): enquanto a migração `20261212000000` não estiver aplicada no hospedado, rode **com** `--esquema-anterior-d085`; depois de aplicada, rode **sem** (cálculos, itens, ativações e a função de estado ausentes passam a ser falha). A conferência do motor: a leitura de `expiry_calculations` e `expiry_calculation_items` filtrada pela empresa alheia devolve 0 linhas, `expiry_engine_activations` nega a leitura direta e `get_expiry_engine` recusa a empresa alheia. Não há tentativa de escrita nessas tabelas (a negação de escrita está provada por pgTAP no banco local).
 O script pede a chave publicável e, para cada conta, e-mail e senha (sem eco). Saída: uma linha `OK`/`FALHA` por verificação e, ao final, "nenhuma falha. Nenhum dado foi gravado." Código de saída 0 só sem falhas.
 
 ## 5. Preparação no hospedado (SQL Editor, como `postgres`; ensaiada localmente em transação com rollback)

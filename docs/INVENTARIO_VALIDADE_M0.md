@@ -59,3 +59,7 @@ Apoio de teste (não é fluxo): `test/fakeContainers.ts`. Os caminhos acima são
 - O limite exato **no instante** da meia-noite não pode ser exercitado em pgTAP (`now()` fixo na transação); fica caracterizado por fórmula e instantes literais, e o comportamento por fusos de 25 h de diferença.
 - Desempate e paginação com validade **com hora** não existem ainda; entram na M1b.
 - Datas literais antigas em `batches`, `history_append_only`, `list_containers`, `movements`, `security_guard` e `timezone_audit` (backlog preventivo do painel) não foram tocadas.
+
+## 6. Acréscimo da M1a (12/12/2026)
+
+A M1a ([VALIDADE_MOTOR_M1A.md](VALIDADE_MOTOR_M1A.md)) **não alterou** nenhuma das 11 funções do §2 nem os arquivos de interface do §3. Acrescentou 3 funções do motor que leem as colunas de validade (`private.container_deadline`, `private.compute_expiry`, `private.check_container_expires_at`), `containers.expires_at`, `containers.first_opened_at`, `containers.expiry_calc_id` e a FK `containers_expiry_calc_fk`. A guarda `expiry_legacy_regression.test.sql` registra as duas listas separadas: as 11 do legado seguem exatamente as da M0.

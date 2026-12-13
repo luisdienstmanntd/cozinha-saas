@@ -266,6 +266,10 @@ Novas tarefas devem ter IDs distintos e arquivo próprio, criados a partir de `i
 
 - Claude Code, [#124](https://github.com/luisdienstmanntd/cozinha-saas/pull/124): as três migrações foram **aplicadas** pelo fluxo D-081 (#9, 47103333366; antes #7 bloqueada por parâmetro inválido e #8 pré-validação aprovada). D-082 **funcionalmente aceita** por luis ([resultado e ressalvas](HOMOLOGACAO_D082.md#resultado)). Publicação do site antes da migração registrada como desvio de sequência. Em 04/12, após o aceite do #125 (`main` `b4e1a83`), o roteiro ficou definitivo, com o passo 12 atualizado. Aceite funcional registrado no #124, que está `aguardando_aceite` (revisão independente antes do merge). [Registro](ia-tarefas/migracao-d082-fornecedores.md).
 
+## Motor de validade, M1a: parte aditiva (D-085) — 12/12/2026
+
+- Claude Code, PR rascunho da M1a (autorizada por luis em 12/12/2026; sem merge, deploy, hospedado nem ativação). Migração aditiva `20261212000000` (colunas anuláveis em `containers`, cálculos, itens e ativações append-only, `container_deadline`, `compute_expiry`, `preview_expiry`, catálogo `not_implemented` e bloqueio consultivo do §3.7). Achado registrado: a fórmula do prazo do plano falha em 54 casos (meia-noite local repetida); corrigida e provada em todos os fusos. Desvio pedindo decisão: chave geral no histórico de ativações, não coluna de `establishment_settings`. Registro: [validade-motor-m1a.md](ia-tarefas/validade-motor-m1a.md); detalhes: [VALIDADE_MOTOR_M1A.md](VALIDADE_MOTOR_M1A.md). M1b e M3 seguem dependendo de combinar a ordem com a Fatia E (#112).
+
 ## Motor de validade, M0: inventário e testes de regressão (D-085) — 08/12/2026
 
 - Claude Code, PR rascunho da M0 (autorizada por luis em 08/12/2026; planejamento revisado no #130). Só inventário e testes do comportamento atual: nenhum código funcional, migração ou workflow alterado; motor não implementado nem ativado; sem banco hospedado. D-085 conferida livre; só entra em `DECISOES.md` quando a fatia for aceita. Registro: [validade-motor-m0.md](ia-tarefas/validade-motor-m0.md); inventário: [INVENTARIO_VALIDADE_M0.md](INVENTARIO_VALIDADE_M0.md).

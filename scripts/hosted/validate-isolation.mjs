@@ -21,10 +21,12 @@
 //    toda saída passa por `scrub`, que remove segredos conhecidos e tudo que pareça token ou chave.
 //
 // Uso (PowerShell, na pasta do repositório, com Node 24):
-//   node scripts/hosted/validate-isolation.mjs [--wait-inactivity] [--esquema-anterior-d084]
+//   node scripts/hosted/validate-isolation.mjs [--wait-inactivity] [--esquema-anterior-d084] [--esquema-anterior-d085]
 //   (pede: chave publicável, e-mail e senha de A, B e do colaborador; nada vem de variável de ambiente)
 // --esquema-anterior-d084: declara que o banco ainda NÃO tem as migrações das regras de validade (D-084); sem a
 //   opção, a ausência dessas tabelas e funções é falha. Se a declaração estiver errada, também falha.
+// --esquema-anterior-d085: o mesmo para o motor de validade aditivo (M1a, D-085: cálculos, itens e ativações). Enquanto a
+//   migração da M1a não estiver aplicada no hospedado, rode COM esta opção; depois de aplicada, rode SEM.
 // --wait-inactivity: acrescenta o teste de expiração por inatividade (espera ~31 minutos sem usar a sessão).
 import { createHash, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
@@ -78,6 +80,14 @@ export const FUNCTION_ONLY_TABLES = [
   'expiry_rules',
 ];
 
+// Motor de validade aditivo (D-085, M1a). Cálculos e itens são lidos pelos membros da PRÓPRIA empresa (RLS): a leitura
+// filtrada pela empresa alheia precisa devolver 0 linhas. As ativações não têm leitura direta (só por função).
+export const ENGINE_READABLE_TABLES = [
+  'expiry_calculation_items',
+  'expiry_calculations',
+];
+export const ENGINE_FUNCTION_ONLY_TABLES = ['expiry_engine_activations'];
+
 // Objeto inexistente no banco validado (relação ou função).
 export function isNotDeployed(error) {
   return ['42P01', '42883', 'PGRST205', 'PGRST202'].includes(error?.code);
@@ -124,6 +134,68 @@ export function assessExpiryRulesSchema({
         ok: listedError?.code === '42501',
         detail: functionAbsent
           ? 'função ausente (aplique as migrações da D-084 ou use --esquema-anterior-d084)'
+          : 'a função devolveu dado ou erro inesperado',
+      },
+    ],
+  };
+}
+
+// Motor de validade aditivo (D-085, M1a): mesma declaração explícita da D-084, para o esquema seguinte.
+//  - Padrão (migração da M1a já aplicada): objeto ausente é FALHA.
+//  - `--esquema-anterior-d085`: o banco ainda é anterior à M1a. Tudo precisa estar ausente; se algo existir, a declaração
+//    está errada e isso também é falha.
+// `readable`: leitura filtrada pela empresa alheia (RLS: sem erro e 0 linhas); `functionOnly`: leitura direta (42501);
+// `engineError`: erro da função get_expiry_engine chamada para a empresa alheia (42501).
+export function assessExpiryEngineSchema({
+  readable,
+  functionOnly,
+  engineError,
+  schemaBeforeD085 = false,
+}) {
+  const all = [...readable, ...functionOnly];
+  const functionAbsent = isNotDeployed(engineError);
+  if (schemaBeforeD085) {
+    const present = all.filter((t) => !isNotDeployed(t.error));
+    return {
+      note: 'motor de validade: esquema declarado anterior à M1a (D-085); conferência não se aplica',
+      checks: [
+        {
+          name: 'esquema declarado anterior à M1a não tem as tabelas e a função do motor',
+          ok: present.length === 0 && functionAbsent,
+          detail: `já existem: ${present.map((t) => t.table).join(', ')}${functionAbsent ? '' : ' e a função'}; rode sem --esquema-anterior-d085`,
+        },
+      ],
+    };
+  }
+  const exposed = readable.filter(
+    (t) => t.error || (t.rows?.length ?? 0) > 0,
+  );
+  const open = functionOnly.filter(
+    (t) => !t.error || t.error.code !== '42501' || (t.rows?.length ?? 0) > 0,
+  );
+  const absent = all.filter((t) => isNotDeployed(t.error));
+  const hint =
+    absent.length > 0
+      ? ` (ausentes: ${absent.map((t) => t.table).join(', ')}; aplique a migração da M1a ou use --esquema-anterior-d085)`
+      : '';
+  return {
+    note: null,
+    checks: [
+      {
+        name: 'cálculos e itens do motor: a leitura da empresa alheia devolve 0 linhas',
+        ok: exposed.length === 0,
+        detail: `tabelas: ${exposed.map((t) => t.table).join(', ')}${hint}`,
+      },
+      {
+        name: 'ativações do motor existem e negam a leitura direta',
+        ok: open.length === 0,
+        detail: `tabelas: ${open.map((t) => t.table).join(', ')}${hint}`,
+      },
+      {
+        name: 'a função de estado do motor existe e recusa a empresa alheia',
+        ok: engineError?.code === '42501',
+        detail: functionAbsent
+          ? 'função ausente (aplique a migração da M1a ou use --esquema-anterior-d085)'
           : 'a função devolveu dado ou erro inesperado',
       },
     ],
@@ -624,6 +696,7 @@ export async function runValidation({
   accounts,
   waitInactivity = false,
   schemaBeforeD084 = false,
+  schemaBeforeD085 = false,
   testOrigin,
   log = () => {},
   inactivityMinutes = 31,
@@ -785,8 +858,36 @@ export async function runValidation({
         schemaBeforeD084,
       });
       if (rulesSchema.note) report.note(`${title}: ${rulesSchema.note}`);
+      const engineReadable = [];
+      for (const table of ENGINE_READABLE_TABLES) {
+        const { data, error } = await x.client
+          .from(table)
+          .select('*')
+          .eq('organization_id', y.org)
+          .limit(1);
+        engineReadable.push({ table, error, rows: data });
+      }
+      const engineFunctionOnly = [];
+      for (const table of ENGINE_FUNCTION_ONLY_TABLES) {
+        const { data, error } = await x.client.from(table).select('*').limit(1);
+        engineFunctionOnly.push({ table, error, rows: data });
+      }
+      const engineState = await x.client.rpc('get_expiry_engine', {
+        p_organization_id: y.org,
+        p_establishment_id: randomUUID(),
+      });
+      const engineSchema = assessExpiryEngineSchema({
+        readable: engineReadable,
+        functionOnly: engineFunctionOnly,
+        engineError: engineState.error,
+        schemaBeforeD085,
+      });
+      if (engineSchema.note) report.note(`${title}: ${engineSchema.note}`);
       const results = [
         ...rulesSchema.checks.map((c) =>
+          report.check(`${title}: ${c.name}`, c.ok, c.detail),
+        ),
+        ...engineSchema.checks.map((c) =>
           report.check(`${title}: ${c.name}`, c.ok, c.detail),
         ),
         report.check(
@@ -1076,6 +1177,7 @@ async function main() {
   process.on('unhandledRejection', fatal);
   const waitInactivity = process.argv.includes('--wait-inactivity');
   const schemaBeforeD084 = process.argv.includes('--esquema-anterior-d084');
+  const schemaBeforeD085 = process.argv.includes('--esquema-anterior-d085');
   const publishableKey = await ask('Chave publicável (sb_publishable_...): ');
   knownSecrets.push(publishableKey);
   const accounts = {};
@@ -1095,6 +1197,7 @@ async function main() {
     accounts,
     waitInactivity,
     schemaBeforeD084,
+    schemaBeforeD085,
     log: (line) => process.stdout.write(`${line}\n`),
   });
   process.stdout.write(`${report.lines.join('\n')}\n`);

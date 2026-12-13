@@ -365,7 +365,29 @@ test('o esquema real das migrações do repositório restaura e é equivalente (
         !/^ALTER DEFAULT PRIVILEGES FOR ROLE supabase_/.test(l),
     )
     .join('\n');
-  const env = await scratch({ files, applied: names.slice(0, -1), authSql });
+  // D-084 em diante ajustam private.reset_test_environment, que nasce na migração de provisionamento (excluída acima
+  // por criar o marcador). A função real é extraída dessa migração e entra no banco descartável antes das demais.
+  const provisioning = await readFile(
+    join(
+      dir,
+      (await readdir(dir)).find((n) => n.includes('hosted_provisioning')),
+    ),
+    'utf8',
+  );
+  const resetFn =
+    /create function private\.reset_test_environment[\s\S]*?\n\$\$;/.exec(
+      provisioning,
+    )?.[0];
+  assert.ok(
+    resetFn,
+    'função de reset não encontrada na migração de provisionamento',
+  );
+  const env = await scratch({
+    files,
+    applied: names.slice(0, -1),
+    authSql,
+    extraSql: resetFn,
+  });
   const ctx = await context(env, { approved: [names.at(-1)] });
   // Diagnóstico só em falha: mostra onde o texto aplicado difere do arquivo (conteúdo público do repositório, sem dados)
   const diagnose = async () => {
