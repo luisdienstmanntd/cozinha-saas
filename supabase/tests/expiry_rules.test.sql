@@ -19,15 +19,17 @@ select is(
    where n.nspname in ('public', 'private')
      and p.prokind = 'f' and p.proname not in ('assert_history_protected', 'reset_test_environment', 'create_expiry_rule', 'add_expiry_rule_version', 'release_expiry_rule_version',
        'retire_expiry_rule', 'list_expiry_rules', 'expiry_rule_current_version', 'guard_expiry_rules',
-       'check_expiry_rule_product')
+       'check_expiry_rule_product',
+       -- D-085 M1a (aditiva): só estas funções NOVAS do motor leem as regras; nenhuma função de fluxo ou de leitura.
+       'compute_expiry', 'set_expiry_engine_activation')
      and pg_get_functiondef(p.oid) ~* 'expiry_rules|expiry_rule_versions|expiry_rule_releases'),
-  '', 'nenhuma função existente lê ou grava as tabelas de regras (motor e reavaliação ficam fora desta fatia)');
+  '', 'nenhuma função existente de fluxo ou de leitura lê ou grava as tabelas de regras (só as novas do motor aditivo, M1a)');
 select is(
   (select coalesce(string_agg(c.relname || '.' || a.attname, ',' order by 1), '')
      from pg_attribute a join pg_class c on c.oid = a.attrelid
     where c.relnamespace = 'public'::regnamespace and c.relname in ('containers', 'batch_receipts', 'container_handlings')
       and a.attnum > 0 and not a.attisdropped and a.attname ~* '(expiry_rule|expires_at|review)'),
-  '', 'recipientes, lotes e manipulações não ganharam coluna de regra, validade com hora ou revisão');
+  'containers.expires_at', 'lotes e manipulações não ganharam coluna de regra, validade com hora ou revisão; recipientes só ganharam expires_at (M1a, aditiva e anulável)');
 select is(
   (select coalesce(string_agg(t.tgname, ',' order by 1), '') from pg_trigger t
     where not t.tgisinternal and t.tgrelid in ('public.containers'::regclass, 'public.batch_receipts'::regclass,

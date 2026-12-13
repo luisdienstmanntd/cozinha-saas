@@ -8,10 +8,13 @@ select no_plan();
 
 -- 1) Guarda do inventário: funções que leem as colunas de validade do legado.
 --    Surgiu leitor novo, ou um sumiu? Falha até o inventário ser revisto.
+--    M1a: as 3 funções do motor aditivo (container_deadline, compute_expiry e o gatilho de coerência da validade com hora)
+--    leem as colunas, mas NENHUMA função de fluxo ou de leitura compartilhada mudou: as 11 abaixo seguem exatamente as da M0.
 select is(
-  (select array_agg(n.nspname || '.' || p.proname order by n.nspname, p.proname)
+  (select array_agg((n.nspname || '.' || p.proname)::text order by n.nspname, p.proname)
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'private')
+      and p.proname not in ('container_deadline', 'compute_expiry', 'check_container_expires_at')
       and p.prosrc ~ '\m(expiry_date|expires_at|source_expiry_date|original_expiry_date)\M'),
   array[
     'private.apply_stock_exit', 'private.container_balance_problems', 'private.handle_container',
@@ -19,19 +22,29 @@ select is(
     'private.register_production', 'private.stock_conservation_problems',
     'public.container_expiry_summary', 'public.list_containers', 'public.pilot_metrics'
   ],
-  'inventário M0: funções que leem a validade do legado são exatamente estas 11');
+  'inventário M0 mantido: funções de fluxo e leitura que leem a validade do legado são exatamente estas 11');
+select is(
+  (select array_agg((n.nspname || '.' || p.proname)::text order by n.nspname, p.proname)
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private')
+      and p.proname in ('container_deadline', 'compute_expiry', 'check_container_expires_at')
+      and p.prosrc ~ '\m(expiry_date|expires_at|source_expiry_date|original_expiry_date)\M'),
+  array['private.check_container_expires_at', 'private.compute_expiry', 'private.container_deadline'],
+  'M1a: as funções novas que leem a validade são exatamente container_deadline (colunas), compute_expiry e o gatilho de coerência');
 
--- 2) Guarda das colunas de validade (fora das tabelas de regras da D-084).
+-- 2) Guarda das colunas de validade (fora das tabelas de regras, de cálculos e de ativação do motor).
 select is(
   (select array_agg(table_name || '.' || column_name order by table_name, column_name)
      from information_schema.columns
-    where table_schema = 'public' and column_name ~ 'expir' and table_name not like 'expiry\_rule%'),
+    where table_schema = 'public' and column_name ~ 'expir' and table_name not like 'expiry\_rule%'
+      and table_name not like 'expiry\_calculation%' and table_name not like 'expiry\_engine%'),
   array[
     'batch_receipts.expiry_date', 'batch_receipts.expiry_origin', 'batch_receipts.original_expiry_date',
     'container_balances.expiry_date', 'container_handlings.expiry_date', 'container_handlings.source_expiry_date',
-    'containers.expiry_date', 'containers.expiry_origin', 'establishment_settings.portion_expiry_rule'
+    'containers.expires_at', 'containers.expiry_calc_id', 'containers.expiry_date', 'containers.expiry_origin',
+    'establishment_settings.portion_expiry_rule'
   ],
-  'inventário M0: colunas de validade do legado são exatamente estas 9 (sem expires_at ainda)');
+  'inventário: colunas de validade do legado (9) mais containers.expires_at e containers.expiry_calc_id da M1a');
 
 -- 3) Guarda das restrições que prendem a validade por DATA (herança, teto e FK por (id, expiry_date)).
 select is(
@@ -44,27 +57,38 @@ select is(
     'container_handlings.container_handlings_expiry_not_after_source_check',
     'container_handlings.container_handlings_id_expiry_key',
     'container_handlings.container_handlings_source_expiry_fk',
+    'containers.containers_expiry_calc_fk',
     'containers.containers_expiry_date_check',
     'containers.containers_handling_expiry_fk',
     'containers.containers_id_expiry_key'
   ],
-  'inventário M0: restrições de validade por data em containers e container_handlings');
+  'inventário: restrições de validade por data em containers e container_handlings (mais a FK do cálculo da M1a)');
 
--- 4) Nenhum motor: nada do que a D-085 vai criar existe ainda (a M1a é que cria, com autorização).
+-- 4) Motor aditivo da M1a presente e DESLIGADO: nenhuma operação pronta, nenhuma ativação, nenhum cálculo gravado.
 select is(
-  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'private')
-      and p.proname in ('container_deadline', 'compute_expiry', 'preview_expiry')),
-  0, 'M0: container_deadline, compute_expiry e preview_expiry ainda não existem');
+  (select array_agg(distinct p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and p.proname in ('container_deadline', 'compute_expiry', 'preview_expiry')),
+  array['compute_expiry', 'container_deadline', 'preview_expiry'], 'M1a: container_deadline, compute_expiry e preview_expiry existem');
 select is(
-  (select count(*)::int from information_schema.tables
+  (select array_agg(table_name::text order by table_name) from information_schema.tables
     where table_schema = 'public'
       and table_name in ('expiry_calculations', 'expiry_calculation_items', 'expiry_engine_operations', 'expiry_engine_activations')),
-  0, 'M0: tabelas do motor ainda não existem');
+  array['expiry_calculation_items', 'expiry_calculations', 'expiry_engine_activations'],
+  'M1a: 3 tabelas novas (cálculos, itens e ativações); o catálogo de operações é função, não tabela');
 select is(
-  (select count(*)::int from information_schema.columns
-    where table_schema = 'public' and column_name in ('expires_at', 'first_opened_at', 'expiry_calc_id', 'expiry_engine_enabled')),
-  0, 'M0: colunas do motor ainda não existem');
+  (select array_agg(table_name || '.' || column_name order by table_name, column_name) from information_schema.columns
+    where table_schema = 'public' and column_name in ('expires_at', 'first_opened_at', 'expiry_calc_id', 'expiry_engine_enabled')
+      and table_name not like 'expiry\_%'),
+  array['containers.expires_at', 'containers.expiry_calc_id', 'containers.first_opened_at'],
+  'M1a: só containers ganhou colunas do motor; nenhuma chave na configuração da unidade (desvio documentado)');
+select is(
+  (select count(*)::int from unnest(array['production', 'opening', 'freezing', 'thawing']) k
+    where private.expiry_engine_operation_status(k) is distinct from 'not_implemented'),
+  0, 'M1a: nenhuma operação está pronta no catálogo: o motor não pode ser ligado');
+select is((select count(*)::int from public.expiry_calculations) + (select count(*)::int from public.expiry_calculation_items)
+  + (select count(*)::int from public.expiry_engine_activations) + (select count(*)::int from public.containers where expires_at is not null
+  or first_opened_at is not null or expiry_calc_id is not null), 0,
+  'M1a: nenhum cálculo, item, ativação ou recipiente com validade com hora gravado (sem preenchimento retroativo)');
 
 -- 5) Fórmula de referência do legado (executável), em fusos variados, inclusive com salto de horário de verão e
 --    fusos ±14h/−11h: "vence no fim do dia da data" == o primeiro instante em que a data local passa de D é

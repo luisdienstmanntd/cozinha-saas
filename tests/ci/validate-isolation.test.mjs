@@ -5,10 +5,13 @@ import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 import {
   ALLOWED_PROJECT_REF,
+  ENGINE_FUNCTION_ONLY_TABLES,
+  ENGINE_READABLE_TABLES,
   FUNCTION_ONLY_TABLES,
   TABLES,
   WRITE_TABLES,
   accountProblems,
+  assessExpiryEngineSchema,
   assessExpiryRulesSchema,
   isNotDeployed,
   assertTarget,
@@ -497,7 +500,12 @@ test('a lista de tabelas confere com as migrações', () => {
   }
   assert.deepEqual(
     [...created].sort(),
-    [...TABLES, ...FUNCTION_ONLY_TABLES].sort(),
+    [
+      ...TABLES,
+      ...FUNCTION_ONLY_TABLES,
+      ...ENGINE_READABLE_TABLES,
+      ...ENGINE_FUNCTION_ONLY_TABLES,
+    ].sort(),
   );
 });
 
@@ -570,4 +578,80 @@ test('regras de validade: esquema declarado anterior à D-084 só passa se tudo 
   });
   assert.equal(failed(wrong), 1);
   assert.match(wrong.checks[0].detail, /rode sem --esquema-anterior-d084/);
+});
+
+const engineReadable = (error, rows = []) =>
+  ENGINE_READABLE_TABLES.map((table) => ({ table, error, rows }));
+const engineFunctionOnly = (error, rows = null) =>
+  ENGINE_FUNCTION_ONLY_TABLES.map((table) => ({ table, error, rows }));
+
+test('motor de validade: esquema da M1a aplicado exige tabelas e função, ausência é falha', () => {
+  assert.equal(
+    failed(
+      assessExpiryEngineSchema({
+        readable: engineReadable(null, []),
+        functionOnly: engineFunctionOnly(permissionDenied),
+        engineError: permissionDenied,
+      }),
+    ),
+    0,
+  );
+  const absent = assessExpiryEngineSchema({
+    readable: engineReadable(missing, null),
+    functionOnly: engineFunctionOnly(missing),
+    engineError: { code: 'PGRST202' },
+  });
+  assert.equal(failed(absent), 3);
+  assert.match(absent.checks[0].detail, /ausentes/);
+  assert.equal(absent.note, null);
+  // leitura da empresa alheia que devolve linha, ou ativações legíveis, ou função com erro inesperado: falha
+  assert.equal(
+    failed(
+      assessExpiryEngineSchema({
+        readable: engineReadable(null, [{}]),
+        functionOnly: engineFunctionOnly(permissionDenied),
+        engineError: permissionDenied,
+      }),
+    ),
+    1,
+  );
+  assert.equal(
+    failed(
+      assessExpiryEngineSchema({
+        readable: engineReadable(null, []),
+        functionOnly: engineFunctionOnly(null, [{}]),
+        engineError: permissionDenied,
+      }),
+    ),
+    1,
+  );
+  assert.equal(
+    failed(
+      assessExpiryEngineSchema({
+        readable: engineReadable(null, []),
+        functionOnly: engineFunctionOnly(permissionDenied),
+        engineError: { code: '22023' },
+      }),
+    ),
+    1,
+  );
+});
+
+test('motor de validade: esquema declarado anterior à M1a só passa se tudo estiver ausente', () => {
+  const before = assessExpiryEngineSchema({
+    readable: engineReadable(missing, null),
+    functionOnly: engineFunctionOnly(missing),
+    engineError: { code: 'PGRST202' },
+    schemaBeforeD085: true,
+  });
+  assert.equal(failed(before), 0);
+  assert.match(before.note, /não se aplica/);
+  const wrong = assessExpiryEngineSchema({
+    readable: engineReadable(null, []),
+    functionOnly: engineFunctionOnly(permissionDenied),
+    engineError: permissionDenied,
+    schemaBeforeD085: true,
+  });
+  assert.equal(failed(wrong), 1);
+  assert.match(wrong.checks[0].detail, /rode sem --esquema-anterior-d085/);
 });
